@@ -55,7 +55,15 @@
     }, ms || 1900);
   };
 
-  /* ---------- 즉시 반응 탭 (pointerdown) ---------- */
+  /* ---------- 클릭/탭(스크롤 오터치 방지) : 일반 click으로만 실행 ---------- */
+  PH.clickTap = function(el, fn){
+    if(!el) return;
+    el.addEventListener('click', function(e){
+      try{ fn(e); }catch(err){ console.error(err); }
+    });
+  };
+
+  /* ---------- 즉시 반응 탭 (pointerdown) — 스크롤 없는 버튼 전용 ---------- */
   PH.tap = function(el, fn){
     if(!el) return;
     let last = 0;
@@ -244,20 +252,24 @@
     PH.charListeners.forEach(fn => { try{ fn(id); }catch(e){ console.error(e); } });
   };
 
-  /* ---------- 사운드 ---------- */
+  /* ---------- 사운드 (🎵 음악 · 🔊 효과음 완전 분리) ---------- */
   const Sound = PH.sound = {
-    on: true,
+    sfxOn: true,        // 효과음 (클리커·슬라임·악기·버튼)
+    musicOn: true,      // 음악 (집 BGM · 라디오 보사노바)
+    duck: false,        // 라디오 재생 중 집 BGM 일시정지
     ctx: null,
-    master: null,
+    master: null,       // 효과음 출력 gain
     bgm: null,
+    bgmVol: 0.16,       // 집 BGM 기본 볼륨 (은은하게)
     _noise: null,
+    musicListeners: [],
     init(){
       if(this.ctx) return this.ctx;
       const AC = window.AudioContext || window.webkitAudioContext;
       if(!AC) return null;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.master.gain.value = 0.55;
+      this.master.gain.value = 1.0;
       this.master.connect(this.ctx.destination);
       this.bgm = document.getElementById('bgm');
       return this.ctx;
@@ -278,10 +290,13 @@
       return buf;
     }
   };
-  Sound.on = PH.store.get('sound', true) !== false;
+  // 구버전 'sound' 키와 호환: 처음엔 둘 다 같은 값에서 시작
+  const legacySound = PH.store.get('sound', true) !== false;
+  Sound.sfxOn = PH.store.get('sfx', legacySound) !== false;
+  Sound.musicOn = PH.store.get('music', legacySound) !== false;
 
   function ctxIfOn(){
-    if(!Sound.on) return null;
+    if(!Sound.sfxOn) return null;
     const c = Sound.ensure();
     return c || null;
   }
@@ -293,12 +308,23 @@
     osc.type = o.type || 'sine';
     osc.frequency.setValueAtTime(Math.max(20, o.f), t0);
     if(o.f2) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.f2), t0 + o.dur);
+    if(o.detune) osc.detune.setValueAtTime(o.detune, t0);
     const vol = Math.max(0.0002, o.vol == null ? 0.25 : o.vol);
     const atk = o.attack == null ? 0.004 : o.attack;
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(vol, t0 + atk);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + o.dur);
-    osc.connect(g); g.connect(Sound.master);
+    if(o.lp){
+      const flt = c.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(o.lp, t0);
+      if(o.lp2) flt.frequency.exponentialRampToValueAtTime(Math.max(60, o.lp2), t0 + o.dur);
+      flt.Q.value = o.q == null ? 0.8 : o.q;
+      osc.connect(flt); flt.connect(g);
+    } else {
+      osc.connect(g);
+    }
+    g.connect(Sound.master);
     osc.start(t0); osc.stop(t0 + o.dur + 0.04);
   }
   function noise(o){
@@ -363,10 +389,16 @@
       tone({ f: 1240, type:'sine', dur: .07, vol: .05 });
     },
     pour(){
-      noise({ dur: .58, vol: .13, type:'bandpass', f: 520, f2: 1150, q: 2.6, attack: .05 });
-      for(let i = 0; i < 6; i++){
-        const f = 300 + Math.random()*420;
-        tone({ f, f2: f*2.2, type:'sine', dur: .06, vol: .09, delay: .05 + i * .085 });
+      // 쪼르륵~ 맑고 리얼한 따르기: 물줄기 + 방울 톡톡 + 맑은 고음 살랑
+      noise({ dur: .64, vol: .16, type:'bandpass', f: 720, f2: 1250, q: 2.2, attack: .04 });
+      noise({ dur: .56, vol: .05, type:'highpass', f: 3200, attack: .06, delay: .05 });
+      for(let i = 0; i < 9; i++){
+        const f = 300 + Math.random()*520;
+        tone({ f, f2: f*2.3, type:'sine', dur: .06, vol: .085, delay: .04 + i * .062 });
+      }
+      for(let i = 0; i < 4; i++){
+        const fb = 1300 + Math.random()*900;
+        tone({ f: fb, f2: fb*1.6, type:'sine', dur: .05, vol: .045, delay: .12 + i * .11 });
       }
     },
     steam(){ noise({ dur: .5, vol: .05, type:'highpass', f: 3000, attack: .08 }); },
@@ -399,31 +431,63 @@
   };
 
   PH.sound.playBgm = function(){
-    if(!Sound.on) return;
     this.init();
+    if(!Sound.musicOn || Sound.duck) return;
     if(Sound.bgm){
-      Sound.bgm.volume = 0.34;
+      Sound.bgm.volume = Sound.bgmVol;
+      const p = Sound.bgm.play();
+      if(p && p.catch) p.catch(()=>{});
+    }
+  };
+  // 라디오 재생 중 집 BGM 덕킹(일시정지)
+  PH.sound.duckBgm = function(duck){
+    Sound.duck = !!duck;
+    if(!Sound.bgm) return;
+    if(Sound.duck){
+      Sound.bgm.pause();
+    } else if(Sound.musicOn){
+      Sound.bgm.volume = Sound.bgmVol;
       const p = Sound.bgm.play();
       if(p && p.catch) p.catch(()=>{});
     }
   };
   PH.sound.syncButtons = function(){
-    document.querySelectorAll('[data-sound]').forEach(b => {
-      b.textContent = Sound.on ? '🔊 소리' : '🔇 끄기';
+    document.querySelectorAll('[data-music]').forEach(b => {
+      b.textContent = Sound.musicOn ? '🎵 음악' : '🔇 음악';
+      b.classList.toggle('on', Sound.musicOn);
+      b.classList.toggle('off', !Sound.musicOn);
+      b.setAttribute('aria-pressed', String(Sound.musicOn));
+    });
+    document.querySelectorAll('[data-sfx]').forEach(b => {
+      b.textContent = Sound.sfxOn ? '🔊 효과음' : '🔇 효과음';
+      b.classList.toggle('on', Sound.sfxOn);
+      b.classList.toggle('off', !Sound.sfxOn);
+      b.setAttribute('aria-pressed', String(Sound.sfxOn));
     });
   };
-  PH.sound.toggle = function(){
-    Sound.on = !Sound.on;
+  PH.sound.toggleMusic = function(){
+    Sound.musicOn = !Sound.musicOn;
     this.init();
-    if(Sound.master) Sound.master.gain.value = Sound.on ? 0.55 : 0;
-    if(Sound.bgm){
-      if(Sound.on){ Sound.bgm.volume = 0.34; const p = Sound.bgm.play(); if(p && p.catch) p.catch(()=>{}); }
-      else Sound.bgm.pause();
+    PH.store.set('music', Sound.musicOn);
+    if(Sound.musicOn){
+      if(!Sound.duck) this.playBgm();
+    } else {
+      if(Sound.bgm) Sound.bgm.pause();
     }
-    PH.store.set('sound', Sound.on);
+    Sound.musicListeners.forEach(fn => { try{ fn(Sound.musicOn); }catch(e){ console.error(e); } });
     this.syncButtons();
-    if(Sound.on) PH.sfx.tick();
+    if(Sound.sfxOn) PH.sfx.tick();
   };
+  PH.sound.toggleSfx = function(){
+    Sound.sfxOn = !Sound.sfxOn;
+    this.init();
+    PH.store.set('sfx', Sound.sfxOn);
+    this.syncButtons();
+    if(Sound.sfxOn) PH.sfx.tick();
+  };
+  PH.sound.onMusic = function(fn){ Sound.musicListeners.push(fn); };
+  // (구버전 호환)
+  PH.sound.toggle = function(){ this.toggleMusic(); };
 
   /* ---------- 반짝이 파티클 ---------- */
   PH.spawnSparks = function(container, x, y, count, emojis, dist){
@@ -473,6 +537,11 @@
   /* ---------- 내비게이션 ---------- */
   PH.current = 'entry';
   PH.go = function(name){
+    const prev = PH.current;
+    if(prev !== name){
+      const oldRoom = PH.rooms[prev];
+      if(oldRoom && oldRoom.onLeave){ try{ oldRoom.onLeave(); }catch(err){ console.error(err); } }
+    }
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-' + name));
     document.body.dataset.screen = name;
     PH.current = name;
@@ -490,8 +559,10 @@
   /* ---------- 전역 위임 ---------- */
   document.addEventListener('DOMContentLoaded', function(){
     document.querySelectorAll('[data-home]').forEach(b => PH.tap(b, ()=> PH.go('map')));
-    document.querySelectorAll('[data-go]').forEach(b => PH.tap(b, ()=>{ PH.sfx.popSoft(); PH.go(b.getAttribute('data-go')); }));
-    document.querySelectorAll('[data-sound]').forEach(b => PH.tap(b, ()=> PH.sound.toggle()));
+    // 집 단면 맵의 방문은 절대 pointerdown으로 열지 않음: 이동 없는 순수 click만 (스크롤 오터치 방지)
+    document.querySelectorAll('[data-go]').forEach(b => PH.clickTap(b, ()=>{ PH.sfx.popSoft(); PH.go(b.getAttribute('data-go')); }));
+    document.querySelectorAll('[data-music]').forEach(b => PH.tap(b, ()=> PH.sound.toggleMusic()));
+    document.querySelectorAll('[data-sfx]').forEach(b => PH.tap(b, ()=> PH.sound.toggleSfx()));
     PH.sound.syncButtons();
   });
 })();

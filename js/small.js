@@ -13,9 +13,12 @@
     W: 0, H: 0, dpr: 1,
     mode: 'night',
     stars: [], bursts: [], rings: [], meteors: [],
+    drawn: [], trail: [], lines: [], // 드래그로 그린 별 · 별자리 선 · 반짝이는 꼬리
+    ptr: { active:false, id:null, x:0, y:0, downX:0, downY:0, moved:0, lastStarX:0, lastStarY:0, lastChime:0, downT:0 },
     raf: 0, running: false, t0: 0, inited: false, nextMeteor: 0,
     lastTap: 0
   };
+  const DRAW_COLS = ['#fff8d6', '#ffe9a0', '#cfe8ff', '#ffffff', '#ffd1e8', '#ffe27a', '#bfe6ff'];
   const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
 
   function stResize(){
@@ -61,6 +64,57 @@
     ST.rings.push({ x, y, r: 4, life: 1, max: 60 + 40 * power });
   }
 
+  /* ---------- 드래그로 별 그리기 ---------- */
+  function addDrawnStar(x, y){
+    const big = Math.random() < 0.22;
+    ST.drawn.push({
+      x, y,
+      r: big ? PH.rand(2.6, 4.2) : PH.rand(1.1, 2.8),
+      col: PH.pick(DRAW_COLS),
+      phase: Math.random() * Math.PI * 2,
+      speed: 1.2 + Math.random() * 2.2,
+      big
+    });
+    if(ST.drawn.length > 1400) ST.drawn.splice(0, ST.drawn.length - 1400);
+  }
+  function addTrail(x, y){
+    for(let i = 0; i < 2; i++){
+      ST.trail.push({
+        x: x + PH.rand(-5, 5), y: y + PH.rand(-5, 5),
+        vx: PH.rand(-.7, .7), vy: PH.rand(-1.3, -.1),
+        life: 1, decay: 0.035 + Math.random() * 0.03,
+        size: PH.rand(1.2, 3.4), col: PH.pick(DRAW_COLS)
+      });
+    }
+    if(ST.trail.length > 400) ST.trail.splice(0, ST.trail.length - 400);
+  }
+  function drawStroke(x0, y0, x1, y1){
+    const dist = Math.hypot(x1 - x0, y1 - y0);
+    if(dist < 0.01) return;
+    // 별자리 선 이어 그리기
+    ST.lines.push({ x0, y0, x1, y1, col: PH.pick(['#ffe9a0', '#fff8d6', '#cfe8ff', '#ffd1e8']) });
+    if(ST.lines.length > 520) ST.lines.splice(0, ST.lines.length - 520);
+    const step = 11;
+    const n = Math.max(1, Math.ceil(dist / step));
+    for(let i = 1; i <= n; i++){
+      const t = i / n;
+      const px = x0 + (x1 - x0) * t + PH.rand(-3.5, 3.5);
+      const py = y0 + (y1 - y0) * t + PH.rand(-3.5, 3.5);
+      addDrawnStar(px, py);
+      if(i % 2 === 0) addTrail(px, py);
+    }
+    ST.ptr.moved += dist;
+    const now = performance.now();
+    if(ST.ptr.moved > 110){
+      ST.ptr.moved = 0;
+      if(now - ST.ptr.lastChime > 140){
+        ST.ptr.lastChime = now;
+        const f = PENTA[Math.floor(Math.random() * PENTA.length)];
+        PH.sfx.bell(f, .08, .55);
+      }
+    }
+  }
+
   function stDown(e){
     if(e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
@@ -68,26 +122,58 @@
     const r = ST.canvas.getBoundingClientRect();
     const x = e.clientX - r.left, y = e.clientY - r.top;
     const now = performance.now();
-    if(now - ST.lastTap < 40) return;
-    ST.lastTap = now;
-    // 가까운 별 찾기
-    let best = null, bestD = 46;
-    for(const s of ST.stars){
-      const sx = s.x * ST.W, sy = s.y * ST.H;
-      const d = Math.hypot(sx - x, sy - y);
-      if(d < bestD){ bestD = d; best = s; }
-    }
-    if(best){
-      best.pop = 1;
-      stBurst(best.x * ST.W, best.y * ST.H, 1.4);
-      const f = PENTA[Math.floor(Math.random() * PENTA.length)];
-      PH.sfx.bell(f, .26, 1.1);
-      PH.sfx.bell(f * 2, .08, .5);
+    ST.ptr = { active:true, id:e.pointerId, x, y, downX:x, downY:y, moved:0, lastStarX:x, lastStarY:y, lastChime:now, downT:now };
+    try{ ST.canvas.setPointerCapture(e.pointerId); }catch(err){}
+    // 톡 찍어도 별이 그려져요
+    addDrawnStar(x, y);
+    addTrail(x, y);
+  }
+  function stMove(e){
+    const p = ST.ptr;
+    if(!p.active || e.pointerId !== p.id) return;
+    e.preventDefault();
+    const r = ST.canvas.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    drawStroke(p.lastStarX, p.lastStarY, x, y);
+    p.lastStarX = x; p.lastStarY = y; p.x = x; p.y = y;
+  }
+  function stUp(e){
+    const p = ST.ptr;
+    if(!p.active || e.pointerId !== p.id) return;
+    p.active = false; p.id = null;
+    const dist = Math.hypot(p.x - p.downX, p.y - p.downY);
+    const quick = performance.now() - p.downT < 420;
+    if(dist < 9 && quick){
+      // 순수 톡: 기존 콕콕 반짝임
+      const x = p.downX, y = p.downY;
+      const now = performance.now();
+      if(now - ST.lastTap < 40) return;
+      ST.lastTap = now;
+      let best = null, bestD = 46;
+      for(const s of ST.stars){
+        const sx = s.x * ST.W, sy = s.y * ST.H;
+        const d = Math.hypot(sx - x, sy - y);
+        if(d < bestD){ bestD = d; best = s; }
+      }
+      if(best){
+        best.pop = 1;
+        stBurst(best.x * ST.W, best.y * ST.H, 1.4);
+        const f = PENTA[Math.floor(Math.random() * PENTA.length)];
+        PH.sfx.bell(f, .26, 1.1);
+        PH.sfx.bell(f * 2, .08, .5);
+      } else {
+        stBurst(x, y, 0.9);
+        const f = PENTA[Math.floor(Math.random() * PENTA.length)];
+        PH.sfx.bell(f, .16, .8);
+      }
     } else {
-      stBurst(x, y, 0.9);
-      const f = PENTA[Math.floor(Math.random() * PENTA.length)];
-      PH.sfx.bell(f, .16, .8);
+      PH.sfx.chime();
     }
+  }
+  function clearDrawn(){
+    const n = ST.drawn.length + ST.lines.length;
+    ST.drawn = []; ST.trail = []; ST.lines = [];
+    return n;
   }
 
   function stStep(dt, now){
@@ -111,6 +197,12 @@
     }
     for(const s of ST.stars){
       if(s.pop > 0){ s.pop = Math.max(0, s.pop - 0.03 * dt); }
+    }
+    for(let i = ST.trail.length - 1; i >= 0; i--){
+      const t = ST.trail[i];
+      t.x += t.vx * dt; t.y += t.vy * dt; t.vy += 0.008 * dt;
+      t.life -= t.decay * dt;
+      if(t.life <= 0) ST.trail.splice(i, 1);
     }
     if(now > ST.nextMeteor){
       ST.nextMeteor = now + PH.rand(3200, 6500);
@@ -198,6 +290,40 @@
       ctx.restore();
     }
 
+    // 손으로 이은 별자리 선
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 1.4;
+    for(const ln of ST.lines){
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = ln.col;
+      ctx.shadowColor = ln.col; ctx.shadowBlur = 6;
+      ctx.beginPath(); ctx.moveTo(ln.x0, ln.y0); ctx.lineTo(ln.x1, ln.y1); ctx.stroke();
+    }
+    ctx.restore();
+    // 손으로 그린 별 (은은하게 반짝이며 오래 남아요)
+    for(const d of ST.drawn){
+      const tw = 0.72 + 0.28 * Math.sin(now / 900 * d.speed + d.phase);
+      ctx.save();
+      ctx.globalAlpha = tw;
+      ctx.fillStyle = d.col;
+      ctx.shadowColor = d.col; ctx.shadowBlur = d.big ? 12 : 6;
+      if(d.big) PH.star4(ctx, d.x, d.y, d.r * 2.6, 1);
+      else {
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    // 반짝이는 꼬리
+    for(const t of ST.trail){
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, t.life) * 0.9;
+      ctx.fillStyle = t.col;
+      ctx.shadowColor = t.col; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.size * (0.5 + t.life * 0.7), 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
     // 반짝이 터짐
     for(const p of ST.bursts){
       ctx.save();
@@ -237,7 +363,7 @@
     const btn = document.getElementById('stars-toggle');
     const hint = document.getElementById('stars-hint');
     if(btn) btn.textContent = ST.mode === 'night' ? '🌙 별 가득 밤하늘' : '🌅 봄 저녁 하늘';
-    if(hint) hint.textContent = ST.mode === 'night' ? '밤하늘을 톡톡 누르면 별이 반짝 터져요 ✨' : '저녁 노을 아래에서도 별을 톡톡 눌러 보아요 🌅';
+    if(hint) hint.textContent = ST.mode === 'night' ? '손가락으로 드래그하면 별자리 선이 이어져요 ✨ 톡 누르면 반짝!' : '저녁 노을 아래에서도 별자리를 그려 보아요 🌅';
     PH.sfx.swoosh();
     PH.sfx.chime();
   }
@@ -309,9 +435,17 @@
       ST.ctx = ST.canvas.getContext('2d');
       ST.nextMeteor = performance.now() + 1500;
       ST.canvas.addEventListener('pointerdown', stDown);
+      ST.canvas.addEventListener('pointermove', stMove);
+      ST.canvas.addEventListener('pointerup', stUp);
+      ST.canvas.addEventListener('pointercancel', stUp);
       ST.canvas.addEventListener('touchmove', e => e.preventDefault(), { passive:false });
       ST.canvas.addEventListener('contextmenu', e => e.preventDefault());
       PH.tap(document.getElementById('stars-toggle'), stToggle);
+      PH.tap(document.getElementById('stars-clear'), () => {
+        const n = clearDrawn();
+        PH.sfx.swoosh();
+        PH.toast(n ? '그린 별을 모두 지웠어요 🧹✨' : '지울 별이 없어요 ✨');
+      });
       if(window.ResizeObserver){
         const ro = new ResizeObserver(() => { if(PH.current === 'stars') stResize(); });
         ro.observe(ST.stage);
@@ -330,12 +464,16 @@
   PH.stars = {
     tapAt(x, y){
       // 테스트/외부 호출용
-      const ev = { clientX: x, clientY: y, pointerType:'mouse', button:0, preventDefault(){} };
       const r = ST.canvas.getBoundingClientRect();
-      ev.clientX = r.left + x; ev.clientY = r.top + y;
-      stDown(ev);
+      const ev = { clientX: r.left + x, clientY: r.top + y, pointerType:'mouse', button:0, pointerId:99, preventDefault(){} };
+      stDown(ev); stUp(ev);
     },
+    clearDrawn,
+    addDrawnStar,
     get mode(){ return ST.mode; },
-    get starCount(){ return ST.stars.length; }
+    get starCount(){ return ST.stars.length; },
+    get drawnCount(){ return ST.drawn.length; },
+    get lineCount(){ return ST.lines.length; },
+    get trailCount(){ return ST.trail.length; }
   };
 })();

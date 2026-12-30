@@ -76,13 +76,21 @@
       });
     });
 
-    // 맵 · 드레스방 캐릭터 전환
-    document.querySelectorAll('#map-chars .char-chip, #dress-chars .char-chip').forEach(chip => {
-      PH.tap(chip, () => {
+    // 맵 캐릭터 전환 (스크롤 영역이므로 click 전용 → 오터치 방지)
+    document.querySelectorAll('#map-chars .char-chip').forEach(chip => {
+      PH.clickTap(chip, () => {
         const id = chip.getAttribute('data-char');
         if(id === PH.state.char) return;
         PH.setChar(id);
-        if(PH.current === 'entry') renderOutfitUI();
+        PH.sfx.popSoft();
+      });
+    });
+    // 드레스방 무대 캐릭터 전환
+    document.querySelectorAll('#dress-chars .char-chip').forEach(chip => {
+      PH.clickTap(chip, () => {
+        const id = chip.getAttribute('data-char');
+        if(id === PH.state.char) return;
+        PH.setChar(id);
         PH.sfx.popSoft();
       });
     });
@@ -105,5 +113,5 @@
   });
 
   // 디버그/검증 도우미
-  PH.version = '1.0.0';
+  PH.version = '2.0.0';
 })();

@@ -1,319 +1,592 @@
 /* =========================================================
-   🎹 티파티 · 오르골방 — 차 따르기 + 테이블 꾸미기 + 8음 건반
+   🍳 주방 (티파티 준비) — 휘핑크림 바르기 · 과일 꾸미기 · 잘라서 접시 · 커피 따르기
    ========================================================= */
 (function(){
   'use strict';
   const PH = window.PH;
-  const NOTES = [
-    { name:'도', freq:523.25 },
-    { name:'레', freq:587.33 },
-    { name:'미', freq:659.25 },
-    { name:'파', freq:698.46 },
-    { name:'솔', freq:783.99 },
-    { name:'라', freq:880.00 },
-    { name:'시', freq:987.77 },
-    { name:'도', freq:1046.50 }
-  ];
-  const MELODY = [
-    [0,0.00],[2,0.32],[4,0.64],[5,0.96],[7,1.28],[5,1.60],[4,1.92],[2,2.24],
-    [3,2.56],[5,2.88],[4,3.20],[2,3.52],[1,3.84],[2,4.16],[0,4.48]
-  ];
-  const MAC_SLOTS = [
-    { left:59, top:46, color:'#ffb3c8' },
-    { left:67, top:46, color:'#bfe3a8' },
-    { left:75, top:45, color:'#c9b6ff' },
-    { left:83, top:43, color:'#ffe08a' },
-    { left:90, top:40, color:'#a8d8ff' }
-  ];
 
-  let cups = [0, 0, 0];          // 0..3
-  let items = [];                // {kind:'macaron',slot} | {kind:'cake'} | {kind:'vase'}
-  let pouring = false;
-  let melodyPlaying = false;
-  let melodyTimers = [];
-  let audioPops = [];
-  let xyloEl, trayEl, itemsLayer;
-  const activeKeys = new Map();  // pointerId → note index
+  /* ---------- 캔버스 논리 좌표 ---------- */
+  const W = 600, H = 420;
+  const TOP = { cx:300, cy:170, rx:170, ry:48 };
+  const BOT = { cx:300, cy:300, rx:170, ry:48 };
+  const SIDE = { x0:130, x1:470, y0:170, y1:300 };
+  const BOARD = { cx:300, cy:356, rx:244, ry:34 };
+  const GAP = [246, 354];          // 잘라낼 조각 케이크 범위 (x)
+  const SW = 300, SH = 240;        // 조각 접시 캔버스 논리 크기
+  const NEED = 2400;               // 크림 100% 기준(획 길이)
+  const FRUITS = {
+    strawberry: { e:'🍓', name:'딸기' },
+    blueberry:  { e:'🫐', name:'블루베리' },
+    kiwi:       { e:'🥝', name:'키위' },
+    peach:      { e:'🍑', name:'복숭아' },
+    choco:      { e:'🍫', name:'초코' }
+  };
+
+  let kcanvas, kctx, swrap, plateWrap, scallopWrap;
+  let sliceCanvas, sctx;
+  let tipEl, creamPctEl, creamBarEl, toppingCountEl, coffeeCountEl, cutBtn;
+  let mug, pot, mugFill;
+
+  let strokes = [];                // [[{x,y},...], ...] 크림 획
+  let toppings = [];               // [{kind,x,y,rot}]
+  let creamScore = 0;
+  let creamPct = 0;
+  let creamNotified = false;
+  let cut = null;                  // [x0, x1]
+  let fruitKind = 'strawberry';
+  let coffeeLevel = 0;             // 0..3
+  let drag = null;
+  let rafPending = 0;
+  let inited = false;
+
+  /* ---------- 주방 ASMR (효과음 토글 연동 · 개별 ON/OFF) ---------- */
+  const asmr = { soup: true, oven: true, pour: true };
+  const asmrTimers = { soup: 0, oven: 0 };
+  let soupEl, ovenEl;
+
+  function tickSoup(){
+    if(PH.current !== 'tea' || !PH.sound.sfxOn || !asmr.soup) return;
+    // 보글보글: 저역~중역 랜덤 버블
+    if(Math.random() < 0.5){
+      const f = PH.rand(110, 250);
+      PH.sfx.tone({ f, f2: f * PH.rand(1.5, 2.4), type:'sine', dur: PH.rand(0.1, 0.2), vol: PH.rand(0.06, 0.13), attack: 0.012 });
+      if(Math.random() < 0.35) PH.sfx.noise({ dur: 0.08, vol: 0.03, type:'lowpass', f: 520, q: 0.7, attack: 0.01 });
+    }
+    if(Math.random() < 0.1) PH.sfx.tone({ f: PH.rand(70, 105), f2: PH.rand(58, 88), type:'sine', dur: 0.3, vol: 0.05, attack: 0.03 });
+  }
+  function tickOven(){
+    if(PH.current !== 'tea' || !PH.sound.sfxOn || !asmr.oven) return;
+    // 지지직: 은은한 파치직/히스
+    if(Math.random() < 0.42){
+      PH.sfx.noise({ dur: PH.rand(0.02, 0.045), vol: PH.rand(0.025, 0.06), type:'highpass', f: PH.rand(2600, 5200), q: 0.9 });
+    }
+    if(Math.random() < 0.1) PH.sfx.noise({ dur: 0.28, vol: 0.022, type:'bandpass', f: PH.rand(900, 1400), q: 1.4, attack: 0.05 });
+  }
+  function restartAsmr(){
+    clearInterval(asmrTimers.soup); clearInterval(asmrTimers.oven);
+    asmrTimers.soup = asmr.soup ? setInterval(tickSoup, 120) : 0;
+    asmrTimers.oven = asmr.oven ? setInterval(tickOven, 110) : 0;
+  }
+  function stopAsmr(){
+    clearInterval(asmrTimers.soup); clearInterval(asmrTimers.oven);
+    asmrTimers.soup = asmrTimers.oven = 0;
+  }
+  function syncAsmrUI(){
+    document.querySelectorAll('#kitchen-asmr [data-asmr]').forEach(b => {
+      b.classList.toggle('on', !!asmr[b.getAttribute('data-asmr')]);
+    });
+    if(soupEl) soupEl.classList.toggle('off', !asmr.soup);
+    if(ovenEl) ovenEl.classList.toggle('off', !asmr.oven);
+  }
+  function setAsmr(kind, on){
+    if(!(kind in asmr)) return;
+    asmr[kind] = on == null ? !asmr[kind] : !!on;
+    syncAsmrUI();
+    restartAsmr();
+    PH.sfx.tick();
+    if(PH.current === 'tea'){
+      const msg = kind === 'soup' ? (asmr.soup ? '🥦 수프 보글보글 소리 켜짐!' : '🥦 수프 소리를 껐어요')
+        : kind === 'oven' ? (asmr.oven ? '🔥 오븐 지지직 소리 켜짐!' : '🔥 오븐 소리를 껐어요')
+        : (asmr.pour ? '☕ 따르기 쪼르륵 소리 켜짐!' : '☕ 따르기 소리를 껐어요');
+      PH.toast(msg, 1300);
+    }
+  }
 
   function $(id){ return document.getElementById(id); }
 
-  /* ---------- 찻잔 ---------- */
-  function cupEl(i){ return document.querySelector(`.teacup[data-cup="${i}"]`); }
-  function applyCup(i){
-    const el = cupEl(i);
-    if(!el) return;
-    const tea = el.querySelector('.cup-tea');
-    const pct = cups[i] / 3 * 78;
-    tea.style.height = pct + '%';
-    tea.style.opacity = cups[i] > 0 ? '1' : '0';
-    tea.classList.toggle('hot', cups[i] > 0);
-    el.classList.toggle('hot', cups[i] > 0);
+  /* ---------- 경로 도우미 ---------- */
+  function cakeClip(g){
+    g.beginPath();
+    g.ellipse(TOP.cx, TOP.cy, TOP.rx, TOP.ry, 0, 0, Math.PI * 2);
+    g.moveTo(SIDE.x0, SIDE.y0); g.lineTo(SIDE.x1, SIDE.y0); g.lineTo(SIDE.x1, SIDE.y1); g.lineTo(SIDE.x0, SIDE.y1); g.closePath();
+    g.moveTo(BOT.cx + BOT.rx, BOT.cy);
+    g.ellipse(BOT.cx, BOT.cy, BOT.rx, BOT.ry, 0, 0, Math.PI);
+    g.closePath();
   }
-  function pourInto(i){
-    if(pouring) return;
-    if(cups[i] >= 3){ PH.toast('이미 차가 가득 찼어요 ☕'); PH.sfx.tick(); return; }
-    const cup = cupEl(i), teapot = $('teapot');
-    if(!cup || !teapot) return;
-    pouring = true;
-    cup.classList.remove('pouring');
-    teapot.classList.remove('pouring');
-    void cup.offsetWidth;
-    cup.classList.add('pouring');
-    teapot.classList.add('pouring');
-    PH.sfx.pour();
-    setTimeout(() => {
-      cups[i] = Math.min(3, cups[i] + 1);
-      applyCup(i);
-      if(cups[i] >= 1) PH.sfx.steam();
-    }, 380);
-    setTimeout(() => {
-      cup.classList.remove('pouring');
-      teapot.classList.remove('pouring');
-      pouring = false;
-    }, 780);
+  function insideCake(x, y){
+    const tx = (x - TOP.cx) / TOP.rx, ty = (y - TOP.cy) / TOP.ry;
+    if(tx*tx + ty*ty <= 1) return true;
+    if(x >= SIDE.x0 && x <= SIDE.x1){
+      if(y >= SIDE.y0 && y <= SIDE.y1) return true;
+      if(y > SIDE.y1){
+        const ex = (x - BOT.cx) / BOT.rx, ey = (y - BOT.cy) / BOT.ry;
+        if(ex*ex + ey*ey <= 1) return true;
+      }
+    }
+    return false;
   }
-  function teapotPour(){
+  function gapClip(g){
+    g.beginPath();
+    g.rect(0, 0, W, H);
+    g.rect(GAP[0], 96, GAP[1] - GAP[0], 300);
+    g.clip('evenodd');
+  }
+
+  /* ---------- 그리기 ---------- */
+  function drawBoard(g){
+    g.save();
+    // 그림자
+    g.fillStyle = 'rgba(110,70,30,.22)';
+    g.beginPath(); g.ellipse(BOARD.cx, BOARD.cy + 14, BOARD.rx * 0.96, BOARD.ry * 0.8, 0, 0, Math.PI * 2); g.fill();
+    // 받침대
+    const sg = g.createLinearGradient(0, BOARD.cy - BOARD.ry, 0, BOARD.cy + BOARD.ry);
+    sg.addColorStop(0, '#fffef9'); sg.addColorStop(0.6, '#f7ecd4'); sg.addColorStop(1, '#e2cfa8');
+    g.fillStyle = sg;
+    g.beginPath(); g.ellipse(BOARD.cx, BOARD.cy, BOARD.rx, BOARD.ry, 0, 0, Math.PI * 2); g.fill();
+    g.lineWidth = 4; g.strokeStyle = '#c9975f'; g.stroke();
+    g.beginPath(); g.ellipse(BOARD.cx, BOARD.cy - 3, BOARD.rx * 0.84, BOARD.ry * 0.74, 0, 0, Math.PI * 2);
+    g.lineWidth = 2.5; g.strokeStyle = 'rgba(231,184,102,.85)'; g.stroke();
+    g.restore();
+  }
+  function drawSponge(g){
+    // 옆면 (시트 케이크 2단 + 가운데 크림)
+    const sg = g.createLinearGradient(SIDE.x0, 0, SIDE.x1, 0);
+    sg.addColorStop(0, '#dc9f58'); sg.addColorStop(0.12, '#f1c986'); sg.addColorStop(0.5, '#f9dca6');
+    sg.addColorStop(0.88, '#f1c986'); sg.addColorStop(1, '#d99a52');
+    g.fillStyle = sg;
+    g.fillRect(SIDE.x0, SIDE.y0, SIDE.x1 - SIDE.x0, SIDE.y1 - SIDE.y0);
+    // 옆면 아래 둥근 앞면
+    g.beginPath(); g.ellipse(BOT.cx, BOT.cy, BOT.rx, BOT.ry, 0, 0, Math.PI);
+    g.fillStyle = '#dfa35d'; g.fill();
+    // 가운데 크림층
+    g.fillStyle = 'rgba(255,248,232,.9)';
+    g.fillRect(SIDE.x0, 236, SIDE.x1 - SIDE.x0, 9);
+    // 윗면
+    const tg = g.createRadialGradient(240, 150, 10, 300, 170, 190);
+    tg.addColorStop(0, '#fdeac0'); tg.addColorStop(0.6, '#f6d28f'); tg.addColorStop(1, '#e9b56c');
+    g.beginPath(); g.ellipse(TOP.cx, TOP.cy, TOP.rx, TOP.ry, 0, 0, Math.PI * 2);
+    g.fillStyle = tg; g.fill();
+    g.lineWidth = 2; g.strokeStyle = 'rgba(200,130,60,.45)'; g.stroke();
+    // 스펀지 결 살짝
+    g.fillStyle = 'rgba(190,120,50,.2)';
+    g.fillRect(SIDE.x0, SIDE.y0, SIDE.x1 - SIDE.x0, 4);
+    g.fillRect(SIDE.x0, 300 - 3, SIDE.x1 - SIDE.x0, 3);
+  }
+  function drawCream(g){
+    g.save();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for(const st of strokes){
+      if(!st.length) continue;
+      if(st.length === 1){
+        g.fillStyle = '#fdf3dd';
+        g.beginPath(); g.arc(st[0].x, st[0].y, 15, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.9)';
+        g.beginPath(); g.arc(st[0].x - 3, st[0].y - 3, 8, 0, Math.PI * 2); g.fill();
+        continue;
+      }
+      g.beginPath(); g.moveTo(st[0].x, st[0].y);
+      for(let i = 1; i < st.length; i++) g.lineTo(st[i].x, st[i].y);
+      g.strokeStyle = '#fdf2da'; g.lineWidth = 33; g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.93)'; g.lineWidth = 21; g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 7; g.stroke();
+    }
+    g.restore();
+  }
+  function drawToppings(g){
+    g.save();
+    g.font = '44px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for(const t of toppings){
+      g.save();
+      g.translate(t.x, t.y);
+      g.rotate(t.rot);
+      g.shadowColor = 'rgba(90,50,20,.38)'; g.shadowBlur = 4; g.shadowOffsetY = 2;
+      g.fillText((FRUITS[t.kind] || FRUITS.strawberry).e, 0, 0);
+      g.restore();
+    }
+    g.restore();
+  }
+  function strokeOutline(g){
+    g.save();
+    g.lineWidth = 3; g.strokeStyle = 'rgba(170,105,45,.75)';
+    g.beginPath(); g.ellipse(TOP.cx, TOP.cy, TOP.rx, TOP.ry, 0, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(SIDE.x0, SIDE.y0); g.lineTo(SIDE.x0, SIDE.y1); g.stroke();
+    g.beginPath(); g.moveTo(SIDE.x1, SIDE.y0); g.lineTo(SIDE.x1, SIDE.y1); g.stroke();
+    g.beginPath(); g.ellipse(BOT.cx, BOT.cy, BOT.rx, BOT.ry, 0, 0, Math.PI); g.stroke();
+    g.restore();
+  }
+
+  function redraw(){
+    if(!kctx) return;
+    kctx.clearRect(0, 0, W, H);
+    drawBoard(kctx);
+    kctx.save();
+    if(cut) gapClip(kctx);
+    cakeClip(kctx); kctx.clip();
+    drawSponge(kctx);
+    drawCream(kctx);
+    drawToppings(kctx);
+    kctx.restore();
+    kctx.save();
+    if(cut) gapClip(kctx);
+    strokeOutline(kctx);
+    kctx.restore();
+  }
+  function scheduleRedraw(){
+    if(rafPending) return;
+    rafPending = requestAnimationFrame(() => { rafPending = 0; redraw(); });
+  }
+
+  /* 조각 접시용: 케이크 전체를 오프스크린에 렌더 */
+  function renderCakeFull(g){
+    g.save();
+    cakeClip(g); g.clip();
+    drawSponge(g);
+    drawCream(g);
+    drawToppings(g);
+    g.restore();
+    strokeOutline(g);
+  }
+  function drawSlicePlate(){
+    if(!sctx) return;
+    sctx.clearRect(0, 0, SW, SH);
+    // 접시 그림자
+    sctx.save();
+    sctx.fillStyle = 'rgba(90,60,26,.2)';
+    sctx.beginPath(); sctx.ellipse(150, 216, 130, 24, 0, 0, Math.PI * 2); sctx.fill();
+    // 파스텔 접시
+    const pg = sctx.createLinearGradient(0, 160, 0, 224);
+    pg.addColorStop(0, '#f7fcf6'); pg.addColorStop(0.55, '#e3f2e7'); pg.addColorStop(1, '#cfe6d7');
+    sctx.fillStyle = pg;
+    sctx.beginPath(); sctx.ellipse(150, 196, 132, 30, 0, 0, Math.PI * 2); sctx.fill();
+    sctx.lineWidth = 3; sctx.strokeStyle = '#a9cdb9'; sctx.stroke();
+    sctx.beginPath(); sctx.ellipse(150, 193, 100, 22, 0, 0, Math.PI * 2);
+    sctx.lineWidth = 2.5; sctx.strokeStyle = 'rgba(240,196,120,.95)'; sctx.stroke();
+    sctx.restore();
+
+    // 케이크 전체 오프스크린 → 조각 구간 잘라 담기
+    const off = document.createElement('canvas');
+    off.width = W; off.height = H;
+    const og = off.getContext('2d');
+    renderCakeFull(og);
+    const sx0 = GAP[0], sx1 = GAP[1], sy0 = 118, sy1 = 352;
+    const sw = sx1 - sx0, sh = sy1 - sy0;
+    const dh = 192, dw = sw * dh / sh;
+    const dx = 150 - dw / 2, dy = 196 - dh;
+    sctx.save();
+    sctx.drawImage(off, sx0, sy0, sw, sh, dx, dy, dw, dh);
+    // 조각 위에 크림 한 점 + 반짝이
+    sctx.fillStyle = '#fffaf0';
+    sctx.beginPath(); sctx.ellipse(dx + dw / 2, dy + 6, 18, 9, 0, 0, Math.PI * 2); sctx.fill();
+    sctx.restore();
+  }
+
+  /* ---------- 상태 표시 ---------- */
+  function setCreamPct(){
+    creamPct = Math.min(100, Math.round(creamScore / NEED * 100));
+    if(creamPctEl) creamPctEl.textContent = `크림 ${creamPct}%`;
+    if(creamBarEl) creamBarEl.style.width = creamPct + '%';
+  }
+  function updateToppingCount(){
+    if(toppingCountEl) toppingCountEl.textContent = `토핑 ${toppings.length}개`;
+  }
+  function updateSteps(){
+    const done1 = creamPct >= 60;
+    const done2 = toppings.length > 0;
+    const done3 = !!cut;
+    const done4 = coffeeLevel >= 3;
+    const active = !done1 ? 1 : !done2 ? 2 : !done3 ? 3 : (!done4 ? 4 : 0);
+    document.querySelectorAll('#kitchen-steps .kstep').forEach(el => {
+      const s = Number(el.dataset.step);
+      const done = s === 1 ? done1 : s === 2 ? done2 : s === 3 ? done3 : done4;
+      el.classList.toggle('done', done);
+      el.classList.toggle('on', s === active || (s === 4 && !done4 && coffeeLevel > 0));
+    });
+    let tip;
+    if(active === 1) tip = '케이크 위를 손가락으로 문지르면 하얀 크림이 보들보들 발려요 🥣';
+    else if(active === 2) tip = '이제 과일을 골라 케이크 위를 톡톡 눌러 꾸며 보아요 🍓';
+    else if(active === 3) tip = '🔪 잘라서 접시에 담기를 눌러 조각 케이크를 접시에 올려 보아요 🍰';
+    else if(active === 4) tip = '☕ 커피 포트를 톡 눌러 따뜻한 커피를 따라 보아요!';
+    else tip = '티파티 준비 완성! 🎉 케이크도 커피도 멋져요';
+    if(tipEl) tipEl.textContent = tip;
+    if(cutBtn){
+      cutBtn.disabled = !!cut;
+      cutBtn.textContent = cut ? '✅ 접시에 담았어요' : '🔪 잘라서 접시에 담기';
+    }
+  }
+  function applyCoffee(){
+    if(!mug) return;
+    const pct = Math.round(coffeeLevel / 3 * 100);
+    if(mugFill) mugFill.style.height = (coffeeLevel / 3 * 78) + '%';
+    mug.classList.toggle('hot', coffeeLevel > 0);
+    if(coffeeCountEl) coffeeCountEl.textContent = `커피 ${pct}%`;
+  }
+
+  /* ---------- 동작 ---------- */
+  function addTopping(kind, x, y){
+    if(kind && FRUITS[kind]) fruitKind = kind;
+    if(!insideCake(x, y)) return false;
+    if(cut && x >= GAP[0] && x <= GAP[1]){ PH.toast('잘려 나간 자리예요! 다른 곳에 올려 주세요 🍓'); return false; }
+    toppings.push({ kind: fruitKind, x, y, rot: PH.rand(-0.28, 0.28) });
+    updateToppingCount();
+    updateSteps();
+    redraw();
+    PH.sfx.plink();
+    return true;
+  }
+  function undoTopping(){
+    if(!toppings.length){ PH.toast('되돌릴 토핑이 없어요 🍓'); return; }
+    toppings.pop();
+    updateToppingCount();
+    updateSteps();
+    redraw();
+    PH.sfx.popSoft();
+  }
+  function autoCream(){
+    // 윗면: 타원 안을 촘촘히 지그재그로
+    for(let row = 0; row < 8; row++){
+      const y = 130 + row * 11.5;
+      const k = Math.max(0.02, 1 - Math.pow((y - TOP.cy) / (TOP.ry + 6), 2));
+      const half = TOP.rx * Math.sqrt(k) * 0.86;
+      const pts = []; const n = 10;
+      for(let i = 0; i <= n; i++){
+        const t = row % 2 ? 1 - i / n : i / n;
+        pts.push({ x: 300 + (t * 2 - 1) * half, y: y + PH.rand(-3, 3) });
+      }
+      strokes.push(pts);
+    }
+    // 옆면: 위아래로 촘촘히
+    for(let row = 0; row < 11; row++){
+      const y = 196 + row * 13.5;
+      const pts = []; const n = 10;
+      for(let i = 0; i <= n; i++){
+        const t = row % 2 ? 1 - i / n : i / n;
+        pts.push({ x: 136 + t * 328, y: y + PH.rand(-3, 3) });
+      }
+      strokes.push(pts);
+    }
+    creamScore = NEED;
+    setCreamPct();
+    redraw();
+    updateSteps();
+    PH.sfx.squish(0.9);
+    PH.sfx.sparkle();
+    PH.toast('하얗고 폭신한 휘핑크림이 가득! 🥣');
+  }
+  function resetCake(){
+    strokes = []; toppings = []; creamScore = 0; creamNotified = false; cut = null;
+    setCreamPct(); updateToppingCount();
+    if(plateWrap) plateWrap.hidden = true;
+    updateSteps();
+    redraw();
+    PH.sfx.swoosh();
+    PH.toast('새 스펀지 케이크를 준비했어요 🎂');
+  }
+  function cutCake(){
+    if(cut){ PH.toast('이미 접시에 담았어요! 새 케이크로 또 만들어 보아요 🍰'); return false; }
+    if(creamPct < 12){ PH.toast('먼저 케이크에 하얀 크림을 발라 주세요 🥣'); return false; }
+    cut = [GAP[0], GAP[1]];
+    drawSlicePlate();
+    if(plateWrap) plateWrap.hidden = false;
+    redraw();
+    updateSteps();
+    PH.sfx.swoosh();
+    PH.sfx.plink();
+    PH.sfx.bell(880, .16, .5);
+    PH.toast('조각 케이크를 예쁜 접시에 담았어요 🍰');
+    return true;
+  }
+
+  function pourCoffee(){
     PH.sound.ensure();
-    // 아직 덜 찬 찻잔 중 다음 차례
-    let target = -1;
-    for(let k = 1; k <= 3; k++){
-      const i = (lastPourTarget + k) % 3;
-      if(cups[i] < 3){ target = i; break; }
+    if(coffeeLevel >= 3){ PH.toast('커피가 가득 찼어요 ☕'); PH.sfx.tick(); return; }
+    coffeeLevel++;
+    if(mug && pot){
+      mug.classList.remove('pouring'); pot.classList.remove('pouring');
+      void mug.offsetWidth;
+      mug.classList.add('pouring'); pot.classList.add('pouring');
     }
-    if(target < 0){ PH.toast('세 잔 모두 가득 찼어요! ☕✨'); return; }
-    lastPourTarget = target;
-    pourInto(target);
-    if(cups[target] >= 3) setTimeout(() => PH.sfx.plink(), 800);
+    if(asmr.pour) PH.sfx.pour();
+    else PH.sfx.tick();
+    setTimeout(() => {
+      applyCoffee();
+      updateSteps();
+      if(coffeeLevel >= 3){ PH.sfx.plink(); PH.toast('따뜻한 커피 완성! 김이 모락모락 ☕'); }
+      else PH.sfx.steam();
+    }, 360);
+    setTimeout(() => {
+      if(mug) mug.classList.remove('pouring');
+      if(pot) pot.classList.remove('pouring');
+    }, 760);
   }
-  let lastPourTarget = 2;
+  function emptyCoffee(){
+    coffeeLevel = 0;
+    applyCoffee();
+    updateSteps();
+    PH.sfx.popSoft();
+    PH.toast('컵을 비웠어요! 다시 커피를 따라 보아요 ☕');
+  }
 
-  /* ---------- 테이블 아이템 ---------- */
-  function macaronHtml(color){
-    return `<span class="macaron-top"></span><span class="macaron-cream"></span><span class="macaron-bottom"></span>`;
+  /* ---------- 캔버스 크기 맞춤 ---------- */
+  function fitCake(){
+    if(!kcanvas || !swrap) return;
+    const r = swrap.getBoundingClientRect();
+    if(r.width < 20 || r.height < 20) return;
+    let w = r.width, h = w * H / W;
+    if(h > r.height){ h = r.height; w = h * W / H; }
+    kcanvas.style.width = Math.floor(w) + 'px';
+    kcanvas.style.height = Math.floor(h) + 'px';
   }
-  function renderItems(){
-    if(!itemsLayer) return;
-    itemsLayer.innerHTML = '';
-    items.forEach((it, idx) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      if(it.kind === 'macaron'){
-        const slot = MAC_SLOTS[it.slot];
-        b.className = 'tea-item macaron';
-        b.style.left = slot.left + '%';
-        b.style.top = slot.top + '%';
-        b.style.setProperty('--mc', slot.color);
-        b.innerHTML = macaronHtml(slot.color);
-        b.setAttribute('aria-label', '마카롱');
-      } else if(it.kind === 'cake'){
-        b.className = 'tea-item cake';
-        b.style.left = '62%';
-        b.style.top = '2%';
-        b.innerHTML = `<span class="tier t3"></span><span class="tier t2"></span><span class="tier t1"></span><span class="cherry">🍒</span>`;
-        b.setAttribute('aria-label', '3단 케이크');
-      } else if(it.kind === 'vase'){
-        b.className = 'tea-item vase';
-        b.style.left = '79%';
-        b.style.top = '0%';
-        b.innerHTML = `<span class="v-flowers">🌷🌸🌼</span><span class="v-body"></span>`;
-        b.setAttribute('aria-label', '꽃병');
+
+  /* ---------- 포인터 (문지르면 크림 / 톡 누르면 과일) ---------- */
+  function logical(e){
+    const r = kcanvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
+  }
+  function onDown(e){
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    PH.sound.ensure();
+    const p = logical(e);
+    drag = { id: e.pointerId, sx: p.x, sy: p.y, lx: p.x, ly: p.y, moved: 0, stroke: null };
+    try{ kcanvas.setPointerCapture(e.pointerId); }catch(err){}
+  }
+  function onMove(e){
+    if(!drag || e.pointerId !== drag.id) return;
+    e.preventDefault();
+    const p = logical(e);
+    const d = Math.hypot(p.x - drag.lx, p.y - drag.ly);
+    if(d < 0.5) return;
+    drag.moved += d;
+    if(drag.moved > 5){
+      if(!drag.stroke){
+        drag.stroke = [{ x: drag.sx, y: drag.sy }];
+        strokes.push(drag.stroke);
       }
-      PH.tap(b, () => {
-        items.splice(idx, 1);
-        renderItems();
-        PH.sfx.popSoft();
-      });
-      itemsLayer.appendChild(b);
-    });
-  }
-  function addItem(kind){
-    if(kind === 'macaron'){
-      const used = new Set(items.filter(it => it.kind === 'macaron').map(it => it.slot));
-      let slot = -1;
-      for(let i = 0; i < MAC_SLOTS.length; i++){ if(!used.has(i)){ slot = i; break; } }
-      if(slot < 0){ PH.toast('마카롱 접시가 가득 찼어요 🧁'); return; }
-      items.push({ kind:'macaron', slot });
-      PH.sfx.plink();
-    } else if(kind === 'cake'){
-      const had = items.some(it => it.kind === 'cake');
-      if(had){ items = items.filter(it => it.kind !== 'cake'); PH.sfx.popSoft(); }
-      else { items.push({ kind:'cake' }); PH.sfx.plink(); PH.sfx.bell(880, .16, .5); }
-    } else if(kind === 'vase'){
-      const had = items.some(it => it.kind === 'vase');
-      if(had){ items = items.filter(it => it.kind !== 'vase'); PH.sfx.popSoft(); }
-      else { items.push({ kind:'vase' }); PH.sfx.plink(); PH.sfx.bell(1174.66, .14, .5); }
-    }
-    renderItems();
-  }
-
-  /* ---------- 오르골 건반 ---------- */
-  function noteVisual(i){
-    if(!xyloEl) return;
-    const key = xyloEl.querySelector(`.xkey[data-note="${i}"]`);
-    if(!key) return;
-    key.classList.add('down');
-    setTimeout(() => key.classList.remove('down'), 150);
-  }
-  function popNote(i, x, y){
-    const span = document.createElement('span');
-    span.className = 'note-pop';
-    span.textContent = PH.pick(['🎵','🎶','✨','🎼']);
-    span.style.left = x + 'px';
-    span.style.top = y + 'px';
-    span.style.setProperty('--dx', PH.rand(-30, 30).toFixed(0) + 'px');
-    document.body.appendChild(span);
-    setTimeout(() => span.remove(), 850);
-  }
-  function playNote(i, e){
-    const n = NOTES[i];
-    if(!n) return;
-    PH.sfx.bell(n.freq, .3, 1.05);
-    noteVisual(i);
-    if(e && e.clientX){
-      popNote(i, e.clientX, e.clientY - 10);
-      noteVisual(i);
-    }
-  }
-  function playMelody(){
-    if(melodyPlaying) return;
-    melodyPlaying = true;
-    const btn = $('tea-melody');
-    if(btn) btn.textContent = '🎶 연주 중…';
-    melodyTimers.forEach(t => clearTimeout(t));
-    melodyTimers = [];
-    MELODY.forEach(([idx, at]) => {
-      const t = setTimeout(() => {
-        if(PH.current !== 'tea'){ melodyPlaying = false; if(btn) btn.textContent = '🎼 반짝 멜로디 듣기'; return; }
-        PH.sfx.bell(NOTES[idx].freq, .24, .9);
-        noteVisual(idx);
-      }, at * 1000 + 60);
-      melodyTimers.push(t);
-    });
-    const endT = setTimeout(() => {
-      melodyPlaying = false;
-      if(btn) btn.textContent = '🎼 반짝 멜로디 듣기';
-    }, 5200);
-    melodyTimers.push(endT);
-  }
-
-  function bindXylo(){
-    if(!xyloEl) return;
-    xyloEl.addEventListener('pointerdown', e => {
-      if(e.pointerType === 'mouse' && e.button !== 0) return;
-      e.preventDefault();
-      PH.sound.ensure();
-      const key = e.target.closest('.xkey');
-      if(!key) return;
-      const i = Number(key.dataset.note);
-      activeKeys.set(e.pointerId, i);
-      try{ xyloEl.setPointerCapture(e.pointerId); }catch(err){}
-      key.classList.add('down');
-      playNote(i, e);
-    });
-    xyloEl.addEventListener('pointermove', e => {
-      if(!activeKeys.has(e.pointerId)) return;
-      const el = document.elementFromPoint(e.clientX, e.clientY);
-      const key = el && el.closest ? el.closest('.xkey') : null;
-      const cur = activeKeys.get(e.pointerId);
-      if(key){
-        const i = Number(key.dataset.note);
-        if(i !== cur){
-          const old = xyloEl.querySelector(`.xkey[data-note="${cur}"]`);
-          if(old) old.classList.remove('down');
-          activeKeys.set(e.pointerId, i);
-          key.classList.add('down');
-          playNote(i, e);
+      drag.stroke.push({ x: p.x, y: p.y });
+      if(insideCake(p.x, p.y) || insideCake(drag.lx, drag.ly)){
+        creamScore = Math.min(NEED, creamScore + d * 30);
+        setCreamPct();
+        if(creamPct >= 60 && !creamNotified){
+          creamNotified = true;
+          PH.sfx.plink();
+          updateSteps();
         }
+        if(Math.random() < 0.22) PH.sfx.squish(0.28);
       }
-    });
-    const up = e => {
-      if(!activeKeys.has(e.pointerId)) return;
-      const cur = activeKeys.get(e.pointerId);
-      activeKeys.delete(e.pointerId);
-      const old = xyloEl.querySelector(`.xkey[data-note="${cur}"]`);
-      if(old) old.classList.remove('down');
-    };
-    xyloEl.addEventListener('pointerup', up);
-    xyloEl.addEventListener('pointercancel', up);
-    xyloEl.addEventListener('touchmove', e => e.preventDefault(), { passive:false });
-    xyloEl.addEventListener('contextmenu', e => e.preventDefault());
+      scheduleRedraw();
+    }
+    drag.lx = p.x; drag.ly = p.y;
   }
-
-  /* ---------- 캐릭터 연결 (내 찻잔 표시) ---------- */
-  function syncChar(id){
-    document.querySelectorAll('.teacup').forEach(el => {
-      const i = Number(el.dataset.cup);
-      const isFor = (i === 0 && id === 'lumi') || (i === 1 && id === 'lucy') || (i === 2 && id === 'rui');
-      el.classList.toggle('me', isFor);
-      if(isFor){
-        const o = PH.outfitOf(id);
-        el.style.setProperty('--cupc', PH.outfitColors[o.color].cup);
-        el.querySelector('.cup-name').textContent = `⭐ ${PH.chars[id].name}`;
-        el.style.filter = 'drop-shadow(0 0 10px rgba(255,220,140,.75))';
-      } else {
-        el.style.filter = '';
-        const n = (i === 0 ? 'lumi' : i === 1 ? 'lucy' : 'rui');
-        el.querySelector('.cup-name').textContent = PH.chars[n].name;
-      }
-    });
+  function onUp(e){
+    if(!drag || e.pointerId !== drag.id) return;
+    const dg = drag; drag = null;
+    if(dg.stroke){
+      if(dg.stroke.length < 2) strokes.pop();
+      PH.sfx.popSoft();
+      updateSteps();
+      scheduleRedraw();
+      return;
+    }
+    if(dg.moved <= 6){
+      if(!insideCake(dg.sx, dg.sy)){ PH.toast('케이크 위를 톡 눌러 주세요 🍰'); return; }
+      addTopping(fruitKind, dg.sx, dg.sy);
+    }
   }
 
   function bindUI(){
-    const teapot = $('teapot');
-    PH.tap(teapot, teapotPour);
-    document.querySelectorAll('.teacup').forEach(el => {
-      PH.tap(el, () => pourInto(Number(el.dataset.cup)));
+    PH.tap($('cream-auto'), autoCream);
+    PH.tap($('cake-reset'), resetCake);
+    PH.tap($('cake-undo'), undoTopping);
+    PH.tap($('cake-cut'), cutCake);
+    PH.tap($('coffee-pour'), pourCoffee);
+    PH.tap($('coffee-pot'), pourCoffee);
+    PH.tap($('coffee-empty'), emptyCoffee);
+    document.querySelectorAll('#cake-toppings [data-fruit]').forEach(b => {
+      PH.tap(b, () => {
+        fruitKind = b.getAttribute('data-fruit');
+        document.querySelectorAll('#cake-toppings [data-fruit]').forEach(x => x.classList.toggle('on', x === b));
+        PH.sfx.tick();
+      });
     });
-    document.querySelectorAll('#tea-tray [data-item]').forEach(b => {
-      PH.tap(b, () => addItem(b.getAttribute('data-item')));
+    document.querySelectorAll('#kitchen-asmr [data-asmr]').forEach(b => {
+      PH.tap(b, () => setAsmr(b.getAttribute('data-asmr')));
     });
-    PH.tap($('tea-melody'), playMelody);
-  }
-
-  function ensureTeaMe(){
-    const scene = document.getElementById('tea-scene');
-    if(!scene || scene.querySelector('.tea-me')) return;
-    const me = document.createElement('div');
-    me.className = 'tea-me';
-    me.innerHTML = `<div class="char-look" data-current-look></div><span data-current-label></span>`;
-    scene.appendChild(me);
   }
 
   document.addEventListener('DOMContentLoaded', function(){
-    xyloEl = $('xylo');
-    trayEl = $('tea-tray');
-    itemsLayer = $('tea-items');
-    if(!document.getElementById('screen-tea')) return;
-    ensureTeaMe();
-    bindXylo();
+    kcanvas = $('cake-canvas');
+    swrap = $('cake-wrap');
+    plateWrap = $('plate-wrap');
+    sliceCanvas = $('slice-canvas');
+    tipEl = $('cake-tip');
+    creamPctEl = $('cream-pct');
+    creamBarEl = $('cream-bar-fill');
+    toppingCountEl = $('topping-count');
+    coffeeCountEl = $('coffee-count');
+    cutBtn = $('cake-cut');
+    mug = $('coffee-mug');
+    pot = $('coffee-pot');
+    mugFill = mug ? mug.querySelector('.mug-fill') : null;
+    soupEl = $('soup-pot');
+    ovenEl = $('kitchen-oven');
+    if(!kcanvas) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    kcanvas.width = Math.round(W * dpr); kcanvas.height = Math.round(H * dpr);
+    kctx = kcanvas.getContext('2d');
+    kctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if(sliceCanvas){
+      sliceCanvas.width = Math.round(SW * dpr); sliceCanvas.height = Math.round(SH * dpr);
+      sctx = sliceCanvas.getContext('2d');
+      sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    kcanvas.addEventListener('pointerdown', onDown);
+    kcanvas.addEventListener('pointermove', onMove);
+    kcanvas.addEventListener('pointerup', onUp);
+    kcanvas.addEventListener('pointercancel', onUp);
+    kcanvas.addEventListener('touchmove', e => e.preventDefault(), { passive:false });
+    kcanvas.addEventListener('contextmenu', e => e.preventDefault());
+
     bindUI();
-    cups.forEach((_, i) => applyCup(i));
-    renderItems();
-    syncChar(PH.state.char);
-    PH.onChar(syncChar);
-    document.addEventListener('ph:outfit', () => syncChar(PH.state.char));
+    applyCoffee();
+    updateToppingCount();
+    setCreamPct();
+    updateSteps();
+    syncAsmrUI();
+    redraw();
+    inited = true;
+
+    if(window.ResizeObserver){
+      const ro = new ResizeObserver(() => { if(PH.current === 'tea') fitCake(); });
+      ro.observe(swrap);
+      if(swrap.parentElement) ro.observe(swrap.parentElement);
+    }
+    window.addEventListener('resize', () => { if(PH.current === 'tea') fitCake(); });
   });
 
   PH.rooms.tea = {
     onEnter(){
-      // 캐릭터 표시 갱신
-      const me = document.querySelector('.tea-me');
-      if(me){
-        const look = me.querySelector('[data-current-look]');
-        if(look) look.setAttribute('data-look', PH.state.char);
-        PH.refreshLooks(me);
-      }
-      syncChar(PH.state.char);
+      PH.sound.ensure();
+      restartAsmr();          // 🥦 보글보글 · 🔥 지지직 ASMR (효과음 토글 연동)
+      requestAnimationFrame(() => {
+        if(!inited) return;
+        fitCake(); redraw(); if(cut) drawSlicePlate();
+      });
+    },
+    onLeave(){
+      stopAsmr();
     }
   };
 
   PH.tea = {
-    get cups(){ return cups.slice(); },
-    get items(){ return items.slice(); },
-    pour: teapotPour,
-    pourInto,
-    addItem,
-    playNote(i){ playNote(i, null); },
-    playMelody
+    get creamPct(){ return creamPct; },
+    get coffeeLevel(){ return coffeeLevel; },
+    get cut(){ return cut ? cut.slice() : null; },
+    get toppings(){ return toppings.slice(); },
+    get strokesCount(){ return strokes.length; },
+    get fruitKind(){ return fruitKind; },
+    get asmr(){ return Object.assign({}, asmr); },
+    setAsmr,
+    fitCake,
+    autoCream, resetCake, cutCake, pourCoffee, emptyCoffee, undoTopping,
+    addTopping(kind, x, y){ return addTopping(kind, x, y); },
+    setFruit(kind){
+      if(!FRUITS[kind]) return;
+      fruitKind = kind;
+      document.querySelectorAll('#cake-toppings [data-fruit]').forEach(x => x.classList.toggle('on', x.getAttribute('data-fruit') === kind));
+    }
   };
 })();

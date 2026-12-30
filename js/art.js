@@ -164,7 +164,7 @@
         return s; } }
   ];
 
-  let wrap, bgCanvas, drawCanvas, work, topline, reactRow, reactEl, promptEl, sparksLayer;
+  let wrap, bgCanvas, drawCanvas, work, topline, reactRow, reactEl, promptEl, sparksLayer, nextRow;
   let board = null;
   let color = '#5b8def';
   let brushKey = 'med';
@@ -348,7 +348,24 @@
     void reactEl.offsetWidth;
     reactEl.classList.add('pop');
     PH.sfx.chime();
+    if(nextRow){
+      nextRow.hidden = false;   // ✨ 다음 그림 그리기 · 📚 그림첩에 저장 버튼 노출
+      requestAnimationFrame(layout);   // 버튼이 보일 자리만큼 그림판을 살짝 줄여요
+    }
     return top.p.word;
+  }
+  function hideNextRow(){
+    if(nextRow && !nextRow.hidden){ nextRow.hidden = true; requestAnimationFrame(layout); }
+  }
+
+  /* 맞힌 뒤: 저장할 시간은 충분히 주고, 「✨ 다음 그림 그리기」를 누르면 그림판을 깔끔하게 비우고 새 제시어로 */
+  function nextDrawing(){
+    if(board && board.hasContent()) board.clear();
+    hideNextRow();
+    rollPrompt();
+    PH.sfx.swoosh();
+    PH.sfx.sparkle();
+    PH.toast('새 도화지! 다음 그림을 그려 보아요 🎨');
   }
 
   function scheduleGuess(){
@@ -364,6 +381,7 @@
     while(currentPrompt && next.word === currentPrompt.word && tries++ < 8) next = PH.pick(PROMPTS);
     currentPrompt = next;
     promptEl.textContent = `${next.emoji} ${next.word}`;
+    hideNextRow();
     PH.sfx.sparkle();
     reactEl.textContent = `제시어는 ${next.emoji} ${next.word}! 천천히 편하게 그려 보세요 🖍️`;
     reactEl.classList.remove('thinking');
@@ -621,10 +639,14 @@
     PH.tap($('art-clear'), () => {
       if(board.clear()){
         PH.sfx.swoosh();
+        hideNextRow();
         reactEl.textContent = '새 도화지! 오늘은 무엇을 그려 볼까요? 🎨';
         reactEl.classList.remove('pop');
+        PH.toast('그림판을 모두 지웠어요 🧹');
       }
     });
+    PH.tap($('art-next'), nextDrawing);
+    PH.tap($('art-next-save'), () => { saveToGallery(); });
     PH.tap($('art-roll'), rollPrompt);
     const freeBtn = $('art-free');
     if(freeBtn) PH.tap(freeBtn, setFreeDraw);
@@ -669,6 +691,7 @@
     reactRow = document.querySelector('.art-react-row');
     reactEl = $('art-react');
     promptEl = $('art-prompt-text');
+    nextRow = $('art-next-row');
     if(!wrap || !drawCanvas) return;
 
     bgCanvas.width = Math.round(AW * SCALE);
@@ -700,7 +723,7 @@
   PH.art = {
     get board(){ return board; },
     get prompt(){ return currentPrompt; },
-    speakGuess, rollPrompt, saveToGallery, savePng, hangCurrent,
+    speakGuess, rollPrompt, nextDrawing, saveToGallery, savePng, hangCurrent,
     computeFeatures: () => board ? computeFeatures(board.strokes) : null
   };
 })();

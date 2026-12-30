@@ -22,7 +22,7 @@
   let bubbles = [];        // {lx,ly,r,phase,alive,respawn}
   let ripples = [];        // {x,y,r,life}
   let sparkles = [];       // {x,y,vx,vy,life,emoji,size}
-  let pointer = { active:false, id:null, x:0, y:0, vx:0, vy:0, moved:0, lastSfx:0 };
+  const pointers = new Map();   // pointerId → { x, y, vx, vy, moved, lastSfx }  (양손 멀티터치)
   let rafId = 0, running = false, t0 = 0;
   let inited = false;
   let popCount = 0;
@@ -259,25 +259,27 @@
       p.vy += ey * neigh * dt;
     }
 
-    // 손가락 상호작용: 손가락 쪽으로 쏙 끌려가 파이고(찌그러지고), 손가락을 따라 끌려온다
-    if(pointer.active){
+    // 손가락 상호작용(양손 멀티터치): 모든 손가락 쪽으로 각각 끌려가 파이고, 손가락을 따라 끌려온다
+    if(pointers.size){
       const rad = R * 1.35;
-      for(let i = 0; i < N; i++){
-        const p = pts[i];
-        const dx = pointer.x - p.x, dy = pointer.y - p.y;
-        const dist = Math.hypot(dx, dy);
-        if(dist < rad){
-          const w = 1 - dist / rad;
-          if(dist > 0.5){
-            p.vx += (dx / dist) * 4.2 * w * dt;
-            p.vy += (dy / dist) * 4.2 * w * dt;
+      for(const pointer of pointers.values()){
+        for(let i = 0; i < N; i++){
+          const p = pts[i];
+          const dx = pointer.x - p.x, dy = pointer.y - p.y;
+          const dist = Math.hypot(dx, dy);
+          if(dist < rad){
+            const w = 1 - dist / rad;
+            if(dist > 0.5){
+              p.vx += (dx / dist) * 4.6 * w * dt;
+              p.vy += (dy / dist) * 4.6 * w * dt;
+            }
+            p.vx += pointer.vx * 0.9 * w * dt;
+            p.vy += pointer.vy * 0.9 * w * dt;
           }
-          p.vx += pointer.vx * 0.85 * w * dt;
-          p.vy += pointer.vy * 0.85 * w * dt;
         }
+        pointer.vx *= Math.pow(0.55, dt);
+        pointer.vy *= Math.pow(0.55, dt);
       }
-      pointer.vx *= Math.pow(0.55, dt);
-      pointer.vy *= Math.pow(0.55, dt);
     }
 
     for(let i = 0; i < N; i++){
@@ -299,7 +301,7 @@
       const m = mapLocal(p.lx, p.ly);
       p.vx += (m.x - p.x) * 0.11 * dt;
       p.vy += (m.y - p.y) * 0.11 * dt;
-      if(pointer.active){
+      for(const pointer of pointers.values()){
         const dx = pointer.x - p.x, dy = pointer.y - p.y;
         const dist = Math.hypot(dx, dy);
         const rad = R * 1.05;
@@ -509,23 +511,25 @@
     e.preventDefault();
     PH.sound.ensure();
     const p = localPos(e);
-    pointer.active = true; pointer.id = e.pointerId;
-    pointer.x = p.x; pointer.y = p.y; pointer.vx = 0; pointer.vy = 0;
-    pointer.lastSfx = performance.now();
+    pointers.set(e.pointerId, { x: p.x, y: p.y, vx: 0, vy: 0, moved: 0, lastSfx: performance.now() });
     try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
     const popped = tryPopBubble(p.x, p.y);
     if(!popped) PH.sfx.squish(1);
     ripples.push({ x: p.x, y: p.y, r: 6, life: 1 });
   }
   function onMove(e){
-    if(!pointer.active || e.pointerId !== pointer.id) return;
+    const pointer = pointers.get(e.pointerId);
+    if(!pointer) return;
     e.preventDefault();
-    const p = localPos(e);
-    const dx = p.x - pointer.x, dy = p.y - pointer.y;
-    pointer.vx = pointer.vx * 0.35 + dx * 0.65;
-    pointer.vy = pointer.vy * 0.35 + dy * 0.65;
-    pointer.x = p.x; pointer.y = p.y;
-    pointer.moved += Math.hypot(dx, dy);
+    const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+    for(const ev of evs){
+      const p = localPos(ev);
+      const dx = p.x - pointer.x, dy = p.y - pointer.y;
+      pointer.vx = pointer.vx * 0.35 + dx * 0.65;
+      pointer.vy = pointer.vy * 0.35 + dy * 0.65;
+      pointer.x = p.x; pointer.y = p.y;
+      pointer.moved += Math.hypot(dx, dy);
+    }
     const now = performance.now();
     if(pointer.moved > 46 && now - pointer.lastSfx > 190){
       pointer.moved = 0; pointer.lastSfx = now;
@@ -533,9 +537,8 @@
     }
   }
   function onUp(e){
-    if(!pointer.active || e.pointerId !== pointer.id) return;
-    pointer.active = false; pointer.id = null;
-    pointer.vx = 0; pointer.vy = 0;
+    if(!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
   }
 
   function bind(){
@@ -587,11 +590,14 @@
 
   PH.slime = {
     addPart, clearParts, setSkin,
+    get activePointers(){ return pointers.size; },
     get count(){ return parts.length; },
     get pointCount(){ return pts.length; },
     get skin(){ return skin; },
     get sample(){ return pts.length ? { x: pts[0].x, y: pts[0].y, rx: pts[0].rx, ry: pts[0].ry, cx, cy, R } : null; },
     get maxDev(){ let m = 0; for(let i = 0; i < pts.length; i++){ const d = Math.hypot(pts[i].x - pts[i].rx, pts[i].y - pts[i].ry); if(d > m) m = d; } return m; },
+    get leftDev(){ let m = 0; for(let i = 0; i < pts.length; i++){ if(pts[i].rx < cx){ const d = Math.hypot(pts[i].x - pts[i].rx, pts[i].y - pts[i].ry); if(d > m) m = d; } } return m; },
+    get rightDev(){ let m = 0; for(let i = 0; i < pts.length; i++){ if(pts[i].rx > cx){ const d = Math.hypot(pts[i].x - pts[i].rx, pts[i].y - pts[i].ry); if(d > m) m = d; } } return m; },
     get bubblesAlive(){ return bubbles.filter(b => b.alive).length; },
     get popCount(){ return popCount; },
     get bubblePositions(){ return bubbles.map(b => { if(!b.alive) return null; const m = mapLocal(b.lx, b.ly); return { x: m.x, y: m.y, r: b.r }; }).filter(Boolean); }

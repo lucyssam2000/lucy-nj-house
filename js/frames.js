@@ -29,7 +29,8 @@
         b.dataset.frameId = f.id;
         b.style.setProperty('--tilt', (i % 2 === 0 ? -1.6 : 1.4) + 'deg');
         b.innerHTML = `<img src="${f.dataUrl}" alt="${f.title || '액자 그림'}" draggable="false"><span class="fs-tag">${f.title || '그림'}</span>`;
-        PH.tap(b, () => openModal(f.id));
+        PH.clickTap(b, () => openModal(f.id));   // 스크롤 중 오터치 방지 */
+        b.style.touchAction = 'pan-y';
         wallEl.appendChild(b);
       } else {
         const d = document.createElement('div');

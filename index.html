@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#f3e3c3">
-<title>🏡 루시의 플레이하우스 — 봄 햇살 힐링 놀이방</title>
-<meta name="description" content="뉴저지 하얀 집에 놀러 오세요! 점수도 시간도 없이 혼자 만지작거리는 힐링 놀이방 — 슬라임방 · 키캡 클리커방 · 드레스방 · 미술방 · 티파티·오르골방 · 별 보기.">
+<title>🏡 루시의 플레이하우스 — 따뜻한 우드 하우스 힐링 놀이방</title>
+<meta name="description" content="짙은 우드 인테리어의 클래식한 집에서 놀러 오세요! 점수도 시간도 없이 혼자 만지작거리는 힐링 놀이방 — 슬라임방 · 키캡 클리커방 · 드레스방 · 미술방 · 주방 · 음악감상실 · 별 보기.">
 <meta property="og:title" content="🏡 루시의 플레이하우스">
-<meta property="og:description" content="봄 햇살 살랑살랑, 뉴저지 하얀 집에서 혼자 편하게 노는 힐링 놀이방">
+<meta property="og:description" content="따뜻한 우드 톤 클래식 하우스에서 혼자 편하게 노는 힐링 놀이방">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lucyssam2000.github.io/lucy-playhouse/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%A1%3C/text%3E%3C/svg%3E">
@@ -21,6 +21,7 @@
 </head>
 <body data-screen="entry">
 <audio id="bgm" src="assets/bgm.mp3" loop preload="auto"></audio>
+<audio id="bossa" src="assets/bossa.mp3" loop preload="auto"></audio>
 
 <!-- ============ 1. 입장 화면 ============ -->
 <section id="screen-entry" class="screen active">
@@ -79,13 +80,16 @@
 <section id="screen-map" class="screen">
   <header class="room-bar map-bar">
     <span class="brand-mini">🏡 루시의 플레이하우스</span>
-    <button class="sound-btn" data-sound type="button">🔊 소리</button>
+    <div class="bar-sounds">
+      <button class="sound-btn music-btn" data-music type="button">🎵 음악</button>
+      <button class="sound-btn sfx-btn" data-sfx type="button">🔊 효과음</button>
+    </div>
   </header>
 
-  <div class="map-scroll">
+  <div class="map-scroll" id="map-scroll">
     <div class="map-head">
       <h2 class="map-title">우리 집에 놀러 온 걸 환영해요!</h2>
-      <p class="map-sub">마음 가는 방을 톡 눌러 들어가 보세요</p>
+      <p class="map-sub">마음 가는 방문을 톡 눌러 들어가 보세요</p>
     </div>
 
     <div class="dollhouse" id="dollhouse">
@@ -95,60 +99,125 @@
         <div class="roof-edge" aria-hidden="true"></div>
         <div class="attic-room">
           <div class="attic-stars" aria-hidden="true"></div>
-          <button class="room-btn attic-btn" data-go="stars" type="button">
-            <span class="rb-icon">🌙</span>
-            <span class="rb-name">별 보기</span>
-            <span class="rb-hint">지붕 다락방 · 밤하늘 톡톡</span>
+          <button class="room-btn attic-btn" data-go="stars" type="button" aria-label="별빛 다락방">
+            <span class="rb-plaque"><span class="rb-icon">🌙</span><span class="rb-name">별빛 다락방</span></span>
           </button>
-          <div class="dormer" aria-hidden="true">
-            <span></span>
-          </div>
         </div>
       </div>
 
       <!-- 3층 -->
       <div class="floor floor-3">
+        <div class="chandelier" aria-hidden="true">
+          <svg viewBox="0 0 120 76">
+            <ellipse class="ch-halo" cx="60" cy="46" rx="48" ry="30"/>
+            <line class="ch-chain" x1="60" y1="0" x2="60" y2="14"/>
+            <path class="ch-arm" d="M60 30 C48 30 34 32 25 42 M60 30 C72 30 86 32 95 42 M60 34 C53 34 47 36 43 43 M60 34 C67 34 73 36 77 43"/>
+            <rect class="ch-hub" x="56" y="13" width="8" height="21" rx="3"/>
+            <g class="ch-candles">
+              <rect x="23" y="33" width="4" height="9" rx="1.5"/><rect x="41" y="35" width="3.6" height="8" rx="1.4"/>
+              <rect x="58" y="29" width="4" height="9" rx="1.5"/><rect x="75.4" y="35" width="3.6" height="8" rx="1.4"/>
+              <rect x="93" y="33" width="4" height="9" rx="1.5"/>
+            </g>
+            <g class="ch-flame">
+              <ellipse cx="25" cy="29.5" rx="3" ry="4.4"/><ellipse cx="42.8" cy="31.5" rx="2.6" ry="3.8"/>
+              <ellipse cx="60" cy="25.5" rx="3.2" ry="4.8"/><ellipse cx="77.2" cy="31.5" rx="2.6" ry="3.8"/><ellipse cx="95" cy="29.5" rx="3" ry="4.4"/>
+            </g>
+            <g class="ch-cups">
+              <circle cx="25" cy="42" r="3.2"/><circle cx="43" cy="43" r="2.6"/><circle cx="60" cy="42" r="2.8"/><circle cx="77" cy="43" r="2.6"/><circle cx="95" cy="42" r="3.2"/>
+            </g>
+            <g class="ch-drop">
+              <path d="M34 45 l2.2 3.8 -2.2 3.8 -2.2 -3.8z"/><path d="M52 44 l2 3.4 -2 3.4 -2 -3.4z"/>
+              <path d="M68 44 l2 3.4 -2 3.4 -2 -3.4z"/><path d="M86 45 l2.2 3.8 -2.2 3.8 -2.2 -3.8z"/>
+              <path d="M60 46 l2 3.4 -2 3.4 -2 -3.4z"/>
+            </g>
+          </svg>
+        </div>
         <span class="floor-tag">3층</span>
-        <button class="room-btn rb-slime" data-go="slime" type="button">
-          <span class="rb-deco">🫧</span>
-          <span class="rb-icon">🫧</span>
-          <span class="rb-name">슬라임방</span>
-          <span class="rb-hint">꾹 누르고 쭉 늘리기</span>
+        <button class="room-btn rb-slime" data-go="slime" type="button" aria-label="슬라임방">
+          <span class="rb-plaque"><span class="rb-icon">🫧</span><span class="rb-name">슬라임방</span></span>
         </button>
-        <button class="room-btn rb-keycap" data-go="keycap" type="button">
-          <span class="rb-deco">⌨️</span>
-          <span class="rb-icon">⌨️</span>
-          <span class="rb-name">키캡<br>클리커방</span>
-          <span class="rb-hint">투닥투닥 키캡 꾸미기</span>
+        <button class="room-btn rb-keycap" data-go="keycap" type="button" aria-label="키캡 클리커방">
+          <span class="rb-plaque"><span class="rb-icon">⌨️</span><span class="rb-name">키캡 클리커방</span></span>
         </button>
-        <button class="room-btn rb-dress" data-go="dress" type="button">
-          <span class="rb-deco">👗</span>
-          <span class="rb-icon">👗</span>
-          <span class="rb-name">드레스방</span>
-          <span class="rb-hint">공주님 드레스 그리기</span>
+        <button class="room-btn rb-dress" data-go="dress" type="button" aria-label="드레스방">
+          <span class="rb-plaque"><span class="rb-icon">👗</span><span class="rb-name">드레스방</span></span>
         </button>
       </div>
 
-      <div class="slab" aria-hidden="true"></div>
+      <div class="slab" aria-hidden="true">
+        <svg class="stairs-svg" viewBox="0 0 260 70" aria-hidden="true">
+          <path class="st-step" d="M0 70 L0 64 H27 V58 H54 V52 H81 V46 H108 V40 H135 V34 H162 V28 H189 V22 H216 H260 V70 Z"/>
+          <path class="st-edge" d="M0 64 H27 M27 58 H54 M54 52 H81 M81 46 H108 M108 40 H135 M135 34 H162 M162 28 H189 M189 22 H216 H260"/>
+          <g class="st-bal">
+            <line x1="13.5" y1="64" x2="13.5" y2="49.2"/><line x1="40.5" y1="58" x2="40.5" y2="40.6"/>
+            <line x1="67.5" y1="52" x2="67.5" y2="32.8"/><line x1="94.5" y1="46" x2="94.5" y2="25.7"/>
+            <line x1="121.5" y1="40" x2="121.5" y2="19.4"/><line x1="148.5" y1="34" x2="148.5" y2="14"/>
+            <line x1="175.5" y1="28" x2="175.5" y2="9.7"/><line x1="202.5" y1="22" x2="202.5" y2="6.4"/>
+          </g>
+          <path class="st-rail" d="M2 53 Q135 8 236 4"/>
+          <line class="st-newel" x1="234" y1="4" x2="234" y2="22"/>
+          <circle class="st-post" cx="236" cy="3.4" r="4.2"/>
+          <line class="st-newel" x1="4" y1="52" x2="4" y2="64"/>
+          <circle class="st-post" cx="3" cy="51" r="3.6"/>
+        </svg>
+      </div>
 
       <!-- 2층 -->
       <div class="floor floor-2">
+        <div class="chandelier" aria-hidden="true">
+          <svg viewBox="0 0 120 76">
+            <ellipse class="ch-halo" cx="60" cy="46" rx="48" ry="30"/>
+            <line class="ch-chain" x1="60" y1="0" x2="60" y2="14"/>
+            <path class="ch-arm" d="M60 30 C48 30 34 32 25 42 M60 30 C72 30 86 32 95 42 M60 34 C53 34 47 36 43 43 M60 34 C67 34 73 36 77 43"/>
+            <rect class="ch-hub" x="56" y="13" width="8" height="21" rx="3"/>
+            <g class="ch-candles">
+              <rect x="23" y="33" width="4" height="9" rx="1.5"/><rect x="41" y="35" width="3.6" height="8" rx="1.4"/>
+              <rect x="58" y="29" width="4" height="9" rx="1.5"/><rect x="75.4" y="35" width="3.6" height="8" rx="1.4"/>
+              <rect x="93" y="33" width="4" height="9" rx="1.5"/>
+            </g>
+            <g class="ch-flame">
+              <ellipse cx="25" cy="29.5" rx="3" ry="4.4"/><ellipse cx="42.8" cy="31.5" rx="2.6" ry="3.8"/>
+              <ellipse cx="60" cy="25.5" rx="3.2" ry="4.8"/><ellipse cx="77.2" cy="31.5" rx="2.6" ry="3.8"/><ellipse cx="95" cy="29.5" rx="3" ry="4.4"/>
+            </g>
+            <g class="ch-cups">
+              <circle cx="25" cy="42" r="3.2"/><circle cx="43" cy="43" r="2.6"/><circle cx="60" cy="42" r="2.8"/><circle cx="77" cy="43" r="2.6"/><circle cx="95" cy="42" r="3.2"/>
+            </g>
+            <g class="ch-drop">
+              <path d="M34 45 l2.2 3.8 -2.2 3.8 -2.2 -3.8z"/><path d="M52 44 l2 3.4 -2 3.4 -2 -3.4z"/>
+              <path d="M68 44 l2 3.4 -2 3.4 -2 -3.4z"/><path d="M86 45 l2.2 3.8 -2.2 3.8 -2.2 -3.8z"/>
+              <path d="M60 46 l2 3.4 -2 3.4 -2 -3.4z"/>
+            </g>
+          </svg>
+        </div>
         <span class="floor-tag">2층</span>
-        <button class="room-btn rb-art" data-go="art" type="button">
-          <span class="rb-deco">🎨</span>
-          <span class="rb-icon">🎨</span>
-          <span class="rb-name">미술방</span>
-          <span class="rb-hint">혼자 퀵드로우 · 그림첩</span>
+        <button class="room-btn rb-art" data-go="art" type="button" aria-label="미술방">
+          <span class="rb-plaque"><span class="rb-icon">🎨</span><span class="rb-name">미술방</span></span>
         </button>
-        <button class="room-btn rb-tea" data-go="tea" type="button">
-          <span class="rb-deco">🎹</span>
-          <span class="rb-icon">🎹</span>
-          <span class="rb-name">티파티 ·<br>오르골방</span>
-          <span class="rb-hint">차 따르기 · 건반 연주</span>
+        <button class="room-btn rb-tea" data-go="tea" type="button" aria-label="주방 티파티 준비">
+          <span class="rb-plaque"><span class="rb-icon">🍳</span><span class="rb-name">주방</span></span>
+        </button>
+        <button class="room-btn rb-music" data-go="music" type="button" aria-label="음악감상실">
+          <span class="rb-plaque"><span class="rb-icon">📻</span><span class="rb-name">음악감상실</span></span>
         </button>
       </div>
 
-      <div class="slab" aria-hidden="true"></div>
+      <div class="slab slab-left" aria-hidden="true">
+        <svg class="stairs-svg" viewBox="0 0 260 70" aria-hidden="true">
+          <path class="st-step" d="M0 70 L0 64 H27 V58 H54 V52 H81 V46 H108 V40 H135 V34 H162 V28 H189 V22 H216 H260 V70 Z"/>
+          <path class="st-edge" d="M0 64 H27 M27 58 H54 M54 52 H81 M81 46 H108 M108 40 H135 M135 34 H162 M162 28 H189 M189 22 H216 H260"/>
+          <g class="st-bal">
+            <line x1="13.5" y1="64" x2="13.5" y2="49.2"/><line x1="40.5" y1="58" x2="40.5" y2="40.6"/>
+            <line x1="67.5" y1="52" x2="67.5" y2="32.8"/><line x1="94.5" y1="46" x2="94.5" y2="25.7"/>
+            <line x1="121.5" y1="40" x2="121.5" y2="19.4"/><line x1="148.5" y1="34" x2="148.5" y2="14"/>
+            <line x1="175.5" y1="28" x2="175.5" y2="9.7"/><line x1="202.5" y1="22" x2="202.5" y2="6.4"/>
+          </g>
+          <path class="st-rail" d="M2 53 Q135 8 236 4"/>
+          <line class="st-newel" x1="234" y1="4" x2="234" y2="22"/>
+          <circle class="st-post" cx="236" cy="3.4" r="4.2"/>
+          <line class="st-newel" x1="4" y1="52" x2="4" y2="64"/>
+          <circle class="st-post" cx="3" cy="51" r="3.6"/>
+        </svg>
+      </div>
 
       <!-- 1층 -->
       <div class="floor floor-1">
@@ -157,12 +226,9 @@
           <div class="gallery-wall-label">🖼️ 우리 집 미술관 <small>액자를 톡 누르면 크게 볼 수 있어요</small></div>
           <div class="wall-frames" id="wall-frames"></div>
         </div>
-        <button class="room-btn rb-beetle" data-go="beetle" type="button">
-          <span class="rb-icon">🚗</span>
-          <span class="rb-name">앞마당 비틀</span>
-          <span class="rb-hint">차 색깔 바꾸기</span>
+        <button class="room-btn rb-beetle" data-go="beetle" type="button" aria-label="앞마당 비틀">
+          <span class="rb-plaque"><span class="rb-icon">🚗</span><span class="rb-name">앞마당 비틀</span></span>
         </button>
-        <div class="living-sofa" aria-hidden="true">🛋️ 🌱 🪴</div>
       </div>
 
       <div class="lawn" aria-hidden="true">
@@ -188,14 +254,17 @@
 <!-- ============ 3. 🫧 슬라임방 ============ -->
 <section id="screen-slime" class="screen room">
   <header class="room-bar">
-    <button class="home-btn" data-home type="button">🏠 집으로</button>
+    <button class="home-btn" data-home type="button">🚪 다른 방으로</button>
     <div class="room-title"><span>🫧</span> 슬라임방</div>
-    <button class="sound-btn" data-sound type="button">🔊 소리</button>
+    <div class="bar-sounds">
+      <button class="sound-btn music-btn" data-music type="button">🎵 음악</button>
+      <button class="sound-btn sfx-btn" data-sfx type="button">🔊 효과음</button>
+    </div>
   </header>
   <div class="room-body slime-body">
     <div class="slime-stage">
       <canvas id="slime-canvas"></canvas>
-      <div class="stage-hint">손가락으로 꾹 눌러 보고 쭉쭉 늘려 보아요 · 기포를 톡톡 터뜨려요 ✋</div>
+      <div class="stage-hint">두 손가락으로 양쪽을 잡아 쭉쭉 늘려 보아요 · 기포를 톡톡 ✋</div>
     </div>
     <aside class="room-panel">
       <div class="panel-title">🎨 슬라임 색·질감</div>
@@ -225,9 +294,12 @@
 <!-- ============ 4. ⌨️ 키캡 클리커방 ============ -->
 <section id="screen-keycap" class="screen room">
   <header class="room-bar">
-    <button class="home-btn" data-home type="button">🏠 집으로</button>
+    <button class="home-btn" data-home type="button">🚪 다른 방으로</button>
     <div class="room-title"><span>⌨️</span> 키캡 클리커방</div>
-    <button class="sound-btn" data-sound type="button">🔊 소리</button>
+    <div class="bar-sounds">
+      <button class="sound-btn music-btn" data-music type="button">🎵 음악</button>
+      <button class="sound-btn sfx-btn" data-sfx type="button">🔊 효과음</button>
+    </div>
   </header>
   <div class="room-body keycap-body">
     <div class="keycap-stage">
@@ -270,9 +342,12 @@
 <!-- ============ 5. 👗 드레스방 ============ -->
 <section id="screen-dress" class="screen room">
   <header class="room-bar">
-    <button class="home-btn" data-home type="button">🏠 집으로</button>
-    <div class="room-title"><span>👗</span> 드레스방 · 공주님 드레스</div>
-    <button class="sound-btn" data-sound type="button">🔊 소리</button>
+    <button class="home-btn" data-home type="button">🚪 다른 방으로</button>
+    <div class="room-title"><span>👗</span> 드레스방 <small class="rt-sub">· 공주님 드레스</small></div>
+    <div class="bar-sounds">
+      <button class="sound-btn music-btn" data-music type="button">🎵 음악</button>
+      <button class="sound-btn sfx-btn" data-sfx type="button">🔊 효과음</button>
+    </div>
   </header>
   <div class="room-body dress-body">
     <div class="dress-work">
@@ -338,74 +413,97 @@
   </div>
 </section>
 
-<!-- ============ 6. 🎹 티파티 · 오르골방 ============ -->
+<!-- ============ 6. 🍳 주방 (티파티 준비) ============ -->
 <section id="screen-tea" class="screen room">
   <header class="room-bar">
-    <button class="home-btn" data-home type="button">🏠 집으로</button>
-    <div class="room-title"><span>🎹</span> 티파티 · 오르골방</div>
-    <button class="sound-btn" data-sound type="button">🔊 소리</button>
+    <button class="home-btn" data-home type="button">🚪 다른 방으로</button>
+    <div class="room-title"><span>🍳</span> 주방 <small class="rt-sub">· 티파티 준비</small></div>
+    <div class="bar-sounds">
+      <button class="sound-btn music-btn" data-music type="button">🎵 음악</button>
+      <button class="sound-btn sfx-btn" data-sfx type="button">🔊 효과음</button>
+    </div>
   </header>
-  <div class="room-body tea-body">
-    <div class="tea-scene" id="tea-scene">
-      <div class="tea-window" aria-hidden="true"><span class="tw-sun">☀️</span><span class="tw-tree">🌳</span><span class="tw-cloud">☁️</span></div>
-      <div class="tea-garland" aria-hidden="true">🌷 🌸 🌼 🌷 🌸 🌼</div>
-      <div class="tea-table">
-        <div class="tea-items-layer" id="tea-items"></div>
-        <div class="tea-doily" aria-hidden="true"></div>
-        <div class="tea-cups" id="tea-cups">
-          <button class="teacup" data-cup="0" type="button" aria-label="찻잔 1">
-            <span class="pour-stream" aria-hidden="true"></span>
-            <span class="steam" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="cup-body"><span class="cup-tea"></span></span>
-            <span class="cup-handle" aria-hidden="true"></span>
-            <span class="cup-saucer" aria-hidden="true"></span>
-            <span class="cup-name">루미</span>
-          </button>
-          <button class="teacup" data-cup="1" type="button" aria-label="찻잔 2">
-            <span class="pour-stream" aria-hidden="true"></span>
-            <span class="steam" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="cup-body"><span class="cup-tea"></span></span>
-            <span class="cup-handle" aria-hidden="true"></span>
-            <span class="cup-saucer" aria-hidden="true"></span>
-            <span class="cup-name">루시</span>
-          </button>
-          <button class="teacup" data-cup="2" type="button" aria-label="찻잔 3">
-            <span class="pour-stream" aria-hidden="true"></span>
-            <span class="steam" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="cup-body"><span class="cup-tea"></span></span>
-            <span class="cup-handle" aria-hidden="true"></span>
-            <span class="cup-saucer" aria-hidden="true"></span>
-            <span class="cup-name">루이</span>
-          </button>
-        </div>
-        <button class="teapot" id="teapot" type="button" aria-label="주전자로 차 따르기">
-          <span class="teapot-emoji">🫖</span>
-          <span class="teapot-label">톡! 차 따르기</span>
-        </button>
+  <div class="room-body tea-body kitchen-body">
+    <div class="kitchen-scene" id="kitchen-scene">
+      <div class="kitchen-wall" aria-hidden="true"></div>
+      <div class="kitchen-counter" aria-hidden="true"></div>
+      <div class="kitchen-steps" id="kitchen-steps">
+        <span class="kstep on" data-step="1">① 🥣 휘핑크림</span>
+        <span class="kstep" data-step="2">② 🍓 과일 꾸미기</span>
+        <span class="kstep" data-step="3">③ 🔪 접시에 담기</span>
+        <span class="kstep" data-step="4">④ ☕ 커피</span>
       </div>
-      <div class="tea-hint">🫖 주전자를 톡 누르면 차가 쪼르륵 · 찻잔을 톡 눌러도 차가 차요</div>
+      <div class="cake-tip" id="cake-tip">케이크 위를 손가락으로 문지르면 하얀 크림이 보들보들 발려요 🥣</div>
+      <div class="kitchen-main">
+        <div class="cake-wrap" id="cake-wrap">
+          <canvas id="cake-canvas"></canvas>
+        </div>
+        <div class="plate-wrap" id="plate-wrap" hidden>
+          <canvas id="slice-canvas"></canvas>
+        </div>
+        <div class="coffee-corner" id="coffee-corner">
+          <button class="coffee-pot" id="coffee-pot" type="button" aria-label="커피 따르기">
+            <span class="pot-emoji">🫖</span>
+            <span class="pot-label">톡! 커피 따르기</span>
+          </button>
+          <div class="mug" id="coffee-mug">
+            <span class="mug-steam" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="mug-stream" aria-hidden="true"></span>
+            <span class="mug-body"><span class="mug-fill"></span></span>
+            <span class="mug-handle" aria-hidden="true"></span>
+            <span class="mug-saucer" aria-hidden="true"></span>
+            <span class="mug-name">☕ 따뜻한 커피</span>
+          </div>
+        </div>
+      </div>
+      <div class="soup-pot on" id="soup-pot" aria-hidden="true">
+        <span class="soup-steam"><i></i><i></i><i></i></span>
+        <span class="pot-body">
+          <span class="pot-broth"></span>
+          <span class="pot-bubble b1"></span><span class="pot-bubble b2"></span><span class="pot-bubble b3"></span>
+        </span>
+        <span class="pot-handle l"></span><span class="pot-handle r"></span>
+        <span class="pot-tag">🥦 수프</span>
+      </div>
+      <div class="kitchen-oven on" id="kitchen-oven" aria-hidden="true">
+        <span class="oven-knobs"><i></i><i></i></span>
+        <span class="oven-window"><i class="oven-glow"></i></span>
+        <span class="oven-tag">🔥 오븐</span>
+      </div>
     </div>
 
-    <aside class="room-panel tea-panel">
-      <div class="panel-title">🍰 테이블에 올리기</div>
-      <div class="chip-row" id="tea-tray">
-        <button class="chip" data-item="macaron" type="button">🧁 마카롱</button>
-        <button class="chip" data-item="cake" type="button">🎂 3단 케이크</button>
-        <button class="chip" data-item="vase" type="button">💐 꽃병</button>
+    <aside class="room-panel tea-panel kitchen-panel">
+      <div class="asmr-head">🎧 주방 ASMR</div>
+      <div class="chip-row asmr-row" id="kitchen-asmr">
+        <button class="chip asmr-chip on" data-asmr="soup" type="button">🥦 수프 보글보글</button>
+        <button class="chip asmr-chip on" data-asmr="oven" type="button">🔥 오븐 지지직</button>
+        <button class="chip asmr-chip on" data-asmr="pour" type="button">☕ 따르기 쪼르륵</button>
       </div>
-      <div class="panel-title">🎹 오르골 건반 <small>(도~도 8음)</small></div>
-      <div class="xylo" id="xylo">
-        <button class="xkey" data-note="0" type="button" style="--kc:#ffb3c7"><span>도</span></button>
-        <button class="xkey" data-note="1" type="button" style="--kc:#ffd28f"><span>레</span></button>
-        <button class="xkey" data-note="2" type="button" style="--kc:#ffe88f"><span>미</span></button>
-        <button class="xkey" data-note="3" type="button" style="--kc:#b9ecb0"><span>파</span></button>
-        <button class="xkey" data-note="4" type="button" style="--kc:#a8e3ef"><span>솔</span></button>
-        <button class="xkey" data-note="5" type="button" style="--kc:#b3c9ff"><span>라</span></button>
-        <button class="xkey" data-note="6" type="button" style="--kc:#cdb6ff"><span>시</span></button>
-        <button class="xkey" data-note="7" type="button" style="--kc:#ffb0e0"><span>도</span></button>
+      <div class="panel-title">① 🥣 휘핑크림 바르기 <small id="cream-pct">크림 0%</small></div>
+      <div class="cream-bar"><i id="cream-bar-fill"></i></div>
+      <div class="chip-row">
+        <button class="mini-btn" id="cream-auto" type="button">🫧 크림 골고루 바르기</button>
+        <button class="mini-btn" id="cake-reset" type="button">🎂 새 케이크</button>
+      </div>
+      <div class="panel-title">② 🍓 과일로 꾸미기 <small>(고른 뒤 케이크를 톡)</small></div>
+      <div class="chip-row" id="cake-toppings">
+        <button class="chip on" data-fruit="strawberry" type="button">🍓 딸기</button>
+        <button class="chip" data-fruit="blueberry" type="button">🫐 블루베리</button>
+        <button class="chip" data-fruit="kiwi" type="button">🥝 키위</button>
+        <button class="chip" data-fruit="peach" type="button">🍑 복숭아</button>
+        <button class="chip" data-fruit="choco" type="button">🍫 초코</button>
       </div>
       <div class="chip-row">
-        <button class="chip" id="tea-melody" type="button">🎼 반짝 멜로디 듣기</button>
+        <button class="mini-btn" id="cake-undo" type="button">↩️ 마지막 토핑 되돌리기</button>
+        <span class="panel-count" id="topping-count">토핑 0개</span>
+      </div>
+      <div class="panel-title">③ 🔪 잘라서 예쁜 접시에 담기</div>
+      <button class="primary-btn" id="cake-cut" type="button">🔪 잘라서 접시에 담기</button>
+      <div class="panel-title">④ ☕ 커피 따르기</div>
+      <div class="chip-row">
+        <button class="chip big" id="coffee-pour" type="button">☕ 커피 따르기</button>
+        <button class="mini-btn" id="coffee-empty" type="button">🧽 컵 비우기</button>
+        <span class="panel-count" id="coffee-count">커피 0%</span>
       </div>
     </aside>
   </div>
@@ -414,9 +512,12 @@
 <!-- ============ 7. 🎨 미술방 ============ -->
 <section id="screen-art" class="screen room">
   <header class="room-bar">
-    <button class="home-btn" data-home type="button">🏠 집으로</button>
-    <div class="room-title"><span>🎨</span> 미술방 · 혼자 퀵드로우</div>
-    <button class="sound-btn" data-sound type="button">🔊 소리</button>
+    <button class="home-btn" data-home type="button">🚪 다른 방으로</button>
+    <div class="room-title"><span>🎨</span> 미술방 <small class="rt-sub">· 혼자 퀵드로우</small></div>
+    <div class="bar-sounds">
+      <button class="sound-btn music-btn" data-music type="button">🎵 음악</button>
+      <button class="sound-btn sfx-btn" data-sfx type="button">🔊 효과음</button>
+    </div>
   </header>
   <div class="room-body art-body">
     <div class="art-work">
@@ -437,6 +538,10 @@
       <div class="art-react-row">
         <button id="art-guess" class="chip big" type="button">🔮 뭐 그렸는지 맞혀 보기</button>
         <div id="art-react" class="speech-bubble" aria-live="polite">그림을 그리면 귀여운 친구가 맞혀 볼 거예요 🎈</div>
+        <div class="art-next-row" id="art-next-row" hidden>
+          <button class="primary-btn" id="art-next-save" type="button">📚 그림첩에 저장</button>
+          <button class="primary-btn next-btn" id="art-next" type="button">✨ 다음 그림 그리기</button>
+        </div>
       </div>
     </div>
 
@@ -452,7 +557,7 @@
       </div>
       <div class="chip-row">
         <button class="mini-btn" id="art-undo" type="button">↩️ 되돌리기</button>
-        <button class="mini-btn" id="art-clear" type="button">🧽 다 지우기</button>
+        <button class="mini-btn clear-strong" id="art-clear" type="button">🧹 모두 지우기</button>
       </div>
       <div class="panel-title">💾 그림 저장</div>
       <div class="chip-row">
@@ -486,28 +591,124 @@
   </div>
 </section>
 
-<!-- ============ 8. 🌙 별 보기 (다락방) ============ -->
+<!-- ============ 8. 📻 음악감상실 ============ -->
+<section id="screen-music" class="screen room music-room" data-season="spring">
+  <header class="room-bar">
+    <button class="home-btn" data-home type="button">🚪 다른 방으로</button>
+    <div class="room-title"><span>📻</span> 음악감상실 <small class="rt-sub">· 악기 연주 &amp; 보사노바</small></div>
+    <div class="bar-sounds">
+      <button class="sound-btn music-btn" data-music type="button">🎵 음악</button>
+      <button class="sound-btn sfx-btn" data-sfx type="button">🔊 효과음</button>
+    </div>
+  </header>
+  <div class="room-body music-body">
+    <div class="music-stage" id="music-stage">
+      <div class="season-deco" aria-hidden="true"></div>
+      <div class="instrument-tabs" id="inst-tabs">
+        <button class="chip big on" data-inst="piano" type="button">🎹 피아노</button>
+        <button class="chip big" data-inst="xylo" type="button">🎼 실로폰</button>
+        <button class="chip big" data-inst="uke" type="button">🪕 우쿨렐레</button>
+        <button class="chip big" data-inst="drum" type="button">🥁 드럼</button>
+      </div>
+
+      <div class="inst-panel" data-inst-panel="piano">
+        <div class="piano" id="piano" aria-label="피아노 건반"></div>
+      </div>
+      <div class="inst-panel" data-inst-panel="xylo" hidden>
+        <div class="xylo-bars" id="xylo-bars" aria-label="실로폰"></div>
+      </div>
+      <div class="inst-panel" data-inst-panel="uke" hidden>
+        <div class="uke" id="uke" aria-label="우쿨렐레">
+          <div class="uke-neck" aria-hidden="true"></div>
+          <div class="uke-body" role="button" aria-label="통통 스트럼"><span class="uke-hole" aria-hidden="true"></span></div>
+          <div class="uke-strings" id="uke-strings">
+            <button class="uke-string" data-string="0" type="button" aria-label="G현"><span class="uke-wire"></span><i>G</i></button>
+            <button class="uke-string" data-string="1" type="button" aria-label="C현"><span class="uke-wire"></span><i>C</i></button>
+            <button class="uke-string" data-string="2" type="button" aria-label="E현"><span class="uke-wire"></span><i>E</i></button>
+            <button class="uke-string" data-string="3" type="button" aria-label="A현"><span class="uke-wire"></span><i>A</i></button>
+          </div>
+        </div>
+        <button class="chip big uke-strum-btn" id="uke-strum" type="button">🤚 통통 스트럼!</button>
+      </div>
+      <div class="inst-panel" data-inst-panel="drum" hidden>
+        <div class="drum-kit" id="drum-kit">
+          <button class="drum-pad dp-kick" data-drum="kick" type="button"><span>🥁</span><b>킥</b></button>
+          <button class="drum-pad dp-snare" data-drum="snare" type="button"><span>🪘</span><b>스네어</b></button>
+          <button class="drum-pad dp-hihat" data-drum="hihat" type="button"><span>🎩</span><b>하이햇</b></button>
+          <button class="drum-pad dp-cymbal" data-drum="cymbal" type="button"><span>🔔</span><b>심벌</b></button>
+        </div>
+      </div>
+      <div class="inst-hint" id="inst-hint">건반을 누르거나 쓸어 넘겨 보아요 🎹</div>
+    </div>
+
+    <aside class="room-panel music-panel">
+      <div class="panel-title">📻 빈티지 라디오 · 보사노바 재즈</div>
+      <div class="vintage-radio" id="vintage-radio">
+        <div class="radio-grille" aria-hidden="true"></div>
+        <div class="radio-dial">
+          <span class="radio-freq" id="radio-freq">87.5 FM</span>
+          <span class="radio-title" id="radio-title">🌸 봄 햇살 보사노바</span>
+        </div>
+        <div class="radio-eq" id="radio-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <button class="primary-btn radio-btn" id="radio-toggle" type="button">📻 라디오 톡!</button>
+      <div class="panel-title">🍃 계절 플레이리스트 <small>(계절마다 다른 무드)</small></div>
+      <div class="chip-row season-tabs" id="season-tabs">
+        <button class="chip on" data-season="spring" type="button">🌸 봄</button>
+        <button class="chip" data-season="summer" type="button">☀️ 여름</button>
+        <button class="chip" data-season="autumn" type="button">🍂 가을</button>
+        <button class="chip" data-season="winter" type="button">❄️ 겨울</button>
+      </div>
+      <div class="season-mood" id="season-mood">따뜻한 봄바람, 가벼운 보사노바 리듬 🐦</div>
+    </aside>
+  </div>
+</section>
+
+<!-- ============ 9. 🌙 별빛 다락방 (지붕 창문 너머 별자리 그리기) ============ -->
 <section id="screen-stars" class="screen room stars-room">
   <header class="room-bar dark-bar">
-    <button class="home-btn" data-home type="button">🏠 집으로</button>
-    <div class="room-title"><span>🌙</span> 다락방 · 별 보기</div>
-    <button class="sound-btn" data-sound type="button">🔊 소리</button>
+    <button class="home-btn" data-home type="button">🚪 다른 방으로</button>
+    <div class="room-title"><span>🌙</span> 별빛 다락방</div>
+    <div class="bar-sounds">
+      <button class="sound-btn music-btn" data-music type="button">🎵 음악</button>
+      <button class="sound-btn sfx-btn" data-sfx type="button">🔊 효과음</button>
+    </div>
   </header>
-  <div class="stars-stage">
-    <canvas id="stars-canvas"></canvas>
+  <div class="attic-stage" id="attic-stage">
+    <div class="attic-roof" aria-hidden="true"></div>
+    <div class="attic-lamp" aria-hidden="true"><span class="lamp-glow"></span><span class="lamp-body"></span></div>
+    <div class="dormer-window" id="dormer-window">
+      <div class="dormer-glass">
+        <canvas id="stars-canvas"></canvas>
+      </div>
+      <div class="dormer-frame" aria-hidden="true">
+        <span class="mullion mv1"></span><span class="mullion mv2"></span><span class="mullion mh1"></span>
+      </div>
+      <div class="dormer-curtain left" aria-hidden="true"></div>
+      <div class="dormer-curtain right" aria-hidden="true"></div>
+      <div class="dormer-sill" aria-hidden="true">
+        <span class="sill-candle"><i class="candle-flame"></i></span>
+        <span class="sill-plant">🪴</span>
+      </div>
+    </div>
+    <div class="attic-cushions" aria-hidden="true"><span class="cushion c1">🛋️</span><span class="cushion c2">🧸</span></div>
     <div class="stars-ui">
-      <div class="stars-hint" id="stars-hint">밤하늘을 톡톡 누르면 별이 반짝 터져요 ✨</div>
+      <div class="stars-hint" id="stars-hint">손가락으로 드래그하면 별자리 선이 이어져요 ✨ 톡 누르면 반짝!</div>
       <button id="stars-toggle" class="glass-btn" type="button">🌙 별 가득 밤하늘</button>
+      <button id="stars-clear" class="glass-btn" type="button">🧹 별 지우기</button>
     </div>
   </div>
 </section>
 
-<!-- ============ 9. 🚗 앞마당 비틀 ============ -->
+<!-- ============ 10. 🚗 앞마당 비틀 ============ -->
 <section id="screen-beetle" class="screen room beetle-room">
   <header class="room-bar">
-    <button class="home-btn" data-home type="button">🏠 집으로</button>
+    <button class="home-btn" data-home type="button">🚪 다른 방으로</button>
     <div class="room-title"><span>🚗</span> 앞마당 비틀</div>
-    <button class="sound-btn" data-sound type="button">🔊 소리</button>
+    <div class="bar-sounds">
+      <button class="sound-btn music-btn" data-music type="button">🎵 음악</button>
+      <button class="sound-btn sfx-btn" data-sfx type="button">🔊 효과음</button>
+    </div>
   </header>
   <div class="beetle-stage">
     <div class="beetle-sky" aria-hidden="true"><span class="bs-sun">☀️</span><span class="bs-cloud c1">☁️</span><span class="bs-cloud c2">☁️</span></div>
@@ -586,6 +787,7 @@
 <script src="js/dress.js"></script>
 <script src="js/art.js"></script>
 <script src="js/tea.js"></script>
+<script src="js/music.js"></script>
 <script src="js/small.js"></script>
 <script src="js/frames.js"></script>
 <script src="js/main.js"></script>
