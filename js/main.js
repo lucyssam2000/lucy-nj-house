@@ -1,0 +1,109 @@
+/* =========================================================
+   🏡 루시의 플레이하우스 — main.js
+   입장 화면 · 코디(옷) 선택 · 캐릭터 전환 · 문 열고 들어가기
+   ========================================================= */
+(function(){
+  'use strict';
+  const PH = window.PH;
+
+  function $(sel){ return document.querySelector(sel); }
+  function $id(id){ return document.getElementById(id); }
+
+  function buildMapMe(){
+    const head = $('.map-head');
+    if(!head || head.querySelector('.map-me')) return;
+    const me = document.createElement('div');
+    me.className = 'map-me';
+    me.id = 'map-me';
+    me.innerHTML = `<div class="char-look" data-current-look></div>
+      <div class="map-me-text"><b data-current-name></b><span data-current-label></span></div>`;
+    head.appendChild(me);
+  }
+
+  function renderOutfitUI(){
+    const id = PH.state.char;
+    const info = PH.chars[id];
+    const styleWrap = $id('outfit-styles');
+    const colorWrap = $id('outfit-colors');
+    if(!styleWrap || !colorWrap) return;
+    const cur = PH.outfitOf(id);
+    const styles = PH.styles[info.gender];
+
+    styleWrap.innerHTML = '';
+    styles.forEach(st => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ochip' + (cur.style === st.id ? ' on' : '');
+      b.dataset.ostyle = st.id;
+      b.textContent = `${st.emoji} ${st.name}`;
+      PH.tap(b, () => {
+        PH.saveOutfit(id, { style: st.id });
+        renderOutfitUI();
+        PH.sfx.plink();
+      });
+      styleWrap.appendChild(b);
+    });
+
+    colorWrap.innerHTML = '';
+    Object.values(PH.outfitColors).forEach(col => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ocolor' + (cur.color === col.id ? ' on' : '');
+      b.dataset.ocolor = col.id;
+      b.title = col.name;
+      b.setAttribute('aria-label', '옷 색 ' + col.name);
+      b.style.background = col.hex;
+      PH.tap(b, () => {
+        PH.saveOutfit(id, { color: col.id });
+        renderOutfitUI();
+        PH.sfx.bubble();
+      });
+      colorWrap.appendChild(b);
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function(){
+    buildMapMe();
+
+    // 입구 캐릭터 선택
+    document.querySelectorAll('#entry-who-row .who-card').forEach(card => {
+      PH.tap(card, () => {
+        const id = card.getAttribute('data-char');
+        PH.sound.ensure();
+        PH.setChar(id);
+        renderOutfitUI();
+        PH.sfx.popSoft();
+      });
+    });
+
+    // 맵 · 드레스방 캐릭터 전환
+    document.querySelectorAll('#map-chars .char-chip, #dress-chars .char-chip').forEach(chip => {
+      PH.tap(chip, () => {
+        const id = chip.getAttribute('data-char');
+        if(id === PH.state.char) return;
+        PH.setChar(id);
+        if(PH.current === 'entry') renderOutfitUI();
+        PH.sfx.popSoft();
+      });
+    });
+
+    // 문 열고 들어가기
+    const enterBtn = $id('enter-btn');
+    PH.tap(enterBtn, () => {
+      PH.sound.ensure();
+      PH.sound.playBgm();
+      PH.sfx.sparkle();
+      PH.go('map');
+    });
+
+    // 초기 상태 반영
+    PH.setChar(PH.state.char);
+    renderOutfitUI();
+    document.addEventListener('ph:outfit', () => {
+      if(PH.current === 'entry') renderOutfitUI();
+    });
+  });
+
+  // 디버그/검증 도우미
+  PH.version = '1.0.0';
+})();
