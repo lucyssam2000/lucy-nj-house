@@ -18,7 +18,7 @@
   let cx = 0, cy = 0, R = 120;
   let skin = 'clear';
   let pts = [];            // {x,y,vx,vy,rx,ry}
-  let parts = [];          // {kind,lx,ly,x,y,vx,vy,rot,rotV,size}
+  let parts = [];          // {kind,lx,ly,x,y,vx,vy,rot,rotV,size,born,phase}
   let bubbles = [];        // {lx,ly,r,phase,alive,respawn}
   let ripples = [];        // {x,y,r,life}
   let sparkles = [];       // {x,y,vx,vy,life,emoji,size}
@@ -73,18 +73,34 @@
 
   function addPart(kind){
     if(!inited) return;
-    const a = Math.random() * Math.PI * 2;
-    const d = 0.15 + Math.sqrt(Math.random()) * 0.45;
-    const lx = Math.cos(a) * d, ly = Math.sin(a) * d;
+    const size = R * PH.rand(0.105, 0.145) + 6;
+    // 슬라임 안에 고루 퍼지게: 후보 자리 중 기존 파츠와 가장 멀리 떨어진 곳을 골라요
+    let best = null, bestScore = -1;
+    const tries = parts.length ? 30 : 1;
+    const fixedA = Math.random() * Math.PI * 2, fixedD = 0.15 + Math.sqrt(Math.random()) * 0.55;
+    for(let t = 0; t < tries; t++){
+      const a = t === 0 && !parts.length ? fixedA : Math.random() * Math.PI * 2;
+      const d = t === 0 && !parts.length ? fixedD : 0.14 + Math.sqrt(Math.random()) * 0.6;   // 0.14 ~ 0.74
+      const lx = Math.cos(a) * d, ly = Math.sin(a) * d;
+      const m = mapLocal(lx, ly);
+      let minD = 1e9;
+      for(let j = 0; j < parts.length; j++){
+        const dd = Math.hypot(parts[j].x - m.x, parts[j].y - m.y);
+        if(dd < minD) minD = dd;
+      }
+      const score = (parts.length ? minD : 1e9) + Math.random() * size * 0.5;
+      if(score > bestScore){ bestScore = score; best = { lx, ly, x: m.x, y: m.y }; }
+    }
     parts.push({
-      kind, lx, ly,
-      x: cx + lx * R, y: cy + ly * R, vx: 0, vy: 0,
-      rot: PH.rand(-0.4, 0.4), rotV: PH.rand(-0.02, 0.02),
-      size: R * PH.rand(0.105, 0.145) + 6,
+      kind, lx: best.lx, ly: best.ly,
+      x: best.x, y: best.y,
+      vx: PH.rand(-0.5, 0.5), vy: PH.rand(-0.5, 0.5),
+      rot: PH.rand(-0.4, 0.4), rotV: PH.rand(-0.018, 0.018),
+      size, phase: Math.random() * Math.PI * 2,
       born: performance.now()
     });
     updateCount();
-    PH.sfx.plink();
+    PH.sfx.clack(1);
   }
 
   function updateCount(){
@@ -148,6 +164,16 @@
     const ux = bx / curR, uy = by / curR;
     const d = Math.hypot(lx, ly) * curR;
     return { x: bc.x + ux * d, y: bc.y + uy * d, ux, uy, curR, bc };
+  }
+  // 무게중심 bc에서 각도 ang 방향의 슬라임 내부 반지름(현재 변형된 링 기준)
+  function boundaryAt(bc, ang){
+    let idxF = (ang / (Math.PI * 2)) * N;
+    idxF = ((idxF % N) + N) % N;
+    const i0 = Math.floor(idxF) % N, i1 = (i0 + 1) % N, fr = idxF - Math.floor(idxF);
+    const bx = pts[i0].x * (1 - fr) + pts[i1].x * fr - bc.x;
+    const by = pts[i0].y * (1 - fr) + pts[i1].y * fr - bc.y;
+    const r = Math.hypot(bx, by) || R;
+    return { r, ux: bx / r, uy: by / r };
   }
 
   function drawHeart(g, s){
@@ -295,28 +321,81 @@
       if(p.y > H - 34){ p.y = H - 34; p.vy = -Math.abs(p.vy) * 0.5; }
     }
 
-    // 파츠
-    for(let j = 0; j < parts.length; j++){
-      const p = parts[j];
-      const m = mapLocal(p.lx, p.ly);
-      p.vx += (m.x - p.x) * 0.11 * dt;
-      p.vy += (m.y - p.y) * 0.11 * dt;
-      for(const pointer of pointers.values()){
-        const dx = pointer.x - p.x, dy = pointer.y - p.y;
-        const dist = Math.hypot(dx, dy);
-        const rad = R * 1.05;
-        if(dist < rad){
-          const w = 1 - dist / rad;
-          p.vx += pointer.vx * 0.85 * w * dt;
-          p.vy += pointer.vy * 0.85 * w * dt;
-          p.vx += dx * 0.018 * w * dt;
-          p.vy += dy * 0.018 * w * dt;
+    // 파츠 — 젤리 속 비즈처럼 슬라임 변형을 따라 흐르고 서로 밀쳐요
+    if(parts.length){
+      const bc = blobCenter();
+      const sec = now / 1000;
+      for(let j = 0; j < parts.length; j++){
+        const p = parts[j];
+        // 1) 슬라임 재질 변형 따라가기 (앵커로 부드럽게)
+        const m = mapLocal(p.lx, p.ly);
+        p.vx += (m.x - p.x) * 0.16 * dt;
+        p.vy += (m.y - p.y) * 0.16 * dt;
+        // 2) 반죽(링)이 움직이는 방향으로 함께 쓸려감 — 늘이거나 주무르면 파츠도 따라 움직여요
+        const ang = Math.atan2(p.y - bc.y, p.x - bc.x);
+        let idxF = (ang / (Math.PI * 2)) * N; idxF = ((idxF % N) + N) % N;
+        const i0 = Math.floor(idxF) % N, i1 = (i0 + 1) % N;
+        const ringVx = pts[i0].vx * 0.5 + pts[i1].vx * 0.5;
+        const ringVy = pts[i0].vy * 0.5 + pts[i1].vy * 0.5;
+        p.vx += ringVx * 0.6 * dt;
+        p.vy += ringVy * 0.6 * dt;
+        // 3) 살랑살랑 유영 (작은 표류)
+        p.vx += Math.cos(p.phase + sec * 0.9) * 0.045 * dt;
+        p.vy += Math.sin(p.phase * 1.3 + sec * 0.8) * 0.045 * dt;
+        // 4) 손가락으로 문지르기/주무르기: 끌려가고 손가락 주위를 둘러 감겨요
+        for(const pointer of pointers.values()){
+          const dx = pointer.x - p.x, dy = pointer.y - p.y;
+          const dist = Math.hypot(dx, dy) || 0.001;
+          const rad = R * 1.15;
+          if(dist < rad){
+            const w = 1 - dist / rad;
+            p.vx += pointer.vx * 0.9 * w * dt;
+            p.vy += pointer.vy * 0.9 * w * dt;
+            const sp = Math.hypot(pointer.vx, pointer.vy);
+            const swirl = Math.min(1, sp / 7) * 0.55 * w * dt;
+            p.vx += (-dy / dist) * swirl;
+            p.vy += (dx / dist) * swirl;
+            p.vx += (dx / dist) * 0.03 * w * dt;
+            p.vy += (dy / dist) * 0.03 * w * dt;
+          }
         }
       }
-      p.vx *= Math.pow(0.87, dt); p.vy *= Math.pow(0.87, dt);
-      p.x += p.vx * dt; p.y += p.vy * dt;
-      p.rot += p.rotV * dt;
-      p.rotV *= Math.pow(0.985, dt);
+      // 5) 서로 살짝 밀어내는 반발력
+      for(let j = 0; j < parts.length; j++){
+        const a = parts[j];
+        for(let k = j + 1; k < parts.length; k++){
+          const b = parts[k];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy) || 0.001;
+          const minD = (a.size + b.size) * 0.44;
+          if(dist < minD){
+            const push = (1 - dist / minD) * 1.1 * dt;
+            const ux = dx / dist, uy = dy / dist;
+            a.vx -= ux * push; a.vy -= uy * push;
+            b.vx += ux * push; b.vy += uy * push;
+          }
+        }
+      }
+      // 6) 점성 저항 + 이동 + 슬라임 내부 경계 안쪽 클램프
+      for(let j = 0; j < parts.length; j++){
+        const p = parts[j];
+        p.vx *= Math.pow(0.90, dt); p.vy *= Math.pow(0.90, dt);
+        const sp = Math.hypot(p.vx, p.vy);
+        if(sp > 12){ p.vx *= 12 / sp; p.vy *= 12 / sp; }
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        const dx = p.x - bc.x, dy = p.y - bc.y;
+        const dist = Math.hypot(dx, dy) || 0.001;
+        const bnd = boundaryAt(bc, Math.atan2(dy, dx));
+        const maxR = Math.max(6, bnd.r - p.size * 0.52);
+        if(dist > maxR){
+          const ux = dx / dist, uy = dy / dist;
+          p.x = bc.x + ux * maxR; p.y = bc.y + uy * maxR;
+          const vn = p.vx * ux + p.vy * uy;
+          if(vn > 0){ p.vx -= ux * vn * 1.3; p.vy -= uy * vn * 1.3; }
+        }
+        p.rot += p.rotV * dt;
+        p.rotV *= Math.pow(0.985, dt);
+      }
     }
 
     // 기포 리스폰
@@ -515,6 +594,7 @@
     try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
     const popped = tryPopBubble(p.x, p.y);
     if(!popped) PH.sfx.squish(1);
+    if(parts.length >= 3) PH.sfx.crunch(Math.min(1, 0.35 + parts.length / 30));
     ripples.push({ x: p.x, y: p.y, r: 6, life: 1 });
   }
   function onMove(e){
@@ -531,9 +611,12 @@
       pointer.moved += Math.hypot(dx, dy);
     }
     const now = performance.now();
-    if(pointer.moved > 46 && now - pointer.lastSfx > 190){
+    if(pointer.moved > 30 && now - pointer.lastSfx > 190){
+      const mv = pointer.moved;
       pointer.moved = 0; pointer.lastSfx = now;
-      PH.sfx.squish(0.42);
+      if(mv > 46) PH.sfx.squish(0.42);
+      // 파츠가 많은 슬라임을 주무르면 또도독/자르르 크런치
+      if(parts.length >= 3) PH.sfx.crunch(Math.min(1, 0.4 + parts.length / 24));
     }
   }
   function onUp(e){
@@ -600,6 +683,9 @@
     get rightDev(){ let m = 0; for(let i = 0; i < pts.length; i++){ if(pts[i].rx > cx){ const d = Math.hypot(pts[i].x - pts[i].rx, pts[i].y - pts[i].ry); if(d > m) m = d; } } return m; },
     get bubblesAlive(){ return bubbles.filter(b => b.alive).length; },
     get popCount(){ return popCount; },
+    get parts(){ return parts.map(p => ({ kind:p.kind, x:p.x, y:p.y, vx:p.vx, vy:p.vy, lx:p.lx, ly:p.ly, size:p.size, rot:p.rot })); },
+    get blobCenter(){ const bc = blobCenter(); return { x: bc.x, y: bc.y }; },
+    get blobBoundary(){ const bc = blobCenter(); return pts.map(p => ({ x:p.x, y:p.y })); },
     get bubblePositions(){ return bubbles.map(b => { if(!b.alive) return null; const m = mapLocal(b.lx, b.ly); return { x: m.x, y: m.y, r: b.r }; }).filter(Boolean); }
   };
 })();

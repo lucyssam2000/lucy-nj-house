@@ -42,8 +42,28 @@
 
   /* ---------- 토스트 ---------- */
   let toastTimer = null;
+  let radioStatusTimer = null;
+  function hideRadioStatus(){
+    const rs = document.getElementById('radio-status');
+    if(!rs) return;
+    clearTimeout(radioStatusTimer);
+    rs.classList.remove('show');
+    rs.textContent = '';
+  }
   PH.toast = function(msg, ms){
     const el = document.getElementById('toast');
+    // 음악감상실에서는 무대(악기 탭·드럼 패드)를 가리지 않게 라디오 표시창 안 상태 줄에 띄워요
+    const rs = document.body.dataset.screen === 'music' ? document.getElementById('radio-status') : null;
+    if(rs){
+      if(el){ el.classList.remove('show'); el.hidden = true; }
+      rs.textContent = msg;
+      rs.classList.remove('show');
+      void rs.offsetWidth;
+      rs.classList.add('show');
+      clearTimeout(radioStatusTimer);
+      radioStatusTimer = setTimeout(()=>{ rs.classList.remove('show'); }, ms || 1900);
+      return;
+    }
     if(!el) return;
     el.textContent = msg;
     el.hidden = false;
@@ -388,6 +408,39 @@
       tone({ f: 620 + Math.random()*120, f2: 900, type:'sine', dur: .12, vol: .2 });
       tone({ f: 1240, type:'sine', dur: .07, vol: .05 });
     },
+    clack(power){
+      // 또도독! 비즈·글리터를 슬라임에 툭툭 넣을 때 떨어지는 귀여운 소리
+      power = power == null ? 1 : power;
+      const base = 1450 + Math.random() * 550;
+      for(let i = 0; i < 3; i++){
+        const f = base * (0.82 + Math.random() * 0.32) * (1 - i * 0.05);
+        const d = i * 0.052 + Math.random() * 0.012;
+        tone({ f, f2: f * 0.6, type:'sine', dur: .034, vol: .17 * power, delay: d });
+        noise({ dur: .016, vol: .11 * power, type:'bandpass', f: f, q: 6, delay: d });
+      }
+      tone({ f: 300, f2: 170, type:'sine', dur: .05, vol: .08 * power, delay: .012 });
+    },
+    crunch(power){
+      // 자르르~ 또도독: 파츠가 많은 슬라임을 주무를 때 나는 은은하고 경쾌한 크런치
+      power = power == null ? 1 : power;
+      const n = 2 + Math.floor(Math.random() * 3);
+      for(let i = 0; i < n; i++){
+        const f = 1700 + Math.random() * 1800;
+        const d = i * 0.03 + Math.random() * 0.01;
+        noise({ dur: .022, vol: .07 * power, type:'bandpass', f, q: 3.5, delay: d });
+        tone({ f, f2: f * 0.52, type:'sine', dur: .022, vol: .05 * power, delay: d });
+      }
+      noise({ dur: .12, vol: .04 * power, type:'highpass', f: 3800, attack: .02 });
+    },
+    clap(power){
+      // 짝짝짝! 응원 박수 소리
+      power = power == null ? 1 : power;
+      for(let i = 0; i < 12; i++){
+        const d = i * 0.042 + Math.random() * 0.02;
+        noise({ dur: .05, vol: .085 * power, type:'bandpass', f: 1000 + Math.random() * 1000, q: 1.2, delay: d });
+        noise({ dur: .03, vol: .045 * power, type:'highpass', f: 3000, delay: d + .01 });
+      }
+    },
     pour(){
       // 쪼르륵~ 맑고 리얼한 따르기: 물줄기 + 방울 톡톡 + 맑은 고음 살랑
       noise({ dur: .64, vol: .16, type:'bandpass', f: 720, f2: 1250, q: 2.2, attack: .04 });
@@ -550,6 +603,7 @@
     // 방을 옮기면 이전 방의 토스트가 새 방 무대 위에 남지 않게 정리해요
     const oldToast = document.getElementById('toast');
     if(oldToast){ oldToast.classList.remove('show'); oldToast.hidden = true; }
+    hideRadioStatus();
     const room = PH.rooms[name];
     if(room && room.onEnter){
       try{ room.onEnter(); }catch(err){ console.error(err); }

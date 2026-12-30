@@ -312,9 +312,10 @@
   }
   function startRadio(){
     if(!PH.sound.musicOn){
-      PH.toast('🎵 음악이 꺼져 있어요 — 위의 🎵 음악을 켜면 라디오가 들려요');
+      PH.toast('🎵 위의 🎵 음악을 켜면 라디오가 들려요');
       return;
     }
+    if(K.playing) stopKaraoke(true);
     PH.sound.ensure();
     radioOn = true;
     applySeasonAudio();
@@ -342,15 +343,366 @@
     piano: '건반을 누르거나 쓸어 넘겨 보아요 🎹',
     xylo: '알록달록 막대를 톡톡 두드려 보아요 🎼',
     uke: '현을 톡 튕겨 보아요 · 우쿨렐레 몸통을 톡 누르면 통통 스트럼! 🪕',
-    drum: '네 가지 드럼 패드를 톡톡! 🥁'
+    drum: '네 가지 드럼 패드를 톡톡! 🥁',
+    karaoke: '노래를 고르고 ▶ 노래 시작! 마이크를 켜면 에코와 점수가 나와요 🎤'
   };
   function setInstrument(name){
     if(!HINTS[name]) return;
+    if(activeInst === 'karaoke' && name !== 'karaoke'){ stopKaraoke(true); stopMic(); }
     activeInst = name;
     document.querySelectorAll('#inst-tabs [data-inst]').forEach(b => b.classList.toggle('on', b.getAttribute('data-inst') === name));
     document.querySelectorAll('[data-inst-panel]').forEach(p => { p.hidden = p.getAttribute('data-inst-panel') !== name; });
     if(hintEl) hintEl.textContent = HINTS[name];
     PH.sfx.tick();
+  }
+
+  /* ---------- 🎤 노래방 (공개 동요 4곜 · 온디바이스 오르골 반주 · 바운싱 자막 · 마이크 에코/점수) ---------- */
+  const KNOTE = { 'C3':130.81,'D3':146.83,'E3':164.81,'F3':174.61,'G3':196.00,'A3':220.00,'B3':246.94,
+    'C4':261.63,'D4':293.66,'E4':329.63,'F4':349.23,'G4':392.00,'A4':440.00,'B4':493.88,
+    'C5':523.25,'D5':587.33,'E5':659.25,'F5':698.46,'G5':783.99,'A5':880.00,'B5':987.77,'C6':1046.50 };
+  const SONGS = {
+    star: { name:'반짝반짝 작은 별', emoji:'⭐', bpm:106, lines:[
+      { text:'반짝반짝 작은 별', notes:[['C4',1],['C4',1],['G4',1],['G4',1],['A4',1],['A4',1],['G4',2]] },
+      { text:'아름답게 비치네', notes:[['F4',1],['F4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',2]] },
+      { text:'동쪽 하늘에서도', notes:[['G4',1],['G4',1],['F4',1],['F4',1],['E4',1],['E4',1],['D4',2]] },
+      { text:'서쪽 하늘에서도', notes:[['G4',1],['G4',1],['F4',1],['F4',1],['E4',1],['E4',1],['D4',2]] },
+      { text:'반짝반짝 작은 별', notes:[['C4',1],['C4',1],['G4',1],['G4',1],['A4',1],['A4',1],['G4',2]] },
+      { text:'아름답게 비치네', notes:[['F4',1],['F4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',2]] }
+    ]},
+    butterfly: { name:'나비야', emoji:'🦋', bpm:112, lines:[
+      { text:'나비야 나비야', notes:[['C4',1],['D4',1],['E4',1],['C4',1],['C4',1],['D4',1],['E4',1],['C4',1]] },
+      { text:'이리 날아오너라', notes:[['E4',1],['F4',1],['G4',2],['E4',1],['F4',1],['G4',2]] },
+      { text:'노랑나비 흰나비', notes:[['G4',1],['A4',1],['G4',1],['F4',1],['E4',1],['C4',1],[null,2]] },
+      { text:'춤을 추며 오너라', notes:[['C4',1],['G4',1],['C4',2],['C4',1],['G4',1],['C4',2]] }
+    ]},
+    bear: { name:'곰 세 마리', emoji:'🐻', bpm:110, lines:[
+      { text:'곰 세 마리가 한집에 있어', notes:[['G4',1],['E4',1],['G4',1],['E4',1],['G4',1],['G4',1],['E4',2],['D4',1],['E4',1],['D4',1],['E4',1],['C4',2]] },
+      { text:'아빠 곰 엄마 곰 애기 곰', notes:[['E4',1],['G4',1],['G4',1],['E4',1],['D4',1],['C4',1],['D4',1],['C4',1],['D4',1],['E4',1],['C4',1],['C4',1]] },
+      { text:'아빠 곰은 뚱뚱해', notes:[['E4',1],['G4',1],['G4',1],['E4',1],['D4',1],['C4',1],['D4',2]] },
+      { text:'엄마 곰은 날씬해', notes:[['E4',1],['G4',1],['G4',1],['E4',1],['D4',1],['E4',1],['C4',2]] },
+      { text:'애기 곰은 너무 귀여워', notes:[['C5',1],['C5',1],['A4',1],['G4',1],['A4',1],['G4',1],['E4',1],['G4',1]] },
+      { text:'으쓱으쓱 잘한다', notes:[['G4',1],['G4',1],['A4',1],['G4',1],['E4',1],['D4',1],['C4',2]] }
+    ]},
+    birthday: { name:'생일 축하합니다', emoji:'🎂', bpm:98, lines:[
+      { text:'생일 축하합니다', notes:[['G4',1],['G4',1],['A4',1],['G4',1],['C5',1],['B4',1]] },
+      { text:'생일 축하합니다', notes:[['G4',1],['G4',1],['A4',1],['G4',1],['D5',1],['C5',1]] },
+      { text:'생일 축하합니다', notes:[['G4',1],['G4',1],['G5',1],['E5',1],['C5',1],['B4',1],['A4',1]] },
+      { text:'사랑하는 친구야', notes:[['F5',1],['F5',1],['E5',1],['C5',1],['D5',1],['C5',2]] }
+    ]}
+  };
+  const K = {
+    songId:'star', playing:false, finished:false, score:null, t0:0, totalDur:0,
+    lines:[], notes:[], nextNote:0, timer:0, raf:0, lineIdx:-1, charEls:[], activeChar:-1,
+    ctx:null, bus:null, oscs:[],
+    micOn:false, micState:'off', stream:null, src:null, analyser:null, buf:null, echoNodes:[],
+    energy:0, energySum:0, energyN:0, cheer:0, claps:0
+  };
+
+  function kNow(){ return K.ctx ? K.ctx.currentTime : performance.now() / 1000; }
+  function kEl(id){ return document.getElementById(id); }
+  function buildSong(id){
+    const song = SONGS[id] || SONGS.star;
+    const beat = 60 / song.bpm;
+    const lines = []; const notes = [];
+    let t = 0;
+    song.lines.forEach(line => {
+      let beats = 0;
+      line.notes.forEach(([n, b]) => {
+        if(n && KNOTE[n]) notes.push({ f: KNOTE[n], t: t + beats * beat, dur: b * beat * 0.92, vol: 0.2 });
+        beats += b;
+      });
+      const start = t;
+      lines.push({ text: line.text, start, dur: beats * beat, end: t + beats * beat });
+      // 줄 시작마다 은은한 낮은 베이스 한 방
+      const first = line.notes.find(x => x[0]);
+      if(first && KNOTE[first[0]]) notes.push({ f: KNOTE[first[0]] / 2, t: start, dur: Math.min(1.6, beats * beat * 0.8), vol: 0.075, bass: true });
+      t += beats * beat;
+    });
+    notes.sort((a, b) => a.t - b.t);
+    return { song, beat, lines, notes, totalDur: t + 0.35 };
+  }
+
+  function kRenderLine(idx){
+    const lineEl = kEl('karaoke-line'), nextEl = kEl('karaoke-next');
+    if(!lineEl) return;
+    K.charEls = []; K.activeChar = -1;
+    lineEl.innerHTML = '';
+    const line = K.lines[idx];
+    if(!line){ if(nextEl) nextEl.textContent = ''; return; }
+    [...line.text].forEach(ch => {
+      if(ch === ' '){ lineEl.appendChild(document.createTextNode(' ')); return; }
+      const s = document.createElement('span');
+      s.className = 'kchar'; s.textContent = ch; s.style.setProperty('--p', '0');
+      lineEl.appendChild(s); K.charEls.push(s);
+    });
+    if(nextEl){
+      const nx = K.lines[idx + 1];
+      nextEl.textContent = nx ? ('다음  ' + nx.text) : (K.finished ? '정말 멋져요! 👏' : '마지막 줄이에요!');
+    }
+  }
+  function kUpdateLyrics(t){
+    if(!K.lines.length) return;
+    let idx = K.lines.findIndex(l => t >= l.start && t < l.end);
+    if(idx < 0) idx = t < K.lines[0].start ? 0 : K.lines.length - 1;
+    if(idx !== K.lineIdx){ K.lineIdx = idx; kRenderLine(idx); }
+    const line = K.lines[idx];
+    const prog = Math.max(0, Math.min(1, (t - line.start) / Math.max(0.01, line.dur)));
+    const L = K.charEls.length || 1;
+    for(let i = 0; i < K.charEls.length; i++){
+      const p = Math.max(0, Math.min(1, prog * L - i));
+      K.charEls[i].style.setProperty('--p', p.toFixed(3));
+    }
+    const active = Math.min(L - 1, Math.floor(prog * L));
+    if(active !== K.activeChar){
+      if(K.activeChar >= 0 && K.charEls[K.activeChar]) K.charEls[K.activeChar].classList.remove('hit');
+      const cur = K.charEls[active];
+      if(cur){ cur.classList.remove('hit'); void cur.offsetWidth; cur.classList.add('hit'); }
+      K.activeChar = active;
+    }
+  }
+
+  function kBus(){
+    const c = K.ctx;
+    if(!c) return null;
+    if(!K.bus){ K.bus = c.createGain(); K.bus.gain.value = 0.55; K.bus.connect(c.destination); }
+    return K.bus;
+  }
+  function kPlayNote(c, bus, f, t, dur, vol, bass){
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0003, vol), t + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.45, dur * 1.7));
+    g.connect(bus);
+    const partials = bass ? [[1, 1, 'sine']] : [[1, 1, 'triangle'], [2, 0.28, 'sine'], [3, 0.09, 'sine']];
+    partials.forEach(([m, a, type]) => {
+      const o = c.createOscillator();
+      o.type = type; o.frequency.setValueAtTime(f * m, t);
+      const og = c.createGain(); og.gain.value = a;
+      o.connect(og); og.connect(g);
+      o.start(t); o.stop(t + Math.max(0.5, dur * 1.85));
+      K.oscs.push(o);
+    });
+  }
+  function scheduleKaraokeNotes(){
+    if(!K.ctx) return;
+    const t = kNow();
+    while(K.nextNote < K.notes.length && K.t0 + K.notes[K.nextNote].t <= t + 0.24){
+      const n = K.notes[K.nextNote++];
+      const bus = kBus();
+      if(bus) kPlayNote(K.ctx, bus, n.f, K.t0 + n.t, n.dur, n.vol, !!n.bass);
+    }
+  }
+
+  function updateKaraokeUI(){
+    const root = $('karaoke'), play = $('karaoke-play'), mic = $('karaoke-mic'), score = $('karaoke-score');
+    if(!root) return;
+    root.classList.toggle('playing', K.playing);
+    if(play){
+      play.textContent = K.playing ? '⏹ 그만 부르기' : (K.finished ? '🔁 한 번 더!' : '▶ 노래 시작');
+      play.classList.toggle('stop', K.playing);
+    }
+    if(mic){
+      mic.textContent = K.micOn ? '🎤 마이크 끄기' : (K.micState === 'starting' ? '🎤 켜는 중…' : '🎤 마이크 켜기');
+      mic.classList.toggle('on', K.micOn);
+    }
+    if(score) score.textContent = K.playing ? '🎶 열창 중…' : (K.finished && K.score ? `🎉 ${K.score}점!` : '🎤 점수 —');
+    document.querySelectorAll('#karaoke-songs [data-song]').forEach(b => b.classList.toggle('on', b.getAttribute('data-song') === K.songId));
+  }
+  function kSetBars(pow){
+    const bars = $('karaoke-bars'); if(!bars) return;
+    const sec = kNow();
+    const kids = bars.children;
+    const p = Math.max(0, Math.min(1, pow));
+    for(let i = 0; i < kids.length; i++){
+      const w = 0.45 + 0.55 * Math.abs(Math.sin(sec * 6.5 + i * 0.85));
+      kids[i].style.height = (14 + p * 82 * w).toFixed(1) + '%';
+    }
+  }
+  function kUpdateMeter(){
+    if(K.analyser && K.buf){
+      K.analyser.getByteTimeDomainData(K.buf);
+      let sum = 0;
+      for(let i = 0; i < K.buf.length; i++){ const v = (K.buf[i] - 128) / 128; sum += v * v; }
+      const rms = Math.sqrt(sum / K.buf.length);
+      K.energy = K.energy * 0.72 + Math.min(1, rms * 5.2) * 0.28;
+      if(K.playing){ K.energySum += K.energy; K.energyN++; }
+    } else {
+      K.energy *= 0.86;
+    }
+    K.cheer *= 0.9;
+    const pow = Math.min(1, K.energy * 0.9 + K.cheer * 0.75);
+    kSetBars(pow);
+  }
+
+  function kFireworks(clapCheer){
+    const fx = $('karaoke-fx'); if(!fx) return;
+    const emojis = clapCheer ? ['👏','⭐','✨','🎉','💖'] : ['🌟','✨','🎉','💖','🎈','⭐','🎊'];
+    const n = clapCheer ? 10 : 30;
+    for(let i = 0; i < n; i++){
+      const s = document.createElement('span');
+      s.className = 'kfx';
+      s.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 26 + Math.random() * 90;
+      s.style.left = (42 + Math.random() * 16) + '%';
+      s.style.top = (30 + Math.random() * 30) + '%';
+      s.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+      s.style.setProperty('--dy', (Math.sin(ang) * dist - 18) + 'px');
+      s.style.animationDelay = (Math.random() * 0.28) + 's';
+      fx.appendChild(s);
+      setTimeout(() => { try{ s.remove(); }catch(e){} }, 2500);
+    }
+  }
+  function finishKaraoke(){
+    K.playing = false;
+    cancelAnimationFrame(K.raf); K.raf = 0;
+    clearInterval(K.timer); K.timer = 0;
+    K.finished = true;
+    const avg = K.energyN ? K.energySum / K.energyN : 0;
+    const voiceBonus = K.micOn ? Math.round(avg * 55) : 0;
+    const clapBonus = Math.round(K.claps * 0.7);
+    K.score = Math.max(95, Math.min(100, 95 + Math.min(5, Math.round(voiceBonus * 0.6 + clapBonus))));
+    if(K.micOn && avg > 0.25) K.score = Math.min(100, K.score + 1);
+    K.energy = 0;
+    // 반주 정리
+    K.oscs.forEach(o => { try{ o.stop(); }catch(e){} }); K.oscs = [];
+    if(K.bus){ try{ K.bus.disconnect(); }catch(e){} K.bus = null; }
+    if(!radioOn) PH.sound.duckBgm(false);
+    const score = $('karaoke-score');
+    if(score) score.textContent = `🎉 ${K.score}점!`;
+    const nextEl = $('karaoke-next');
+    if(nextEl) nextEl.textContent = K.score >= 100 ? '완벽해요! 👑✨' : (K.score >= 98 ? '정말 멋져요! 👏' : '신나게 불렀어요! 🎶');
+    K.charEls.forEach(el => el.style.setProperty('--p', '1'));
+    kFireworks(false);
+    PH.sfx.sparkle();
+    PH.sfx.clap(0.8);
+    kSetBars(0);
+    updateKaraokeUI();
+  }
+
+  function stopKaraoke(silent){
+    K.playing = false;
+    cancelAnimationFrame(K.raf); K.raf = 0;
+    clearInterval(K.timer); K.timer = 0;
+    K.oscs.forEach(o => { try{ o.stop(); }catch(e){} }); K.oscs = [];
+    if(K.bus){ try{ K.bus.disconnect(); }catch(e){} K.bus = null; }
+    if(!radioOn) PH.sound.duckBgm(false);
+    K.finished = false; K.score = null; K.lineIdx = -1; K.activeChar = -1;
+    kRenderLine(0);
+    kSetBars(0);
+    updateKaraokeUI();
+  }
+  function startKaraoke(){
+    if(K.playing){ stopKaraoke(false); return; }
+    if(!PH.sound.musicOn){
+      PH.toast('🎵 위의 🎵 음악을 켜면 노래방 반주가 들려요');
+      return;
+    }
+    if(radioOn) stopRadio(true);
+    K.ctx = PH.sound.ensure();
+    const built = buildSong(K.songId);
+    K.lines = built.lines; K.notes = built.notes; K.totalDur = built.totalDur; K.nextNote = 0;
+    K.lineIdx = -1; K.activeChar = -1; K.finished = false; K.score = null;
+    K.energy = 0; K.energySum = 0; K.energyN = 0; K.cheer = 0; K.claps = 0;
+    PH.sound.duckBgm(true);
+    K.t0 = kNow() + 0.35;
+    K.playing = true;
+    kRenderLine(0);
+    updateKaraokeUI();
+    kSetBars(0);
+    PH.sfx.tick();
+    scheduleKaraokeNotes();
+    K.timer = setInterval(scheduleKaraokeNotes, 40);
+    K.raf = requestAnimationFrame(karaokeLoop);
+  }
+  function karaokeLoop(){
+    if(!K.playing){ K.raf = 0; return; }
+    const t = kNow() - K.t0;
+    scheduleKaraokeNotes();
+    kUpdateLyrics(t);
+    kUpdateMeter();
+    if(t >= K.totalDur){ finishKaraoke(); return; }
+    K.raf = requestAnimationFrame(karaokeLoop);
+  }
+  function selectSong(id){
+    if(!SONGS[id] || id === K.songId) return;
+    if(K.playing) stopKaraoke(true);
+    K.songId = id; K.finished = false; K.score = null; K.lineIdx = -1;
+    const built = buildSong(id);
+    K.lines = built.lines; K.notes = built.notes; K.totalDur = built.totalDur; K.playing = false;
+    K.charEls = []; K.activeChar = -1;
+    kRenderLine(0);
+    kSetBars(0);
+    updateKaraokeUI();
+    PH.sfx.tick();
+  }
+
+  function micFail(msg){
+    K.micState = 'off'; K.micOn = false;
+    const nextEl = $('karaoke-next');
+    if(nextEl) nextEl.textContent = '👏 응원 박수와 함께 즐겨요!';
+    PH.toast(msg, 2600);
+    updateKaraokeUI();
+  }
+  function stopMic(){
+    if(K.src){ try{ K.src.disconnect(); }catch(e){} K.src = null; }
+    K.echoNodes.forEach(n => { try{ n.disconnect(); }catch(e){} }); K.echoNodes = [];
+    if(K.stream){ try{ K.stream.getTracks().forEach(t => t.stop()); }catch(e){} K.stream = null; }
+    K.analyser = null; K.buf = null; K.micOn = false; K.micState = 'off'; K.energy = 0;
+    kSetBars(0);
+    updateKaraokeUI();
+  }
+  function toggleMic(){
+    if(K.micOn || K.micState === 'starting'){ stopMic(); PH.sfx.popSoft(); return; }
+    const md = navigator.mediaDevices;
+    if(!md || !md.getUserMedia){ micFail('이 브라우저에서는 마이크를 쓸 수 없어요 — 반주에 맞춰 👏 응원 박수로 즐겨요!'); return; }
+    K.micState = 'starting'; updateKaraokeUI();
+    md.getUserMedia({ audio: true }).then(stream => {
+      const c = PH.sound.ensure();
+      if(!c){ try{ stream.getTracks().forEach(t => t.stop()); }catch(e){} micFail('소리 장치를 열 수 없어요 — 반주와 자막으로 즐겨요!'); return; }
+      const src = c.createMediaStreamSource(stream);
+      const an = c.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = 0.6;
+      src.connect(an);
+      // 노래방 에코: 살짝 메아리치며 피드백하는 딜레이
+      const dry = c.createGain(); dry.gain.value = 0.24;
+      const send = c.createGain(); send.gain.value = 0.5;
+      const delay = c.createDelay(0.6); delay.delayTime.value = 0.23;
+      const fb = c.createGain(); fb.gain.value = 0.3;
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+      const wet = c.createGain(); wet.gain.value = 0.5;
+      src.connect(dry); dry.connect(c.destination);
+      src.connect(send); send.connect(delay); delay.connect(fb); fb.connect(delay);
+      delay.connect(lp); lp.connect(wet); wet.connect(c.destination);
+      K.stream = stream; K.src = src; K.analyser = an; K.buf = new Uint8Array(an.fftSize);
+      K.echoNodes = [dry, send, delay, fb, lp, wet];
+      K.micOn = true; K.micState = 'on';
+      PH.toast('🎤 마이크 켜짐! 에코와 함께 신나게 불러 보아요');
+      PH.sfx.bubble();
+      updateKaraokeUI();
+    }).catch(() => {
+      micFail('마이크 권한이 없거나 쓸 수 없어요 — 반주에 맞춰 👏 응원 박수로 즐겨요!');
+    });
+  }
+  function karaokeClap(){
+    K.claps++;
+    K.cheer = 1;
+    PH.sfx.clap(1);
+    kFireworks(true);
+  }
+  function initKaraokeUI(){
+    if(!$('karaoke')) return;
+    document.querySelectorAll('#karaoke-songs [data-song]').forEach(b => {
+      PH.tap(b, () => selectSong(b.getAttribute('data-song')));
+    });
+    PH.tap($('karaoke-play'), startKaraoke);
+    PH.tap($('karaoke-mic'), toggleMic);
+    PH.tap($('karaoke-clap'), karaokeClap);
+    K.lines = buildSong(K.songId).lines;
+    K.notes = buildSong(K.songId).notes;
+    K.totalDur = buildSong(K.songId).totalDur;
+    kRenderLine(0);
+    kSetBars(0);
+    updateKaraokeUI();
   }
 
   document.addEventListener('DOMContentLoaded', function(){
@@ -369,6 +721,7 @@
     bindGlissando(xyloEl);
     bindUke();
     bindDrums();
+    initKaraokeUI();
 
     document.querySelectorAll('#inst-tabs [data-inst]').forEach(b => {
       PH.tap(b, () => setInstrument(b.getAttribute('data-inst')));
@@ -385,6 +738,7 @@
       } else {
         try{ bossa.pause(); }catch(e){}
         Amb.stop();
+        if(K.playing) stopKaraoke(true);
       }
       updateRadioUI();
     });
@@ -400,8 +754,10 @@
       updateRadioUI();
     },
     onLeave(){
-      // 방을 나가면 라디오·앰비언스를 멈추고 집 BGM을 되살려요
+      // 방을 나가면 라디오·앰비언스·노래방(마이크 포함)을 멈추고 집 BGM을 되살려요
       if(radioOn) stopRadio(true);
+      if(K.playing) stopKaraoke(true);
+      if(K.micOn || K.micState !== 'off') stopMic();
     }
   };
 
@@ -411,7 +767,10 @@
     get radioOn(){ return radioOn; },
     get seasonInfo(){ return SEASONS[season]; },
     get seasonCount(){ return Object.keys(SEASONS).length; },
+    get karaoke(){ return { song:K.songId, songName:(SONGS[K.songId] || {}).name, playing:K.playing, finished:K.finished, score:K.score, lineIdx:K.lineIdx, lineText:(K.lines[K.lineIdx] || {}).text || '', totalDur:K.totalDur, songCount:Object.keys(SONGS).length, micOn:K.micOn, micState:K.micState, claps:K.claps, energy:K.energy }; },
     setInstrument, setSeason, toggleRadio, startRadio, stopRadio,
+    startKaraoke, stopKaraoke, selectSong, toggleMic, stopMic, karaokeClap,
+    get karaokeSongs(){ return Object.keys(SONGS).map(id => ({ id, name: SONGS[id].name, emoji: SONGS[id].emoji })); },
     playNote(f, inst){ if(inst === 'xylo') playXylo(f); else playPiano(f); },
     playDrum, playUke: (i) => { const st = UKE_STRINGS[i] || UKE_STRINGS[0]; playUke(st.f, 0); }
   };

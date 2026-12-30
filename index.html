@@ -503,6 +503,7 @@
         <button class="chip big" data-inst="xylo" type="button">🎼 실로폰</button>
         <button class="chip big" data-inst="uke" type="button">🪕 우쿨렐레</button>
         <button class="chip big" data-inst="drum" type="button">🥁 드럼</button>
+        <button class="chip big" data-inst="karaoke" type="button">🎤 노래방</button>
       </div>
 
       <div class="inst-panel" data-inst-panel="piano">
@@ -532,6 +533,35 @@
           <button class="drum-pad dp-cymbal" data-drum="cymbal" type="button"><span>🔔</span><b>심벌</b></button>
         </div>
       </div>
+      <div class="inst-panel" data-inst-panel="karaoke" hidden>
+        <div class="karaoke" id="karaoke">
+          <div class="karaoke-songs" id="karaoke-songs">
+            <button class="chip on" data-song="star" type="button">⭐ 반짝별</button>
+            <button class="chip" data-song="butterfly" type="button">🦋 나비야</button>
+            <button class="chip" data-song="bear" type="button">🐻 곰 세 마리</button>
+            <button class="chip" data-song="birthday" type="button">🎂 생일 축하</button>
+          </div>
+          <div class="karaoke-stage" id="karaoke-stage">
+            <div class="karaoke-lights" aria-hidden="true"><i class="kbeam b1"></i><i class="kbeam b2"></i><i class="kbeam b3"></i></div>
+            <div class="karaoke-ball" aria-hidden="true"><i></i></div>
+            <div class="karaoke-notes" aria-hidden="true"><i>♪</i><i>♫</i><i>♪</i><i>♫</i><i>♪</i></div>
+            <div class="karaoke-lyrics">
+              <div class="karaoke-line" id="karaoke-line"></div>
+              <div class="karaoke-next" id="karaoke-next"></div>
+            </div>
+            <div class="karaoke-fx" id="karaoke-fx" aria-hidden="true"></div>
+          </div>
+          <div class="karaoke-controls">
+            <button class="primary-btn karaoke-play" id="karaoke-play" type="button">▶ 노래 시작</button>
+            <button class="mini-btn karaoke-mic" id="karaoke-mic" type="button">🎤 마이크 켜기</button>
+            <button class="mini-btn karaoke-clap" id="karaoke-clap" type="button">👏 응원 박수!</button>
+          </div>
+          <div class="karaoke-meter">
+            <span class="karaoke-score" id="karaoke-score">🎤 점수 —</span>
+            <div class="karaoke-bars" id="karaoke-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+      </div>
       <div class="inst-hint" id="inst-hint">건반을 누르거나 쓸어 넘겨 보아요 🎹</div>
     </div>
 
@@ -542,6 +572,7 @@
         <div class="radio-dial">
           <span class="radio-freq" id="radio-freq">87.5 FM</span>
           <span class="radio-title" id="radio-title">🌸 봄 햇살 보사노바</span>
+          <span class="radio-status" id="radio-status" role="status" aria-live="polite"></span>
         </div>
         <div class="radio-eq" id="radio-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </div>
