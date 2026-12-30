@@ -6,13 +6,14 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#f3e3c3">
 <title>🏡 루시의 플레이하우스 — 따뜻한 우드 하우스 힐링 놀이방</title>
-<meta name="description" content="짙은 우드 인테리어의 클래식한 집에서 놀러 오세요! 점수도 시간도 없이 혼자 만지작거리는 힐링 놀이방 — 슬라임방 · 키캡 클리커방 · 드레스방 · 미술방 · 주방 · 음악감상실 · 별 보기.">
+<meta name="description" content="짙은 우드 인테리어의 클래식한 집에서 놀러 오세요! 점수도 시간도 없이 혼자 만지작거리는 힐링 놀이방 — 슬라임방 · 키캡 클리커방 · 드레스방 · 미술방 · 다이닝룸 · 음악감상실 · 별 보기.">
 <meta property="og:title" content="🏡 루시의 플레이하우스">
 <meta property="og:description" content="따뜻한 우드 톤 클래식 하우스에서 혼자 편하게 노는 힐링 놀이방">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lucyssam2000.github.io/lucy-playhouse/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%A1%3C/text%3E%3C/svg%3E">
 <link rel="preload" href="assets/house-nj.webp" as="image">
+<link rel="preload" href="assets/interior-wood.webp" as="image">
 <style>
 @font-face{font-family:'Jua';src:url('assets/Jua-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap;}
 @font-face{font-family:'Pretendard';src:url('assets/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap;}
@@ -92,154 +93,47 @@
       <p class="map-sub">마음 가는 방문을 톡 눌러 들어가 보세요</p>
     </div>
 
-    <div class="dollhouse" id="dollhouse">
-      <!-- 지붕 다락방 -->
-      <div class="roof">
-        <div class="roof-shingles" aria-hidden="true"></div>
-        <div class="roof-edge" aria-hidden="true"></div>
-        <div class="attic-room">
-          <div class="attic-stars" aria-hidden="true"></div>
-          <button class="room-btn attic-btn" data-go="stars" type="button" aria-label="별빛 다락방">
-            <span class="rb-plaque"><span class="rb-icon">🌙</span><span class="rb-name">별빛 다락방</span></span>
-          </button>
-        </div>
+    <div class="dollhouse map-scene" id="dollhouse">
+      <img class="map-art" src="assets/interior-wood.webp" alt="월넛 원목과 촛불 샹들리에, 곡선 계단, 아치형 원목 문이 있는 따뜻한 수채화 집 내부" draggable="false">
+      <div class="map-art-vignette" aria-hidden="true"></div>
+
+      <span class="map-floor-chip mfc3">3층</span>
+      <span class="map-floor-chip mfc2">2층</span>
+      <span class="map-floor-chip mfc1">1층</span>
+
+      <button class="room-btn map-room map-attic" data-go="stars" type="button" aria-label="별빛 다락방">
+        <span class="rb-plaque"><span class="rb-icon">🌙</span><span class="rb-name">별빛 다락방</span></span>
+      </button>
+
+      <button class="room-btn map-room mr-slime" data-go="slime" type="button" aria-label="슬라임방">
+        <span class="rb-plaque"><span class="rb-icon">🫧</span><span class="rb-name">슬라임방</span></span>
+      </button>
+      <button class="room-btn map-room mr-keycap" data-go="keycap" type="button" aria-label="키캡 클리커방">
+        <span class="rb-plaque"><span class="rb-icon">⌨️</span><span class="rb-name">키캡 클리커방</span></span>
+      </button>
+      <button class="room-btn map-room mr-dress" data-go="dress" type="button" aria-label="드레스방">
+        <span class="rb-plaque"><span class="rb-icon">👗</span><span class="rb-name">드레스방</span></span>
+      </button>
+
+      <button class="room-btn map-room mr-art" data-go="art" type="button" aria-label="미술방">
+        <span class="rb-plaque"><span class="rb-icon">🎨</span><span class="rb-name">미술방</span></span>
+      </button>
+      <button class="room-btn map-room mr-tea" data-go="tea" type="button" aria-label="다이닝룸 티파티 준비">
+        <span class="rb-plaque"><span class="rb-icon">🍽️</span><span class="rb-name">다이닝룸</span></span>
+      </button>
+      <button class="room-btn map-room mr-music" data-go="music" type="button" aria-label="음악감상실">
+        <span class="rb-plaque"><span class="rb-icon">📻</span><span class="rb-name">음악감상실</span></span>
+      </button>
+
+      <div class="gallery-wall map-gallery">
+        <div class="gallery-wall-label">🖼️ 우리 집 미술관 <small>액자를 톡 누르면 크게 볼 수 있어요</small></div>
+        <div class="wall-frames" id="wall-frames"></div>
       </div>
 
-      <!-- 3층 -->
-      <div class="floor floor-3">
-        <div class="chandelier" aria-hidden="true">
-          <svg viewBox="0 0 120 76">
-            <ellipse class="ch-halo" cx="60" cy="46" rx="48" ry="30"/>
-            <line class="ch-chain" x1="60" y1="0" x2="60" y2="14"/>
-            <path class="ch-arm" d="M60 30 C48 30 34 32 25 42 M60 30 C72 30 86 32 95 42 M60 34 C53 34 47 36 43 43 M60 34 C67 34 73 36 77 43"/>
-            <rect class="ch-hub" x="56" y="13" width="8" height="21" rx="3"/>
-            <g class="ch-candles">
-              <rect x="23" y="33" width="4" height="9" rx="1.5"/><rect x="41" y="35" width="3.6" height="8" rx="1.4"/>
-              <rect x="58" y="29" width="4" height="9" rx="1.5"/><rect x="75.4" y="35" width="3.6" height="8" rx="1.4"/>
-              <rect x="93" y="33" width="4" height="9" rx="1.5"/>
-            </g>
-            <g class="ch-flame">
-              <ellipse cx="25" cy="29.5" rx="3" ry="4.4"/><ellipse cx="42.8" cy="31.5" rx="2.6" ry="3.8"/>
-              <ellipse cx="60" cy="25.5" rx="3.2" ry="4.8"/><ellipse cx="77.2" cy="31.5" rx="2.6" ry="3.8"/><ellipse cx="95" cy="29.5" rx="3" ry="4.4"/>
-            </g>
-            <g class="ch-cups">
-              <circle cx="25" cy="42" r="3.2"/><circle cx="43" cy="43" r="2.6"/><circle cx="60" cy="42" r="2.8"/><circle cx="77" cy="43" r="2.6"/><circle cx="95" cy="42" r="3.2"/>
-            </g>
-            <g class="ch-drop">
-              <path d="M34 45 l2.2 3.8 -2.2 3.8 -2.2 -3.8z"/><path d="M52 44 l2 3.4 -2 3.4 -2 -3.4z"/>
-              <path d="M68 44 l2 3.4 -2 3.4 -2 -3.4z"/><path d="M86 45 l2.2 3.8 -2.2 3.8 -2.2 -3.8z"/>
-              <path d="M60 46 l2 3.4 -2 3.4 -2 -3.4z"/>
-            </g>
-          </svg>
-        </div>
-        <span class="floor-tag">3층</span>
-        <button class="room-btn rb-slime" data-go="slime" type="button" aria-label="슬라임방">
-          <span class="rb-plaque"><span class="rb-icon">🫧</span><span class="rb-name">슬라임방</span></span>
-        </button>
-        <button class="room-btn rb-keycap" data-go="keycap" type="button" aria-label="키캡 클리커방">
-          <span class="rb-plaque"><span class="rb-icon">⌨️</span><span class="rb-name">키캡 클리커방</span></span>
-        </button>
-        <button class="room-btn rb-dress" data-go="dress" type="button" aria-label="드레스방">
-          <span class="rb-plaque"><span class="rb-icon">👗</span><span class="rb-name">드레스방</span></span>
-        </button>
-      </div>
-
-      <div class="slab" aria-hidden="true">
-        <svg class="stairs-svg" viewBox="0 0 260 70" aria-hidden="true">
-          <path class="st-step" d="M0 70 L0 64 H27 V58 H54 V52 H81 V46 H108 V40 H135 V34 H162 V28 H189 V22 H216 H260 V70 Z"/>
-          <path class="st-edge" d="M0 64 H27 M27 58 H54 M54 52 H81 M81 46 H108 M108 40 H135 M135 34 H162 M162 28 H189 M189 22 H216 H260"/>
-          <g class="st-bal">
-            <line x1="13.5" y1="64" x2="13.5" y2="49.2"/><line x1="40.5" y1="58" x2="40.5" y2="40.6"/>
-            <line x1="67.5" y1="52" x2="67.5" y2="32.8"/><line x1="94.5" y1="46" x2="94.5" y2="25.7"/>
-            <line x1="121.5" y1="40" x2="121.5" y2="19.4"/><line x1="148.5" y1="34" x2="148.5" y2="14"/>
-            <line x1="175.5" y1="28" x2="175.5" y2="9.7"/><line x1="202.5" y1="22" x2="202.5" y2="6.4"/>
-          </g>
-          <path class="st-rail" d="M2 53 Q135 8 236 4"/>
-          <line class="st-newel" x1="234" y1="4" x2="234" y2="22"/>
-          <circle class="st-post" cx="236" cy="3.4" r="4.2"/>
-          <line class="st-newel" x1="4" y1="52" x2="4" y2="64"/>
-          <circle class="st-post" cx="3" cy="51" r="3.6"/>
-        </svg>
-      </div>
-
-      <!-- 2층 -->
-      <div class="floor floor-2">
-        <div class="chandelier" aria-hidden="true">
-          <svg viewBox="0 0 120 76">
-            <ellipse class="ch-halo" cx="60" cy="46" rx="48" ry="30"/>
-            <line class="ch-chain" x1="60" y1="0" x2="60" y2="14"/>
-            <path class="ch-arm" d="M60 30 C48 30 34 32 25 42 M60 30 C72 30 86 32 95 42 M60 34 C53 34 47 36 43 43 M60 34 C67 34 73 36 77 43"/>
-            <rect class="ch-hub" x="56" y="13" width="8" height="21" rx="3"/>
-            <g class="ch-candles">
-              <rect x="23" y="33" width="4" height="9" rx="1.5"/><rect x="41" y="35" width="3.6" height="8" rx="1.4"/>
-              <rect x="58" y="29" width="4" height="9" rx="1.5"/><rect x="75.4" y="35" width="3.6" height="8" rx="1.4"/>
-              <rect x="93" y="33" width="4" height="9" rx="1.5"/>
-            </g>
-            <g class="ch-flame">
-              <ellipse cx="25" cy="29.5" rx="3" ry="4.4"/><ellipse cx="42.8" cy="31.5" rx="2.6" ry="3.8"/>
-              <ellipse cx="60" cy="25.5" rx="3.2" ry="4.8"/><ellipse cx="77.2" cy="31.5" rx="2.6" ry="3.8"/><ellipse cx="95" cy="29.5" rx="3" ry="4.4"/>
-            </g>
-            <g class="ch-cups">
-              <circle cx="25" cy="42" r="3.2"/><circle cx="43" cy="43" r="2.6"/><circle cx="60" cy="42" r="2.8"/><circle cx="77" cy="43" r="2.6"/><circle cx="95" cy="42" r="3.2"/>
-            </g>
-            <g class="ch-drop">
-              <path d="M34 45 l2.2 3.8 -2.2 3.8 -2.2 -3.8z"/><path d="M52 44 l2 3.4 -2 3.4 -2 -3.4z"/>
-              <path d="M68 44 l2 3.4 -2 3.4 -2 -3.4z"/><path d="M86 45 l2.2 3.8 -2.2 3.8 -2.2 -3.8z"/>
-              <path d="M60 46 l2 3.4 -2 3.4 -2 -3.4z"/>
-            </g>
-          </svg>
-        </div>
-        <span class="floor-tag">2층</span>
-        <button class="room-btn rb-art" data-go="art" type="button" aria-label="미술방">
-          <span class="rb-plaque"><span class="rb-icon">🎨</span><span class="rb-name">미술방</span></span>
-        </button>
-        <button class="room-btn rb-tea" data-go="tea" type="button" aria-label="주방 티파티 준비">
-          <span class="rb-plaque"><span class="rb-icon">🍳</span><span class="rb-name">주방</span></span>
-        </button>
-        <button class="room-btn rb-music" data-go="music" type="button" aria-label="음악감상실">
-          <span class="rb-plaque"><span class="rb-icon">📻</span><span class="rb-name">음악감상실</span></span>
-        </button>
-      </div>
-
-      <div class="slab slab-left" aria-hidden="true">
-        <svg class="stairs-svg" viewBox="0 0 260 70" aria-hidden="true">
-          <path class="st-step" d="M0 70 L0 64 H27 V58 H54 V52 H81 V46 H108 V40 H135 V34 H162 V28 H189 V22 H216 H260 V70 Z"/>
-          <path class="st-edge" d="M0 64 H27 M27 58 H54 M54 52 H81 M81 46 H108 M108 40 H135 M135 34 H162 M162 28 H189 M189 22 H216 H260"/>
-          <g class="st-bal">
-            <line x1="13.5" y1="64" x2="13.5" y2="49.2"/><line x1="40.5" y1="58" x2="40.5" y2="40.6"/>
-            <line x1="67.5" y1="52" x2="67.5" y2="32.8"/><line x1="94.5" y1="46" x2="94.5" y2="25.7"/>
-            <line x1="121.5" y1="40" x2="121.5" y2="19.4"/><line x1="148.5" y1="34" x2="148.5" y2="14"/>
-            <line x1="175.5" y1="28" x2="175.5" y2="9.7"/><line x1="202.5" y1="22" x2="202.5" y2="6.4"/>
-          </g>
-          <path class="st-rail" d="M2 53 Q135 8 236 4"/>
-          <line class="st-newel" x1="234" y1="4" x2="234" y2="22"/>
-          <circle class="st-post" cx="236" cy="3.4" r="4.2"/>
-          <line class="st-newel" x1="4" y1="52" x2="4" y2="64"/>
-          <circle class="st-post" cx="3" cy="51" r="3.6"/>
-        </svg>
-      </div>
-
-      <!-- 1층 -->
-      <div class="floor floor-1">
-        <span class="floor-tag">1층</span>
-        <div class="gallery-wall">
-          <div class="gallery-wall-label">🖼️ 우리 집 미술관 <small>액자를 톡 누르면 크게 볼 수 있어요</small></div>
-          <div class="wall-frames" id="wall-frames"></div>
-        </div>
-        <button class="room-btn rb-beetle" data-go="beetle" type="button" aria-label="앞마당 비틀">
-          <span class="rb-plaque"><span class="rb-icon">🚗</span><span class="rb-name">앞마당 비틀</span></span>
-        </button>
-      </div>
-
-      <div class="lawn" aria-hidden="true">
-        <span class="lawn-flower f1">🌷</span>
-        <span class="lawn-flower f2">🌼</span>
-        <span class="lawn-flower f3">🌷</span>
-        <span class="lawn-flower f4">🌸</span>
-        <span class="lawn-flower f5">🌼</span>
-      </div>
+      <button class="room-btn map-room mr-beetle" data-go="beetle" type="button" aria-label="앞마당 비틀">
+        <span class="rb-plaque"><span class="rb-icon">🚗</span><span class="rb-name">앞마당 비틀</span></span>
+      </button>
     </div>
-
     <p class="map-note">엄마아빠 방은 없어요, 전부 놀이방이에요 · 점수도 시간도 없이 천천히 놀아요</p>
 
     <div class="map-chars" id="map-chars">
@@ -304,7 +198,7 @@
   <div class="room-body keycap-body">
     <div class="keycap-stage">
       <div class="keycap-board" id="keycap-board"></div>
-      <div class="stage-hint">키캡을 톡톡! 꾸밀 키캡을 톡 누른 다음 아래에서 골라요</div>
+      <div class="stage-hint">피아노 치듯 다다다닥! 꾸밀 키캡을 톡 누른 다음 아래에서 골라요</div>
     </div>
     <aside class="room-panel keycap-panel">
       <div class="kc-panel-head">지금 꾸미는 키캡: <b id="kc-selected-label">1번 키캡</b></div>
@@ -413,11 +307,11 @@
   </div>
 </section>
 
-<!-- ============ 6. 🍳 주방 (티파티 준비) ============ -->
+<!-- ============ 6. 🍽️ 다이닝룸 (티파티 준비) ============ -->
 <section id="screen-tea" class="screen room">
   <header class="room-bar">
     <button class="home-btn" data-home type="button">🚪 다른 방으로</button>
-    <div class="room-title"><span>🍳</span> 주방 <small class="rt-sub">· 티파티 준비</small></div>
+    <div class="room-title"><span>🍽️</span> 다이닝룸 <small class="rt-sub">· 티파티 준비</small></div>
     <div class="bar-sounds">
       <button class="sound-btn music-btn" data-music type="button">🎵 음악</button>
       <button class="sound-btn sfx-btn" data-sfx type="button">🔊 효과음</button>
@@ -473,7 +367,7 @@
     </div>
 
     <aside class="room-panel tea-panel kitchen-panel">
-      <div class="asmr-head">🎧 주방 ASMR</div>
+      <div class="asmr-head">🎧 다이닝룸 ASMR</div>
       <div class="chip-row asmr-row" id="kitchen-asmr">
         <button class="chip asmr-chip on" data-asmr="soup" type="button">🥦 수프 보글보글</button>
         <button class="chip asmr-chip on" data-asmr="oven" type="button">🔥 오븐 지지직</button>
@@ -675,23 +569,19 @@
     </div>
   </header>
   <div class="attic-stage" id="attic-stage">
-    <div class="attic-roof" aria-hidden="true"></div>
-    <div class="attic-lamp" aria-hidden="true"><span class="lamp-glow"></span><span class="lamp-body"></span></div>
-    <div class="dormer-window" id="dormer-window">
-      <div class="dormer-glass">
-        <canvas id="stars-canvas"></canvas>
-      </div>
-      <div class="dormer-frame" aria-hidden="true">
-        <span class="mullion mv1"></span><span class="mullion mv2"></span><span class="mullion mh1"></span>
-      </div>
-      <div class="dormer-curtain left" aria-hidden="true"></div>
-      <div class="dormer-curtain right" aria-hidden="true"></div>
-      <div class="dormer-sill" aria-hidden="true">
-        <span class="sill-candle"><i class="candle-flame"></i></span>
-        <span class="sill-plant">🪴</span>
+    <div class="attic-art-wrap" aria-hidden="true">
+      <img class="attic-art-img" src="assets/attic-wood.webp" alt="따뜻한 월넛 원목 서까래와 아치형 지붕 창문이 있는 수채화 다락방, 창가 촛불과 화분" draggable="false">
+      <div class="dormer-window" id="dormer-window">
+        <div class="dormer-glass">
+          <canvas id="stars-canvas"></canvas>
+        </div>
+        <div class="dormer-frame" aria-hidden="true">
+          <span class="mullion mv1"></span>
+          <span class="mullion mh1"></span>
+          <span class="mullion mh2"></span>
+        </div>
       </div>
     </div>
-    <div class="attic-cushions" aria-hidden="true"><span class="cushion c1">🛋️</span><span class="cushion c2">🧸</span></div>
     <div class="stars-ui">
       <div class="stars-hint" id="stars-hint">손가락으로 드래그하면 별자리 선이 이어져요 ✨ 톡 누르면 반짝!</div>
       <button id="stars-toggle" class="glass-btn" type="button">🌙 별 가득 밤하늘</button>

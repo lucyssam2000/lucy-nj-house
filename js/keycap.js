@@ -77,7 +77,7 @@
       b.className = 'keycap';
       b.dataset.keycap = String(i);
       b.setAttribute('aria-label', `${i + 1}번 키캡`);
-      b.innerHTML = `<span class="keycap-skirt"></span><span class="keycap-top"><span class="keycap-num">${i + 1}</span><span class="keycap-topper"></span></span>`;
+      b.innerHTML = `<span class="keycap-led" aria-hidden="true"></span><span class="keycap-skirt"></span><span class="keycap-top"><span class="keycap-num">${i + 1}</span><span class="keycap-topper"></span></span>`;
       board.appendChild(b);
       els.push(b);
       renderKey(i);
@@ -133,6 +133,12 @@
     }
     el.classList.remove('boing');
     el.classList.add('down');
+    // LED 백라이트 팍! — 누르는 순간 아래쪽 발광이 번쩍이고 잠시 여운이 남아요
+    el.classList.remove('lit');
+    void el.offsetWidth;
+    el.classList.add('lit');
+    clearTimeout(el._litTimer);
+    el._litTimer = setTimeout(() => el.classList.remove('lit'), 280);
     SOUNDS[state[idx].sound].fn();
     fxAt(el);
     activePointers.set(pointerId, idx);

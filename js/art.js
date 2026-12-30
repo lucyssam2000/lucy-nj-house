@@ -434,6 +434,13 @@
   /* ---------- 레이아웃 ---------- */
   function layout(){
     if(!wrap || !work) return;
+    // 모바일: 화면 가로를 거의 꽉 채우는 큼직한 정사각형 캔버스 (최소 320~360px+)
+    if(window.innerWidth <= 700){
+      const side = Math.max(300, Math.min(window.innerWidth - 16, 400));
+      wrap.style.width = Math.floor(side) + 'px';
+      wrap.style.height = Math.floor(side) + 'px';
+      return;
+    }
     const rect = work.getBoundingClientRect();
     if(rect.width < 20 || rect.height < 20) return;
     const topH = topline ? topline.offsetHeight : 0;

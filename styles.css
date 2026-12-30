@@ -552,6 +552,76 @@ h1,h2,h3,p{margin:0;}
 .char-chip:active{transform:translateY(2px);}
 
 /* =========================================================
+   2B. 집 단면 맵 — 수채화 원목 인테리어 (assets/interior-wood.webp)
+   ========================================================= */
+.dollhouse.map-scene{
+  position:relative;width:min(94vw, calc((100dvh - 205px) * 9 / 16), 560px);
+  aspect-ratio:9 / 16;margin:0 auto;border-radius:26px;overflow:hidden;isolation:isolate;
+  background:#3b2618;container-type:inline-size;
+  box-shadow:0 22px 46px rgba(40,22,8,.38), 0 0 0 3px rgba(255,248,232,.78), 0 0 0 7px rgba(122,82,48,.28);
+  filter:none;font-family:var(--jua);
+}
+.map-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;user-select:none;}
+.map-art-vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(40,22,8,.26) 0%,rgba(40,22,8,0) 12%,rgba(40,22,8,0) 86%,rgba(30,15,6,.32) 100%);}
+.map-floor-chip{
+  position:absolute;z-index:6;left:4.5%;font-size:10px;font-size:clamp(8.5px,2.2cqw,11.5px);
+  color:#fff2d6;background:rgba(62,38,22,.72);border:1px solid rgba(255,225,175,.38);
+  border-radius:999px;padding:1px 7px 0;line-height:1.35;pointer-events:none;
+  box-shadow:0 2px 5px rgba(20,10,4,.3);white-space:nowrap;
+}
+.mfc3{top:26.8%;} .mfc2{top:49.4%;} .mfc1{top:69.4%;}
+.map-scene .room-btn{
+  position:absolute;z-index:5;display:flex;align-items:center;justify-content:center;
+  min-height:0;width:30%;height:auto;padding:4px 2px;margin:0;border:0;background:transparent;
+  box-shadow:none;border-radius:999px;transform:translate(-50%,-50%);
+  cursor:pointer;touch-action:pan-y;overflow:visible;-webkit-appearance:none;appearance:none;
+  transition:transform .1s, filter .15s;
+}
+.map-scene .room-btn::before,.map-scene .room-btn::after{display:none;content:none;}
+.map-scene .room-btn:hover{transform:translate(-50%,-50%) translateY(-2px);filter:brightness(1.06);}
+.map-scene .room-btn:active,.map-scene .room-btn.pressed{transform:translate(-50%,-50%) translateY(2px) scale(.98);}
+.map-scene .rb-plaque{
+  position:relative;left:auto;top:auto;transform:none;z-index:2;display:inline-flex;align-items:center;
+  gap:3px;gap:clamp(2px,1cqw,5px);max-width:100%;padding:3px 8px 2px 4px;
+  padding:clamp(2px,0.9cqw,4px) clamp(6px,2.2cqw,12px) clamp(1.5px,0.8cqw,3px) clamp(2.5px,1cqw,5px);
+  border-radius:999px;background:linear-gradient(180deg,#fffaf0 0%,#ffe9bf 100%);
+  border:2px solid #8a5a30;color:#4a2a12;
+  box-shadow:0 2px 0 #5a3a24, 0 5px 10px rgba(40,22,8,.38), inset 0 1px 0 rgba(255,255,255,.85);
+  font-family:var(--jua);font-size:11px;font-size:clamp(9.5px,2.7cqw,14px);line-height:1.08;white-space:nowrap;
+}
+.map-scene .rb-icon{
+  width:18px;height:18px;width:clamp(16px,4.4cqw,24px);height:clamp(16px,4.4cqw,24px);
+  font-size:12px;font-size:clamp(10px,2.9cqw,16px);border:1.4px solid rgba(122,82,48,.55);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+}
+.map-scene .rb-name{padding-top:1px;letter-spacing:-.01em;}
+.map-scene .map-attic{left:50%;top:20%;width:38%;}
+.map-scene .map-attic .rb-plaque{background:linear-gradient(180deg,#35468f 0%,#1f2a66 100%);border-color:#e7b866;color:#fff2c8;box-shadow:0 2px 0 #131b40, 0 6px 10px rgba(10,16,50,.5);}
+.map-scene .map-attic .rb-icon{background:radial-gradient(circle at 35% 28%,#3c4c9e,#1b275c);border-color:#e7b866;}
+.map-scene .mr-slime{left:18%;top:38.2%;}
+.map-scene .mr-keycap{left:50%;top:38.2%;}
+.map-scene .mr-dress{left:82%;top:38.2%;}
+.map-scene .mr-art{left:18%;top:59.6%;}
+.map-scene .mr-tea{left:50%;top:59.6%;}
+.map-scene .mr-music{left:82%;top:59.6%;}
+.map-scene .mr-beetle{left:82%;top:88.6%;width:32%;}
+.map-scene .map-gallery{
+  position:absolute;z-index:4;left:3%;top:71.3%;width:63%;height:20.6%;
+  padding:5px 7px 6px;padding:clamp(4px,1.3cqw,8px) clamp(5px,1.5cqw,10px) clamp(5px,1.5cqw,9px);
+  border-radius:10px;border-radius:clamp(8px,2cqw,14px);border:2px solid rgba(231,184,102,.72);
+  background:linear-gradient(180deg,rgba(70,43,25,.92) 0%,rgba(46,27,15,.94) 100%);
+  box-shadow:inset 0 0 0 1.5px rgba(255,225,180,.18), 0 4px 10px rgba(20,10,4,.4);
+  display:flex;flex-direction:column;gap:3px;min-height:0;
+}
+.map-scene .map-gallery .gallery-wall-label{font-size:10px;font-size:clamp(8.5px,2.25cqw,12.5px);color:#ffe7ba;gap:3px;line-height:1.12;}
+.map-scene .map-gallery .gallery-wall-label small{display:none;}
+.map-scene .map-gallery .wall-frames{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;gap:clamp(3px,1.2cqw,8px);align-content:stretch;}
+.map-scene .map-gallery .frame-slot{aspect-ratio:auto;height:100%;min-height:0;border-radius:5px;font-size:8px;}
+.map-scene .map-gallery .frame-slot.empty::before{font-size:12px;font-size:clamp(11px,3cqw,16px);}
+.map-scene .map-gallery .frame-slot.filled{padding:3px;box-shadow:0 0 0 2px var(--fo,#8a5f34), 0 3px 6px rgba(20,10,4,.45), inset 0 0 0 3px var(--fb,#c9955f);}
+.map-scene .map-gallery .frame-slot .fs-tag{font-size:7px;font-size:clamp(6px,1.6cqw,9px);padding:1px 2px;}
+
+/* =========================================================
    3. 🫧 슬라임방
    ========================================================= */
 #screen-slime{background:linear-gradient(170deg,#e8f5ff,#fdf4e7);}
@@ -563,45 +633,87 @@ h1,h2,h3,p{margin:0;}
 #slime-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;}
 
 /* =========================================================
-   4. ⌨️ 키캡 클리커방
+   4. ⌨️ 키캡 클리커방 — 트렌디 1×4 LED 클리커
    ========================================================= */
-#screen-keycap{background:linear-gradient(170deg,#f1ebff,#fdf2e8);}
+#screen-keycap{background:linear-gradient(170deg,#efe8ff,#fdf2e8);}
 .keycap-stage{
   position:relative;flex:1;min-height:0;border-radius:24px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,4vh,40px);
-  background:radial-gradient(circle at 50% 30%,#fcf9ff 0%,#efe6ff 70%,#e2d5ff 100%);
-  border:2px solid rgba(120,100,70,.15);box-shadow:var(--shadow);padding:14px 14px 44px;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,2.8vh,28px);
+  background:
+    radial-gradient(58% 36% at 50% 26%, rgba(255,255,255,.92) 0%, rgba(255,255,255,0) 72%),
+    radial-gradient(circle at 50% 78%, #e3d8ff 0%, #eee6ff 46%, #fbf7ff 100%);
+  border:2px solid rgba(120,100,70,.15);box-shadow:var(--shadow);padding:18px 10px 46px;overflow:hidden;
+}
+.keycap-stage::before{
+  content:'';position:absolute;left:50%;top:50%;width:min(96%,720px);height:46%;transform:translate(-50%,-54%);
+  background:radial-gradient(ellipse at 50% 78%, rgba(255,190,230,.36) 0%, rgba(190,210,255,.26) 38%, rgba(200,180,255,0) 72%);
+  filter:blur(12px);pointer-events:none;z-index:0;
 }
 .keycap-board{
-  display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,2.2vw,30px);
-  width:min(100%,840px);touch-action:none;
+  position:relative;z-index:1;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:center;
+  gap:clamp(5px,1.35vw,18px);width:min(100%,720px);padding:clamp(8px,1.3vw,16px) clamp(6px,1.2vw,16px) clamp(15px,2vw,24px);
+  border-radius:clamp(18px,2.4vw,30px);touch-action:none;
+  background:linear-gradient(180deg,#fbf8ff 0%,#ebe2ff 56%,#d8ccf9 100%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.92), 0 12px 24px rgba(96,72,144,.18), 0 0 0 2px rgba(140,112,190,.18);
+}
+.keycap-board::after{
+  content:'';position:absolute;left:7%;right:7%;bottom:4px;height:8px;border-radius:999px;
+  background:linear-gradient(90deg,#ffb3d1,#ffe48f,#a8ecd3,#9ed6ff,#cdb9ff,#ffc39e,#ffb3d1);
+  filter:blur(3px);opacity:.68;pointer-events:none;
 }
 .keycap{
-  position:relative;aspect-ratio:1/1;border:0;background:transparent;padding:0;cursor:pointer;
-  touch-action:none;user-select:none;-webkit-user-select:none;outline:none;
+  position:relative;flex:1 1 0;min-width:0;aspect-ratio:.72 / 1;max-width:148px;
+  border:0;background:transparent;padding:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;outline:none;
+}
+.keycap-led{
+  position:absolute;left:3%;right:3%;bottom:-3%;height:30%;border-radius:30% 30% 36% 36% / 36% 36% 52% 52%;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,var(--kcc) 0%,#fffdf8 100%);
+  box-shadow:0 5px 12px 2px var(--kcc), 0 0 16px 4px var(--kcc);
+  opacity:.72;transition:opacity .1s, box-shadow .12s, filter .12s, transform .12s;
+}
+.keycap-led::before{
+  content:'';position:absolute;left:-10%;right:-10%;bottom:-36%;height:138%;border-radius:50%;z-index:-1;
+  background:conic-gradient(from 200deg,#ff9dcc,#ffd76a,#9df0c5,#8dcfff,#c5a5ff,#ffb089,#ff9dcc);
+  filter:blur(14px);opacity:.24;transition:opacity .1s, filter .12s, transform .12s;
+}
+.keycap.down .keycap-led,.keycap.lit .keycap-led{
+  opacity:1;filter:saturate(1.45) brightness(1.18);
+  box-shadow:
+    0 10px 22px 8px var(--kcc),
+    0 0 42px 14px var(--kcc),
+    0 0 64px 22px rgba(255,255,255,.86),
+    inset 0 -5px 14px rgba(255,255,255,.92);
+  transform:translateY(2px) scaleX(1.03);
+}
+.keycap.down .keycap-led::before,.keycap.lit .keycap-led::before{
+  opacity:.98;filter:blur(11px) saturate(1.55) brightness(1.12);transform:translateY(7px) scale(1.14);
 }
 .keycap-skirt{
-  position:absolute;left:5%;right:5%;top:9%;bottom:0;border-radius:20%;
+  position:absolute;left:8%;right:8%;top:19%;bottom:3%;border-radius:18% 18% 24% 24%;z-index:1;
   background:linear-gradient(180deg,var(--kcd) 0%,var(--kcd2) 100%);
-  box-shadow:0 5px 0 rgba(70,50,90,.15);z-index:1;
+  box-shadow:0 5px 0 rgba(70,50,90,.13), inset 0 2px 0 rgba(255,255,255,.35);
 }
 .keycap-top{
-  position:absolute;left:0;right:0;top:0;bottom:11%;border-radius:20%;z-index:2;
+  position:absolute;left:0;right:0;top:0;bottom:18%;border-radius:18% 18% 22% 22%;z-index:2;
   background:
-    linear-gradient(150deg,rgba(255,255,255,.85) 0%,rgba(255,255,255,0) 42%),
-    radial-gradient(circle at 30% 22%,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 46%),
+    linear-gradient(150deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,0) 42%),
+    radial-gradient(circle at 30% 22%,rgba(255,255,255,.6) 0%,rgba(255,255,255,0) 46%),
     var(--kcc);
-  box-shadow:inset 0 -7px 0 rgba(0,0,0,.13), inset 0 3px 0 rgba(255,255,255,.8), 0 2px 0 rgba(0,0,0,.06);
+  box-shadow:inset 0 -6px 0 rgba(0,0,0,.12), inset 0 3px 0 rgba(255,255,255,.85), 0 2px 0 rgba(0,0,0,.07);
   display:flex;align-items:center;justify-content:center;
-  transition:transform .05s ease-out;
+  transition:transform .055s ease-out;
   will-change:transform;
 }
-.keycap.selected .keycap-top{box-shadow:inset 0 -7px 0 rgba(0,0,0,.13), inset 0 3px 0 rgba(255,255,255,.8), 0 0 0 3.5px var(--green), 0 0 0 6px rgba(255,255,255,.85);}
-.keycap.down .keycap-top{transform:translateY(10%) scale(.965);}
+.keycap.selected .keycap-top{box-shadow:inset 0 -6px 0 rgba(0,0,0,.12), inset 0 3px 0 rgba(255,255,255,.85), 0 0 0 3px var(--green), 0 0 0 5.5px rgba(255,255,255,.9);}
+.keycap.down .keycap-top{transform:translateY(9%) scale(.96);}
 .keycap.boing .keycap-top{animation:kcBoing .3s cubic-bezier(.3,1.6,.5,1);}
-@keyframes kcBoing{0%{transform:translateY(10%) scale(.965);}55%{transform:translateY(-4%) scale(1.02);}100%{transform:translateY(0) scale(1);}}
-.keycap-topper{font-family:var(--emoji);font-size:clamp(24px,4.4vw,64px);line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15));pointer-events:none;}
-.keycap-num{position:absolute;left:10%;top:7%;font-family:var(--jua);font-size:clamp(10px,1.1vw,15px);color:rgba(80,60,50,.45);pointer-events:none;}
+@keyframes kcBoing{0%{transform:translateY(9%) scale(.96);}55%{transform:translateY(-4%) scale(1.025);}100%{transform:translateY(0) scale(1);}}
+.keycap-topper{
+  width:78%;height:78%;display:flex;align-items:center;justify-content:center;
+  font-family:var(--emoji);font-size:clamp(46px,15.5vw,96px);line-height:1;pointer-events:none;
+  filter:drop-shadow(0 3px 3px rgba(70,40,20,.26)) drop-shadow(0 1px 0 rgba(255,255,255,.7));
+}
+.keycap-num{position:absolute;left:9%;top:6%;font-family:var(--jua);font-size:clamp(9px,2.9cqw,14px);color:rgba(80,60,50,.5);pointer-events:none;z-index:3;}
 .kc-panel-head{font-family:var(--jua);font-size:15px;color:var(--ink);background:#fff;border:2px dashed rgba(90,157,118,.35);border-radius:12px;padding:6px 10px;text-align:center;}
 .kc-panel-head b{color:var(--green-d);font-weight:400;}
 .kc-spark{position:absolute;z-index:20;font-family:var(--emoji);pointer-events:none;will-change:transform,opacity;}
@@ -677,13 +789,13 @@ h1,h2,h3,p{margin:0;}
 @keyframes magicShift{0%{background-position:0% 50%;}100%{background-position:220% 50%;}}
 
 /* =========================================================
-   6. 🍳 주방 (티파티 준비)
+   6. 🍽️ 다이닝룸 (티파티 준비)
    ========================================================= */
 #screen-tea{background:linear-gradient(170deg,#eef6e6,#fdf2e2);}
 #screen-tea .room-body{align-items:stretch;}
-.kitchen-body .kitchen-scene{flex:1;}
+.kitchen-body .kitchen-scene{flex:1 0 auto;}
 .kitchen-scene{
-  position:relative;min-height:0;border-radius:24px;overflow:hidden;
+  position:relative;min-height:280px;flex-shrink:0;border-radius:24px;overflow:hidden;
   background:
     linear-gradient(180deg,#fdf3d8 0%,#f8e4b4 46%,#f2d7a0 100%);
   border:3px solid #7a5230;box-shadow:var(--shadow), inset 0 0 0 2px rgba(255,249,230,.5);
@@ -792,7 +904,7 @@ h1,h2,h3,p{margin:0;}
   background:rgba(255,250,240,.9);border:1.5px solid rgba(122,82,48,.25);border-radius:999px;padding:3px 13px;
   font-size:clamp(10px,1vw,12.5px);color:#6d4a2a;font-weight:600;pointer-events:none;text-align:center;
 }
-/* 주방 ASMR: 브로콜리 수프 냄비 · 오븐 */
+/* 다이닝룸 ASMR: 브로콜리 수프 냄비 · 오븐 */
 .soup-pot{position:absolute;left:2.5%;bottom:15%;width:clamp(72px,6.6vw,100px);aspect-ratio:1/0.92;z-index:3;pointer-events:none;}
 .pot-body{
   position:absolute;left:6%;right:6%;top:32%;bottom:14%;border-radius:14% 14% 40% 40% / 10% 10% 30% 30%;
@@ -1135,7 +1247,7 @@ h1,h2,h3,p{margin:0;}
 }
 
 /* =========================================================
-   9. 🌙 별빛 다락방 (지붕 창문 너머 별자리 그리기)
+   9. 🌙 별빛 다락방 — 수채화 원목 다락방 (assets/attic-wood.webp)
    ========================================================= */
 #screen-stars{background:#1b1009;}
 .dark-bar{background:linear-gradient(180deg,#2c1d12,#1a110a);border-bottom:3px solid #0f0905;}
@@ -1146,110 +1258,47 @@ h1,h2,h3,p{margin:0;}
 .dark-bar .sfx-btn.on{background:rgba(150,230,190,.16);border-color:rgba(150,230,190,.6);color:#d9f7e6;}
 .dark-bar .sound-btn.off{background:rgba(255,255,255,.05);color:rgba(255,240,210,.42);border-color:rgba(255,230,170,.16);}
 
-.attic-stage{
-  position:relative;flex:1;min-height:0;overflow:hidden;
-  display:flex;align-items:center;justify-content:center;
-  padding:20px 14px 100px;
-  background:
-    radial-gradient(55% 45% at 50% 46%, rgba(255,196,110,.24) 0%, rgba(255,196,110,0) 68%),
-    repeating-linear-gradient(90deg, rgba(12,6,3,.5) 0 2px, rgba(255,205,150,.05) 2px 4px, rgba(0,0,0,0) 4px 68px),
-    linear-gradient(180deg,#3a2415 0%,#4a2e1b 40%,#2c1a0f 100%);
+.attic-stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#2a1810;}
+.attic-stage::before{
+  content:'';position:absolute;inset:-30px;pointer-events:none;z-index:0;
+  background:url('assets/attic-wood.webp') center 38%/cover no-repeat;
+  filter:blur(22px) brightness(.55) saturate(1.05);transform:scale(1.06);
 }
-/* 경사진 지붕 서까래 (위 양쪽 모서리) */
-.attic-roof{position:absolute;inset:0;pointer-events:none;z-index:1;}
-.attic-roof::before,.attic-roof::after{
-  content:'';position:absolute;top:0;width:50%;height:64%;
-  box-shadow:inset 0 -26px 30px rgba(0,0,0,.55);
+.attic-art-wrap{
+  position:absolute;left:50%;top:50%;width:70%;aspect-ratio:9 / 16;
+  transform:translate(-50%,-45.5%);pointer-events:none;z-index:1;
+  box-shadow:0 0 42px 18px rgba(20,10,5,.62);
 }
-.attic-roof::before{
-  left:0;clip-path:polygon(0 0,100% 0,0 100%);
-  background:repeating-linear-gradient(128deg,#3f2818 0 15px,#2a1810 15px 19px,#24150c 19px 24px);
-}
-.attic-roof::after{
-  right:0;clip-path:polygon(0 0,100% 0,100% 100%);
-  background:repeating-linear-gradient(52deg,#3f2818 0 15px,#2a1810 15px 19px,#24150c 19px 24px);
-}
-/* 창가 위 작은 랜턴 */
-.attic-lamp{position:absolute;left:9%;top:7%;width:clamp(32px,3.4vw,46px);aspect-ratio:1/1.5;pointer-events:none;z-index:5;}
-.attic-lamp::before{content:'';position:absolute;left:50%;top:-120%;width:2px;height:120%;background:#7a5230;transform:translateX(-50%);}
-.lamp-body{
-  position:absolute;inset:18% 6% 0 6%;border-radius:8px 8px 14px 14px;
-  background:linear-gradient(180deg,#3a2a1c,#1f140c);border:2.5px solid #c9975f;
-  box-shadow:0 0 0 2px #24150c, inset 0 0 14px rgba(255,190,90,.65);
-}
-.lamp-glow{
-  position:absolute;left:50%;top:48%;width:220%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
-  background:radial-gradient(circle, rgba(255,208,115,.6) 0%, rgba(255,190,90,.2) 45%, rgba(255,190,90,0) 70%);
-  animation:lampFlicker 3.2s ease-in-out infinite;
-}
-@keyframes lampFlicker{0%,100%{opacity:.72;}45%{opacity:1;}70%{opacity:.84;}}
-
-/* 도머 지붕 창문 */
+.attic-art-img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;user-select:none;-webkit-user-drag:none;}
 .dormer-window{
-  position:relative;z-index:2;flex:none;
-  width:min(76vw,720px);height:min(58vh,520px);
-  border:clamp(9px,1vw,14px) solid #6a4426;
-  border-radius:46% 46% 10px 10px / 27% 27% 10px 10px;
-  background:#0b1036;
-  box-shadow:
-    0 0 0 3px #24150c,
-    0 0 0 9px #8a5a34,
-    0 0 0 12px #24150c,
-    0 30px 50px rgba(0,0,0,.65),
-    inset 0 0 0 4px #3b2618,
-    inset 0 0 34px rgba(0,0,0,.5);
+  position:absolute;left:33.15%;top:30.35%;width:33.9%;height:29.35%;z-index:2;overflow:hidden;
+  border-radius:50% 50% 4px 4px / 35% 35% 4px 4px;background:#0b1036;pointer-events:none;
+  box-shadow:inset 0 0 16px rgba(0,0,0,.55), 0 0 0 1.5px rgba(40,22,10,.5);
 }
-.dormer-glass{
-  position:absolute;inset:0;overflow:hidden;
-  border-radius:44% 44% 4px 4px / 25% 25% 4px 4px;background:#0b1036;
+.dormer-glass{position:absolute;inset:0;border-radius:inherit;overflow:hidden;background:#0b1036;}
+#stars-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;pointer-events:auto;}
+.dormer-frame{position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;overflow:hidden;}
+.mullion{position:absolute;box-shadow:0 0 0 1px rgba(30,16,8,.65), 0 2px 6px rgba(0,0,0,.45);}
+.mullion.mv1{
+  left:49.2%;top:0;bottom:0;width:4.2%;transform:translateX(-50%);
+  background:linear-gradient(90deg,#8a5a34 0%,#5a3a24 55%,#3b2618 100%);
 }
-#stars-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;}
-.dormer-frame{position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:44% 44% 4px 4px / 25% 25% 4px 4px;overflow:hidden;}
-.mullion{position:absolute;box-shadow:0 0 0 1.5px #24150c, 0 3px 8px rgba(0,0,0,.5);}
-.mullion.mv1,.mullion.mv2{top:0;bottom:0;width:clamp(7px,.85vw,11px);transform:translateX(-50%);
-  background:linear-gradient(90deg,#8a5a34 0%,#5a3a24 55%,#3b2618 100%);}
-.mullion.mv1{left:33.33%;}
-.mullion.mv2{left:66.66%;}
-.mullion.mh1{left:0;right:0;top:42%;height:clamp(7px,.85vw,11px);
-  background:linear-gradient(180deg,#8a5a34 0%,#5a3a24 55%,#3b2618 100%);}
-/* 바람에 살짝 나부끼는 린넨 커튼 */
-.dormer-curtain{
-  position:absolute;top:1%;bottom:12%;width:14%;z-index:4;pointer-events:none;opacity:.95;
-  background:repeating-linear-gradient(90deg,#fbf1da 0 8px,#ecdcbb 8px 14px,#f7ecd2 14px 22px,#e4d3af 22px 27px);
-  box-shadow:4px 4px 12px rgba(0,0,0,.45), inset -6px 0 10px rgba(120,90,50,.25);
-  clip-path:polygon(0 0,100% 0,100% 93%,84% 100%,68% 95%,52% 100%,36% 95%,20% 100%,0 93%);
+.mullion.mh1{
+  left:0;right:0;top:37%;height:5.2%;
+  background:linear-gradient(180deg,#8a5a34 0%,#5a3a24 55%,#3b2618 100%);
 }
-.dormer-curtain.left{left:1.6%;border-radius:78% 0 0 0 / 35% 0 0 0;transform-origin:top left;animation:curtainSwayL 5.2s ease-in-out infinite alternate;}
-.dormer-curtain.right{right:1.6%;border-radius:0 78% 0 0 / 0 35% 0 0;transform-origin:top right;animation:curtainSwayR 6.1s ease-in-out infinite alternate;}
-@keyframes curtainSwayL{0%{transform:rotate(0) translateX(0);}100%{transform:rotate(1.8deg) translateX(-3px) skewX(2deg);}}
-@keyframes curtainSwayR{0%{transform:rotate(0) translateX(0);}100%{transform:rotate(-2deg) translateX(3px) skewX(-2deg);}}
-/* 창틀 선반 + 작은 촛불 + 화분 */
-.dormer-sill{
-  position:absolute;left:-9%;right:-9%;bottom:-19px;height:16px;z-index:6;
-  background:linear-gradient(180deg,#b9824c 0%,#7a5230 55%,#4a2e1b 100%);
-  border-radius:8px;
-  box-shadow:0 6px 12px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,220,170,.45), 0 0 0 2px #24150c;
+.mullion.mh2{
+  left:0;right:0;top:68.5%;height:2.6%;
+  background:linear-gradient(180deg,#7a4e2e 0%,#4f3220 60%,#362114 100%);
 }
-.sill-candle{position:absolute;left:7%;bottom:100%;width:11px;height:24px;border-radius:3px;
-  background:linear-gradient(90deg,#fff6de,#e8d3a8);box-shadow:0 0 0 1.5px #8a6a3c;}
-.candle-flame{
-  position:absolute;left:50%;bottom:92%;width:10px;height:16px;transform:translateX(-50%);
-  border-radius:50% 50% 50% 50% / 62% 62% 38% 38%;
-  background:radial-gradient(circle at 50% 72%,#fff8cc 0 30%,#ffcf5c 60%,rgba(255,160,40,.75) 100%);
-  box-shadow:0 0 14px 6px rgba(255,190,80,.65);
-  animation:candleFlicker 1.8s ease-in-out infinite;
+.stars-ui{
+  position:absolute;left:0;right:0;bottom:12px;display:flex;align-items:center;justify-content:center;
+  gap:10px;padding:0 10px;flex-wrap:wrap;pointer-events:none;z-index:8;
 }
-@keyframes candleFlicker{0%,100%{transform:translateX(-50%) scale(1) rotate(-2deg);opacity:.95;}50%{transform:translateX(-50%) scale(1.06,1.14) rotate(2deg);opacity:1;}}
-.sill-plant{position:absolute;right:6%;bottom:100%;font-family:var(--emoji);font-size:clamp(20px,2.2vw,30px);line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));}
-
-/* 다락방 바닥 + 쿠션 실루엣 */
-.attic-cushions{position:absolute;left:0;right:0;bottom:0;height:92px;z-index:1;pointer-events:none;
-  background:linear-gradient(180deg, rgba(36,21,12,0) 0%, #2c1a0f 42%, #1c1009 100%);}
-.attic-cushions .cushion{position:absolute;bottom:14px;font-family:var(--emoji);font-size:clamp(24px,2.8vw,38px);opacity:.85;filter:drop-shadow(0 5px 6px rgba(0,0,0,.55));}
-.attic-cushions .c1{left:2.5%;}
-.attic-cushions .c2{right:2.5%;}
-
-.stars-ui{position:absolute;left:0;right:0;bottom:12px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 10px;flex-wrap:wrap;pointer-events:none;z-index:8;}
+.stars-ui::before{
+  content:'';position:absolute;left:0;right:0;bottom:-12px;height:130px;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(20,11,6,0) 0%,rgba(20,11,6,.7) 55%,rgba(20,11,6,.94) 100%);
+}
 .stars-ui > *{pointer-events:auto;}
 .stars-hint{color:#ffefc4;font-size:clamp(10.5px,1vw,13px);background:rgba(20,12,6,.72);padding:6px 12px;border-radius:999px;border:1px solid rgba(255,230,170,.26);font-weight:600;max-width:96%;text-align:center;}
 .glass-btn{color:#fff3cf;border:1.5px solid rgba(255,230,170,.55);background:rgba(255,235,200,.14);backdrop-filter:blur(4px);font-size:14px;padding:8px 14px 7px;box-shadow:0 3px 0 rgba(0,0,0,.35);}
@@ -1291,6 +1340,9 @@ h1,h2,h3,p{margin:0;}
   z-index:300;opacity:0;pointer-events:none;transition:opacity .22s, transform .22s;max-width:92vw;text-align:center;
 }
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+/* 다이닝룸 토스트는 무대(케이크·수프·오븐)를 가리지 않게 오른쪽 패널 쪽에 띄워요 */
+body[data-screen="tea"] .toast{left:auto;right:18px;bottom:24px;transform:translateY(12px);max-width:min(340px,calc(100vw - 36px));}
+body[data-screen="tea"] .toast.show{transform:translateY(0);}
 
 /* =========================================================
    반응형
@@ -1313,21 +1365,23 @@ h1,h2,h3,p{margin:0;}
   .art-work{order:1;}
   .art-panel{order:2;max-height:31vh;}
   .tea-body .kitchen-scene{min-height:0;}
-  .kitchen-scene{flex:1;}
+  .kitchen-scene{flex:1;flex-shrink:0;}
   .kitchen-panel{max-height:31vh;}
+  .attic-art-wrap{width:160%;transform:translate(-50%,-44%);}
   .music-panel{max-height:34vh;}
   .piano{height:clamp(120px,20vh,200px);}
   .xylo-bars{height:clamp(120px,20vh,200px);}
 }
 
 @media (max-width: 700px){
-  .room-bar{padding:7px 8px;gap:5px;}
-  .home-btn{font-size:12.5px;padding:7px 10px 6px;}
-  .sound-btn{font-size:11.5px;padding:6px 8px 5px;}
-  .bar-sounds{gap:4px;}
-  .room-title{font-size:14px;gap:3px;}
+  .room-bar{padding:6px 6px;gap:4px;}
+  .home-btn{font-size:11px;padding:6px 8px 5px;line-height:1.1;letter-spacing:-.2px;box-shadow:0 3px 0 #2a1810;}
+  .sound-btn{font-size:11px;padding:5px 7px 4px;line-height:1.1;box-shadow:0 2px 0 rgba(120,100,70,.16);}
+  .bar-sounds{gap:3px;}
+  .room-title{font-size:14px;gap:2px;flex:1 1 auto;justify-content:center;overflow:visible;text-overflow:clip;letter-spacing:-.02em;line-height:1.12;}
+  .room-title span{font-size:13px;line-height:1;}
   .rt-sub{display:none;}
-  .brand-mini{font-size:15px;}
+  .brand-mini{font-size:14px;white-space:nowrap;}
 
   .entry-foot{border-radius:22px;}
   .who-card{padding:5px 4px;gap:5px;border-radius:14px;}
@@ -1339,27 +1393,9 @@ h1,h2,h3,p{margin:0;}
 
   .map-head{gap:6px;}
   .map-me{margin-left:auto;}
-  .floor{padding:40px 7px 20px 7px;gap:6px;border-left-width:7px;border-right-width:7px;}
-  .floor::after{height:14px;}
-  .floor::before{height:10px;}
-  .floor-3,.floor-2{gap:6px;}
-  .floor-1{grid-template-columns:1fr;gap:8px;}
-  .slab{border-left-width:7px;border-right-width:7px;height:48px;}
-  .stairs-svg{width:150px;bottom:7px;}
-  .chandelier{height:30px;top:8px;}
-  .floor-tag{left:8px;top:12px;font-size:10px;padding:0 7px;}
-  .room-btn{min-height:112px;}
-  .room-btn::before{top:15px;width:min(62%,78px);box-shadow:0 0 0 3px #fffaf0, 0 0 0 4.5px #c6ad82, 0 5px 7px rgba(30,16,6,.4), inset 0 2px 0 rgba(255,225,175,.35);}
-  .room-btn::after{width:min(40%,48px);}
-  .rb-plaque{font-size:11.5px;padding:1px 7px 0 2px;gap:3px;border-width:2px;box-shadow:0 1.5px 0 #5a3a24, 0 3px 5px rgba(60,35,15,.3);}
-  .rb-icon{width:18px;height:18px;font-size:11px;border-width:1.2px;}
-  .rb-name{padding-top:1.5px;}
-  .attic-btn{min-height:70px;width:100%;}
-  .attic-btn::before{width:76%;}
-  .gallery-wall{min-height:120px;padding:6px 8px 9px;}
-  .wall-frames{gap:6px;}
-  .living-sofa{bottom:18px;right:8px;font-size:15px;}
+  .dollhouse.map-scene{width:min(94vw, calc((100dvh - 192px) * 9 / 16), 560px);border-radius:22px;}
   .map-note{font-size:11.5px;border-radius:14px;padding:6px 10px;}
+  .map-scene .map-gallery .gallery-wall-label small{display:none;}
 
   .dress-body{grid-template-columns:1fr;grid-template-areas:"stage" "work" "panel";grid-template-rows:auto auto auto;overflow-y:auto;touch-action:pan-y;align-content:start;}
   .dress-stage{min-height:200px;height:28vh;max-height:30vh;}
@@ -1370,26 +1406,29 @@ h1,h2,h3,p{margin:0;}
   /* 모바일: 말풍선을 캐릭터 얼굴 위가 아닌 무대 맨 위 자리에 앉힘 */
   .stage-bubble{top:3px;left:4%;right:4%;padding:4px 8px;font-size:10.5px;line-height:1.2;border-radius:12px;background:rgba(255,255,255,.96);}
   .stage-chars{display:none;}
-  .keycap-stage{padding-bottom:44px;gap:14px;}
-  .keycap-board{grid-template-columns:repeat(2,1fr);gap:12px;width:min(78vw,340px);}
-  .keycap-topper{font-size:clamp(34px,11vw,56px);}
+  .keycap-stage{padding:14px 7px 44px;gap:12px;}
+  .keycap-board{display:flex;flex-direction:row;flex-wrap:nowrap;gap:5px;width:min(100%,720px);padding:9px 6px 16px;border-radius:18px;}
+  .keycap{flex:1 1 0;min-width:0;max-width:none;aspect-ratio:.72 / 1;}
+  .keycap-topper{width:78%;height:78%;font-size:clamp(46px,15.5vw,90px);}
 
-  .kitchen-main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;padding:2px 8px 26px;gap:2px;}
-  .kitchen-steps{gap:4px;padding:6px 6px 0;}
+  .tea-body.room-body{gap:6px;padding:6px;overflow:hidden;}
+  .tea-body .kitchen-scene{flex:0 0 auto;flex-shrink:0;min-height:320px;height:45vh;max-height:400px;}
+  .kitchen-main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;padding:2px 8px 4px;gap:0;}
+  .kitchen-steps{gap:4px;padding:5px 6px 0;}
   .kstep{font-size:9.5px;padding:2px 7px 1px;}
-  .coffee-corner{flex-direction:row;justify-content:center;align-items:flex-end;gap:18px;padding-bottom:0;}
-  .pot-emoji{font-size:38px;}
-  .pot-label{font-size:9px;padding:1px 7px;max-width:110px;overflow:hidden;text-overflow:ellipsis;}
-  .mug{width:84px;}
-  .mug-name{font-size:9px;bottom:-2%;}
-  .cake-tip{font-size:9.5px;padding:2px 9px;margin-top:3px;white-space:normal;max-width:96%;line-height:1.25;}
+  .coffee-corner{flex-direction:row;justify-content:center;align-items:flex-end;gap:16px;padding-bottom:0;height:64px;flex:none;}
+  .pot-emoji{font-size:31px;}
+  .pot-label{font-size:8px;padding:1px 6px;margin-top:0;max-width:110px;overflow:hidden;text-overflow:ellipsis;}
+  .mug{width:58px;}
+  .mug-name{font-size:8px;bottom:-6%;}
+  .cake-tip{font-size:9.5px;padding:2px 9px;margin-top:2px;white-space:normal;max-width:96%;line-height:1.22;}
   .plate-wrap{width:min(34%,120px);right:2%;top:24%;bottom:auto;}
-  .soup-pot{left:2%;bottom:18%;width:56px;}
+  .soup-pot{left:1.5%;top:31%;bottom:auto;width:56px;}
   .pot-tag,.oven-tag{font-size:8px;padding:0 5px;bottom:-16%;}
-  .kitchen-oven{right:2%;bottom:18%;width:50px;}
+  .kitchen-oven{right:1.5%;top:31%;bottom:auto;width:48px;}
   .asmr-head{font-size:13px;}
   .asmr-row .asmr-chip{font-size:11px;padding:5px 8px 4px;}
-  .kitchen-panel{max-height:none;overflow:visible;}
+  .kitchen-panel{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;touch-action:pan-y;padding:8px 10px;gap:5px;}
 
   .music-stage{padding:42px 8px 36px;}
   .instrument-tabs{gap:4px;}
@@ -1414,36 +1453,53 @@ h1,h2,h3,p{margin:0;}
   .inst-hint{font-size:9.5px;padding:3px 10px;}
   .season-deco{font-size:18px;}
 
-  .attic-stage{padding:12px 6px 96px;}
-  .dormer-window{width:min(88vw,720px);height:min(55vh,520px);border-width:9px;border-radius:46% 46% 8px 8px / 24% 24% 8px 8px;}
-  .dormer-glass,.dormer-frame{border-radius:44% 44% 4px 4px / 22% 22% 4px 4px;}
-  .dormer-curtain{width:15%;}
-  .dormer-sill{height:13px;bottom:-16px;}
-  .sill-candle{width:9px;height:18px;}
-  .candle-flame{width:8px;height:13px;}
-  .attic-lamp{left:5%;top:5%;width:30px;}
-  .stars-ui{gap:6px;bottom:10px;}
-  .stars-hint{font-size:9.5px;padding:4px 10px;white-space:normal;}
+  .attic-art-wrap{width:232%;transform:translate(-50%,-44%);}
+  .stars-ui{gap:5px;bottom:8px;padding:0 8px;}
+  .stars-ui::before{height:110px;bottom:-8px;}
+  .stars-hint{font-size:9.5px;padding:4px 10px;white-space:normal;line-height:1.25;}
   .glass-btn{font-size:12px;padding:7px 11px 6px;}
-  .attic-cushions .cushion{font-size:22px;bottom:12px;}
   .beetle-tree{font-size:70px;bottom:22%;opacity:.85;}
   .beetle-car-wrap{margin-bottom:24vh;}
   .beetle-controls{padding:6px 8px;gap:5px;border-radius:16px;}
-  .art-topline{gap:5px;}
-  .prompt-box{padding:3px 10px;gap:5px;}
-  .prompt-label{font-size:11px;}
-  #art-prompt-text{font-size:13.5px;}
-  .speech-bubble{min-width:0;font-size:13px;padding:6px 10px;}
-  .art-react-row{gap:5px;}
-  .art-next-row{width:100%;}
-  .art-next-row .primary-btn{flex:1;font-size:13px;padding:8px 8px 7px;}
-  .art-body{gap:6px;}
+
+  /* 🎨 미술방 모바일: 캔버스 꽉 차게 + 팔레트 2줄 콤팩트 + 되돌리기/모두 지우기 항상 보이게 */
+  .art-body{display:flex;flex-direction:column;gap:5px;overflow-y:auto;touch-action:pan-y;align-content:start;padding:4px 6px 8px;}
+  .art-work{order:1;flex:none;gap:4px;width:100%;}
+  .art-panel{order:2;flex:none;max-height:none;overflow:visible;padding:6px 9px;gap:4px;border-radius:18px;}
+  .art-topline{gap:4px;flex-wrap:nowrap;justify-content:center;}
+  .prompt-box{padding:2px 7px;gap:4px;min-width:0;max-width:52%;flex:0 1 auto;}
+  .prompt-label{font-size:9.5px;}
+  #art-prompt-text{font-size:12px;overflow:hidden;text-overflow:ellipsis;}
+  .art-topline .chip{font-size:10.5px;padding:4px 7px 3px;white-space:nowrap;}
+  .art-canvas-wrap{border-radius:16px;}
+  .art-react-row{gap:4px;flex-wrap:wrap;padding:0 1px;min-height:30px;}
+  #art-guess{font-size:10.5px;padding:5px 7px 4px;flex:none;white-space:nowrap;}
+  .speech-bubble{flex:1;min-width:0;font-size:10.5px;padding:4px 8px;border-radius:12px;line-height:1.2;}
+  .art-next-row{width:100%;gap:4px;flex-wrap:nowrap;}
+  .art-next-row .primary-btn{flex:1;font-size:11px;padding:6px 6px 5px;white-space:nowrap;}
+  .art-panel .panel-title{font-size:11px;margin-top:0;gap:3px;line-height:1.15;}
+  .art-panel .panel-title small{font-size:9px;}
+  .art-panel .palette{grid-template-columns:repeat(8,28px);gap:4px 6px;justify-content:center;}
+  .art-panel .pcolor{width:28px;height:28px;aspect-ratio:auto;}
+  .art-panel .chip-row{gap:4px;}
+  .art-panel .chip,.art-panel .swatch-btn{font-size:11px;padding:4px 8px 3px;}
+  .art-panel .chip.big{font-size:11.5px;padding:5px 9px 4px;}
+  .art-panel .mini-btn,.art-panel .primary-btn,.art-panel .hang-btn{font-size:11px;padding:5px 8px 4px;white-space:nowrap;}
+  .art-panel .clear-strong{font-size:11.5px;}
+  #art-undo,#art-clear{min-height:30px;}
+
   .drawer-body{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;}
-  .toast{top:calc(env(safe-area-inset-top, 0px) + 56px);bottom:auto;font-size:12.5px;padding:8px 16px;transform:translateX(-50%) translateY(-12px);}
+  .toast{top:calc(env(safe-area-inset-top, 0px) + 45px);bottom:auto;font-size:12.5px;padding:7px 14px;transform:translateX(-50%) translateY(-12px);}
   .toast.show{transform:translateX(-50%) translateY(0);}
+  body[data-screen="tea"] .toast{left:50%;right:auto;top:auto;bottom:calc(env(safe-area-inset-bottom, 0px) + 12px);transform:translateX(-50%) translateY(12px);}
+  body[data-screen="tea"] .toast.show{transform:translateX(-50%) translateY(0);}
 }
 
 @media (max-width: 400px){
+  .home-btn{font-size:10.5px;padding:5px 7px 4px;}
+  .sound-btn{font-size:10.5px;padding:5px 6px 4px;}
+  .room-title{font-size:13.5px;}
+  .room-title span{font-size:12.5px;}
   .entry-kicker{font-size:10px;padding:4px 10px 3px;}
   .entry-sub{font-size:11px;}
   .outfit-row{gap:4px;}

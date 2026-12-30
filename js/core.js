@@ -547,6 +547,9 @@
     PH.current = name;
     document.querySelectorAll('.drawer').forEach(d => { d.hidden = true; });
     document.querySelectorAll('.modal').forEach(m => { m.hidden = true; });
+    // 방을 옮기면 이전 방의 토스트가 새 방 무대 위에 남지 않게 정리해요
+    const oldToast = document.getElementById('toast');
+    if(oldToast){ oldToast.classList.remove('show'); oldToast.hidden = true; }
     const room = PH.rooms[name];
     if(room && room.onEnter){
       try{ room.onEnter(); }catch(err){ console.error(err); }
