@@ -594,9 +594,10 @@
   }
   function startKaraoke(){
     if(K.playing){ stopKaraoke(false); return; }
+    // 상단 🎵 음악이 꺼져 있어도 ▶ 노래 시작을 누르면 음악을 자동으로 켜고 반주를 시작해요
     if(!PH.sound.musicOn){
-      PH.toast('🎵 위의 🎵 음악을 켜면 노래방 반주가 들려요');
-      return;
+      PH.sound.toggleMusic();
+      PH.toast('🎵 음악을 켜고 노래방 반주를 시작할게요!');
     }
     if(radioOn) stopRadio(true);
     K.ctx = PH.sound.ensure();
@@ -663,13 +664,13 @@
       const src = c.createMediaStreamSource(stream);
       const an = c.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = 0.6;
       src.connect(an);
-      // 노래방 에코: 살짝 메아리치며 피드백하는 딜레이
+      // 노래방 에코: 은은하고 깔끔한 코인노래방 톤 (delay 0.19s · feedback 0.18 · wet 0.22)
       const dry = c.createGain(); dry.gain.value = 0.24;
       const send = c.createGain(); send.gain.value = 0.5;
-      const delay = c.createDelay(0.6); delay.delayTime.value = 0.23;
-      const fb = c.createGain(); fb.gain.value = 0.3;
+      const delay = c.createDelay(0.6); delay.delayTime.value = 0.19;
+      const fb = c.createGain(); fb.gain.value = 0.18;
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
-      const wet = c.createGain(); wet.gain.value = 0.5;
+      const wet = c.createGain(); wet.gain.value = 0.22;
       src.connect(dry); dry.connect(c.destination);
       src.connect(send); send.connect(delay); delay.connect(fb); fb.connect(delay);
       delay.connect(lp); lp.connect(wet); wet.connect(c.destination);
