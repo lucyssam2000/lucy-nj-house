@@ -480,6 +480,30 @@
       tone({ f: 440, f2: 415, type:'triangle', dur: .3, vol: .16, delay: .27 });
     },
     swoosh(){ noise({ dur: .22, vol: .09, type:'bandpass', f: 500, f2: 2200, q: 1.2 }); },
+    boing(power){
+      // 🌳 트램펄린 통통! 스프링이 튀는 소리
+      power = power == null ? 1 : power;
+      const base = 130 + Math.random() * 30;
+      tone({ f: base, f2: base * 3.4, type:'sine', dur: .24, vol: Math.min(.4, .3 * power) });
+      tone({ f: base * 2.1, f2: base * 1.1, type:'triangle', dur: .2, vol: Math.min(.2, .14 * power), delay: .03 });
+      noise({ dur: .09, vol: .09 * power, type:'lowpass', f: 620, f2: 170, q: .8 });
+    },
+    sizzle(power){
+      // 🌭 바베큐 지글지글
+      power = power == null ? 1 : power;
+      noise({ dur: .24, vol: .085 * power, type:'highpass', f: 3600, attack: .02 });
+      noise({ dur: .12, vol: .06 * power, type:'bandpass', f: 4800 + Math.random() * 1800, q: 1.3 });
+      for(let i = 0; i < 2; i++){
+        noise({ dur: .018, vol: .08 * power, type:'bandpass', f: 2400 + Math.random() * 2600, q: 3, delay: Math.random() * .16 });
+      }
+    },
+    yum(){
+      // 😋 냠냠! 맛있는 소리
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        tone({ f, f2: f * 1.12, type:'triangle', dur: .16, vol: .22, delay: i * .09 });
+      });
+      noise({ dur: .12, vol: .05, type:'lowpass', f: 900, delay: .05 });
+    },
     tick(){ tone({ f: 880, type:'sine', dur: .03, vol: .08 }); }
   };
 

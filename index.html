@@ -6,13 +6,14 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#f3e3c3">
 <title>🏡 루시의 플레이하우스 — 따뜻한 우드 하우스 힐링 놀이방</title>
-<meta name="description" content="짙은 우드 인테리어의 클래식한 집에서 놀러 오세요! 점수도 시간도 없이 혼자 만지작거리는 힐링 놀이방 — 슬라임방 · 키캡 클리커방 · 드레스방 · 미술방 · 다이닝룸 · 음악감상실 · 별 보기.">
+<meta name="description" content="따뜻한 수채화 우드 하우스에서 놀러 오세요! 점수도 시간도 없이 혼자 만지작거리는 힐링 놀이방 — 드레스룸 옷 고르기 · 슬라임방 · 키캡 클리커방 · 드레스방 · 미술방 · 다이닝룸 · 음악감상실 · 별빛 다락방 · 뒷뜰 놀이터(트램펄린·바베큐·정원 가꾸기).">
 <meta property="og:title" content="🏡 루시의 플레이하우스">
-<meta property="og:description" content="따뜻한 우드 톤 클래식 하우스에서 혼자 편하게 노는 힐링 놀이방">
+<meta property="og:description" content="따뜻한 수채화 우드 하우스와 뒷뜰 놀이터에서 혼자 편하게 노는 힐링 놀이방">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lucyssam2000.github.io/lucy-playhouse/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%A1%3C/text%3E%3C/svg%3E">
 <link rel="preload" href="assets/house-nj.webp" as="image">
+<link rel="preload" href="assets/dressing-room-bg.webp" as="image">
 <link rel="preload" href="assets/interior-wood.webp" as="image">
 <style>
 @font-face{font-family:'Jua';src:url('assets/Jua-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap;}
@@ -46,7 +47,34 @@
       </div>
     </div>
 
-    <footer class="entry-foot">
+    <footer class="entry-foot entry-start">
+      <button id="start-btn" class="enter-btn" type="button">👗 옷 고르고 들어가기!</button>
+    </footer>
+  </div>
+</section>
+
+<!-- ============ 1b. 👗 옷 고르기 (드레스룸) ============ -->
+<section id="screen-outfit" class="screen outfit-screen">
+  <div class="outfit-bg" aria-hidden="true"></div>
+  <div class="outfit-veil" aria-hidden="true"></div>
+
+  <div class="outfit-content">
+    <header class="outfit-head">
+      <button id="outfit-back" class="mini-btn outfit-back" type="button">← 집 앞으로</button>
+      <div class="outfit-titles">
+        <div class="outfit-kicker">👗 드레스룸에 왔어요</div>
+        <h2 class="outfit-title">누구로, 어떤 옷 입고 놀까요?</h2>
+      </div>
+    </header>
+
+    <div class="outfit-stage">
+      <div class="outfit-preview" id="outfit-preview">
+        <div class="char-look" data-current-look></div>
+        <div class="outfit-badge" data-outfit-badge></div>
+      </div>
+    </div>
+
+    <footer class="outfit-foot">
       <div class="who-label">누구로 놀러 갈까요?</div>
       <div class="who-row" id="entry-who-row">
         <button class="who-card" data-char="lucy" type="button">
@@ -63,10 +91,6 @@
         </button>
       </div>
       <div class="outfit-panel" id="outfit-panel">
-        <div class="outfit-preview" id="outfit-preview">
-          <div class="char-look" data-current-look></div>
-          <div class="outfit-badge" data-outfit-badge></div>
-        </div>
         <div class="outfit-rows">
           <div class="outfit-row"><span class="ol">👗 옷 스타일</span><div class="ochip-wrap" id="outfit-styles"></div></div>
           <div class="outfit-row"><span class="ol">🎨 색깔</span><div class="ochip-wrap" id="outfit-colors"></div></div>
@@ -130,8 +154,8 @@
         <div class="wall-frames" id="wall-frames"></div>
       </div>
 
-      <button class="room-btn map-room mr-beetle" data-go="beetle" type="button" aria-label="앞마당 비틀">
-        <span class="rb-plaque"><span class="rb-icon">🚗</span><span class="rb-name">앞마당 비틀</span></span>
+      <button class="room-btn map-room mr-backyard" data-go="backyard" type="button" aria-label="뒷뜰 놀이터">
+        <span class="rb-plaque"><span class="rb-icon">🌳</span><span class="rb-name">뒷뜰 놀이터</span></span>
       </button>
     </div>
     <p class="map-note">엄마아빠 방은 없어요, 전부 놀이방이에요 · 점수도 시간도 없이 천천히 놀아요</p>
@@ -622,60 +646,121 @@
   </div>
 </section>
 
-<!-- ============ 10. 🚗 앞마당 비틀 ============ -->
-<section id="screen-beetle" class="screen room beetle-room">
+<!-- ============ 10. 🌳 뒷뜰 놀이터 ============ -->
+<section id="screen-backyard" class="screen room backyard-room">
   <header class="room-bar">
     <button class="home-btn" data-home type="button">🚪 다른 방으로</button>
-    <div class="room-title"><span>🚗</span> 앞마당 비틀</div>
+    <div class="room-title"><span>🌳</span> 뒷뜰 놀이터</div>
     <div class="bar-sounds">
       <button class="sound-btn music-btn" data-music type="button">🎵 음악</button>
       <button class="sound-btn sfx-btn" data-sfx type="button">🔊 효과음</button>
     </div>
   </header>
-  <div class="beetle-stage">
-    <div class="beetle-sky" aria-hidden="true"><span class="bs-sun">☀️</span><span class="bs-cloud c1">☁️</span><span class="bs-cloud c2">☁️</span></div>
-    <div class="beetle-tree" aria-hidden="true">🌳</div>
-    <div class="beetle-road" aria-hidden="true"></div>
-    <div class="beetle-car-wrap">
-      <div class="beetle-pop" id="beetle-room-sparks" aria-hidden="true"></div>
-      <svg id="beetle-svg" viewBox="0 0 420 250" aria-label="올드 비틀 자동차">
-        <ellipse cx="210" cy="228" rx="168" ry="16" fill="rgba(70,60,40,.18)"/>
-        <!-- body -->
-        <path class="bt-body" d="M62 168 C52 122 88 82 150 68 C178 40 246 36 282 62 C336 74 372 112 366 158 C364 178 350 190 330 192 L96 192 C78 190 66 182 62 168 Z" fill="#f6c945"/>
-        <!-- roof highlight -->
-        <path d="M172 62 C206 46 252 50 276 68 C246 60 204 58 172 62 Z" fill="rgba(255,255,255,.42)"/>
-        <!-- windows -->
-        <path d="M168 82 C186 66 222 64 244 78 L240 112 L160 112 Z" fill="#cfe8f7" stroke="#8a6a2a" stroke-width="4" stroke-linejoin="round"/>
-        <path d="M252 80 C278 86 300 100 314 118 L260 118 Z" fill="#cfe8f7" stroke="#8a6a2a" stroke-width="4" stroke-linejoin="round"/>
-        <line x1="206" y1="70" x2="204" y2="112" stroke="#8a6a2a" stroke-width="3"/>
-        <!-- fenders -->
-        <path d="M88 192 C92 150 140 148 152 192 Z" fill="#3d3a36"/>
-        <path d="M280 192 C288 150 340 148 350 192 Z" fill="#3d3a36"/>
-        <!-- wheels -->
-        <circle cx="120" cy="196" r="34" fill="#2f2c29"/>
-        <circle cx="120" cy="196" r="19" fill="#d9d2c4"/>
-        <circle cx="120" cy="196" r="7" fill="#8b8478"/>
-        <circle cx="315" cy="196" r="34" fill="#2f2c29"/>
-        <circle cx="315" cy="196" r="19" fill="#d9d2c4"/>
-        <circle cx="315" cy="196" r="7" fill="#8b8478"/>
-        <!-- headlight -->
-        <circle class="bt-light" cx="70" cy="140" r="13" fill="#fff3b0" stroke="#b98f2e" stroke-width="4"/>
-        <!-- bumper -->
-        <rect x="44" y="172" width="46" height="12" rx="6" fill="#e8e2d4" stroke="#a79f8e" stroke-width="3"/>
-        <rect x="340" y="172" width="44" height="12" rx="6" fill="#e8e2d4" stroke="#a79f8e" stroke-width="3"/>
-        <!-- door line -->
-        <path d="M236 120 L232 190" stroke="rgba(120,90,20,.35)" stroke-width="3" fill="none"/>
-        <circle cx="222" cy="140" r="5" fill="#8a6a2a"/>
-      </svg>
+  <div class="backyard-stage" id="backyard-stage">
+    <div class="yard-bg" aria-hidden="true"></div>
+    <div class="yard-tabs" id="yard-tabs">
+      <button class="chip big on" data-yard="trampoline" type="button">🤸 트램펄린</button>
+      <button class="chip big" data-yard="bbq" type="button">🌭 바베큐</button>
+      <button class="chip big" data-yard="garden" type="button">🌷 정원 가꾸기</button>
     </div>
-    <div class="beetle-controls" id="beetle-colors">
-      <button class="swatch-btn on" data-beetle-color="#f6c945" type="button"><i style="background:#f6c945"></i>노랑</button>
-      <button class="swatch-btn" data-beetle-color="#8fe0c8" type="button"><i style="background:#8fe0c8"></i>민트</button>
-      <button class="swatch-btn" data-beetle-color="#ff9ec0" type="button"><i style="background:#ff9ec0"></i>핑크</button>
-      <button class="swatch-btn" data-beetle-color="#8cc8ff" type="button"><i style="background:#8cc8ff"></i>하늘</button>
-      <button class="swatch-btn" data-beetle-color="#b9a4ff" type="button"><i style="background:#b9a4ff"></i>라벤더</button>
-      <button class="swatch-btn" data-beetle-color="#fff0cf" type="button"><i style="background:#fff0cf"></i>크림</button>
-      <button class="chip big" id="beetle-horn" type="button">📯 빵빵!</button>
+
+    <!-- 🤸 트램펄린 -->
+    <div class="yard-panel on" data-yard-panel="trampoline" id="yard-trampoline">
+      <div class="tramp-hud">
+        <span class="tramp-pill" id="tramp-streak">🤸 연속 점프 0</span>
+        <span class="tramp-pill" id="tramp-best">⭐ 최고 0cm</span>
+      </div>
+      <div class="tramp-scene" id="tramp-scene" role="button" aria-label="트램펄린 톡톡! 높이 점프">
+        <div class="tramp-rig" id="tramp-rig">
+          <div class="tramp-char" id="tramp-char">
+            <div class="tramp-spin" id="tramp-spin"><div class="char-look" data-current-look></div></div>
+          </div>
+          <svg class="tramp-svg" viewBox="0 0 400 150" aria-hidden="true">
+            <ellipse cx="200" cy="141" rx="170" ry="10" fill="rgba(40,70,30,.22)"/>
+            <g stroke="#6d4a2e" stroke-width="8" stroke-linecap="round">
+              <line x1="76" y1="82" x2="60" y2="138"/>
+              <line x1="324" y1="82" x2="340" y2="138"/>
+              <line x1="200" y1="98" x2="200" y2="143"/>
+            </g>
+            <ellipse cx="200" cy="66" rx="184" ry="43" fill="#4a7fc4"/>
+            <ellipse cx="200" cy="58" rx="184" ry="43" fill="#74aeef"/>
+            <ellipse cx="200" cy="58" rx="171" ry="37" fill="none" stroke="#fff6e2" stroke-width="5" stroke-dasharray="4 15" stroke-linecap="round" opacity=".9"/>
+            <g id="tramp-mat-svg">
+              <ellipse cx="200" cy="60" rx="157" ry="32" fill="#fff2d2"/>
+              <ellipse cx="200" cy="60" rx="157" ry="32" fill="none" stroke="#f0b54d" stroke-width="4"/>
+              <ellipse cx="200" cy="58" rx="124" ry="23" fill="#ffe7b8"/>
+              <circle cx="140" cy="56" r="5" fill="#ff9fc4"/>
+              <circle cx="182" cy="67" r="4.5" fill="#8cc8ff"/>
+              <circle cx="222" cy="50" r="5" fill="#ffd75e"/>
+              <circle cx="262" cy="63" r="4.5" fill="#8fe0c0"/>
+              <circle cx="200" cy="57" r="4" fill="#cbb6ff"/>
+              <circle cx="118" cy="63" r="3.5" fill="#ffd75e"/>
+              <circle cx="286" cy="54" r="3.5" fill="#ff9fc4"/>
+            </g>
+          </svg>
+          <div class="tramp-sparks" id="tramp-sparks" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="tramp-hint" id="tramp-hint">트램펄린을 톡톡톡! 연타할수록 더 높이 통통! 🤸</div>
+    </div>
+
+    <!-- 🌭 바베큐 -->
+    <div class="yard-panel" data-yard-panel="bbq" id="yard-bbq" hidden>
+      <div class="bbq-scene">
+        <div class="bbq-grill" id="bbq-grill">
+          <div class="bbq-smoke" id="bbq-smoke" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="bbq-grate" id="bbq-grate" role="button" aria-label="그릴에 음식 올리기">
+            <div class="bbq-items" id="bbq-items"></div>
+          </div>
+          <div class="bbq-bowl" aria-hidden="true">
+            <span class="bbq-ember"></span>
+            <span class="bbq-leg l"></span><span class="bbq-leg r"></span>
+            <span class="bbq-wheel"></span>
+          </div>
+        </div>
+        <div class="bbq-plate-row">
+          <div class="bbq-chef"><div class="char-look" data-current-look></div></div>
+          <div class="bbq-plate" id="bbq-plate">
+            <span class="bbq-plate-label">🍽️ 접시</span>
+            <div class="bbq-plate-items" id="bbq-plate-items"></div>
+          </div>
+          <button class="primary-btn bbq-eat" id="bbq-eat" type="button" disabled>😋 냠냠!</button>
+        </div>
+      </div>
+      <div class="yard-bar">
+        <div class="yard-pick" id="bbq-foods">
+          <button class="chip on" data-food="sausage" type="button">🌭 소시지</button>
+          <button class="chip" data-food="marshmallow" type="button">🍡 마시멜로</button>
+          <button class="chip" data-food="corn" type="button">🌽 옥수수</button>
+          <button class="chip" data-food="meat" type="button">🥩 고기</button>
+        </div>
+        <div class="yard-info" id="bbq-info">음식을 고르고 그릴을 톡! 지글지글 굽고, 톡 눌러 뒤집어요</div>
+      </div>
+    </div>
+
+    <!-- 🌷 정원 가꾸기 -->
+    <div class="yard-panel" data-yard-panel="garden" id="yard-garden" hidden>
+      <div class="garden-scene">
+        <div class="garden-sun" id="garden-sun" aria-hidden="true">☀️</div>
+        <div class="garden-butterfly" id="garden-butterfly" aria-hidden="true">🦋</div>
+        <div class="garden-bed">
+          <div class="garden-slots" id="garden-slots">
+            <button class="garden-slot" data-slot="0" type="button" aria-label="화단 1번 칸"><span class="gs-plant"></span></button>
+            <button class="garden-slot" data-slot="1" type="button" aria-label="화단 2번 칸"><span class="gs-plant"></span></button>
+            <button class="garden-slot" data-slot="2" type="button" aria-label="화단 3번 칸"><span class="gs-plant"></span></button>
+            <button class="garden-slot" data-slot="3" type="button" aria-label="화단 4번 칸"><span class="gs-plant"></span></button>
+          </div>
+        </div>
+        <div class="garden-water" id="garden-water" aria-hidden="true"><i>💧</i><i>💧</i><i>💧</i></div>
+      </div>
+      <div class="yard-bar">
+        <div class="yard-pick" id="garden-tools">
+          <button class="chip on" data-tool="seed" type="button">🌱 씨앗</button>
+          <button class="chip" data-tool="water" type="button">💧 물뿌리개</button>
+          <button class="chip" data-tool="sun" type="button">☀️ 햇살</button>
+        </div>
+        <div class="yard-info" id="garden-info">화단을 톡! 씨앗 → 물 → 햇살 순서로 꽃을 피워요 🌷</div>
+      </div>
     </div>
   </div>
 </section>
@@ -711,6 +796,7 @@
 <script src="js/tea.js"></script>
 <script src="js/music.js"></script>
 <script src="js/small.js"></script>
+<script src="js/backyard.js"></script>
 <script src="js/frames.js"></script>
 <script src="js/main.js"></script>
 </body>

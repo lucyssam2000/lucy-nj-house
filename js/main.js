@@ -95,7 +95,23 @@
       });
     });
 
-    // 문 열고 들어가기
+    // 첫 화면(하얀 집 외관) → 옷 고르기(드레스룸) 화면
+    const startBtn = $id('start-btn');
+    PH.tap(startBtn, () => {
+      PH.sound.ensure();
+      PH.sound.playBgm();
+      PH.sfx.sparkle();
+      PH.go('outfit');
+    });
+
+    // 옷 고르기 → 다시 집 앞으로
+    const outfitBack = $id('outfit-back');
+    PH.tap(outfitBack, () => {
+      PH.sfx.popSoft();
+      PH.go('entry');
+    });
+
+    // 문 열고 들어가기 (옷 고르기 화면의 최종 버튼)
     const enterBtn = $id('enter-btn');
     PH.tap(enterBtn, () => {
       PH.sound.ensure();

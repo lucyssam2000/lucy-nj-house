@@ -1,5 +1,5 @@
 /* =========================================================
-   🌙 별 보기 (다락방) · 🚗 앞마당 비틀 · 입구 비틀 배지
+   🌙 별 보기 (다락방) · 입구 비틀 배지
    ========================================================= */
 (function(){
   'use strict';
@@ -369,35 +369,6 @@
   }
 
   /* =====================================================
-     🚗 앞마당 비틀
-     ===================================================== */
-  function bindBeetle(){
-    const svg = document.getElementById('beetle-svg');
-    if(!svg) return;
-    const body = svg.querySelector('.bt-body');
-    const sparks = document.getElementById('beetle-room-sparks');
-    const colors = document.querySelectorAll('#beetle-colors [data-beetle-color]');
-    colors.forEach(b => {
-      PH.tap(b, () => {
-        const col = b.getAttribute('data-beetle-color');
-        body.style.fill = col;
-        colors.forEach(x => x.classList.toggle('on', x === b));
-        svg.classList.remove('bounce'); void svg.getBoundingClientRect(); svg.classList.add('bounce');
-        PH.sfx.horn();
-        const r = svg.getBoundingClientRect();
-        PH.spawnSparks(sparks, r.left + r.width * 0.5, r.top + r.height * 0.45, 9, ['✨','💫','⭐','🎵'], 90);
-      });
-    });
-    const horn = document.getElementById('beetle-horn');
-    PH.tap(horn, () => {
-      svg.classList.remove('bounce'); void svg.getBoundingClientRect(); svg.classList.add('bounce');
-      PH.sfx.horn();
-      const r = svg.getBoundingClientRect();
-      PH.spawnSparks(sparks, r.left + r.width * 0.18, r.top + r.height * 0.55, 5, ['📯','💨','✨'], 60);
-    });
-  }
-
-  /* =====================================================
      입구: 주차장 비틀 배지
      ===================================================== */
   const ENTRY_BEETLES = [
@@ -452,7 +423,6 @@
       }
       window.addEventListener('resize', () => { if(PH.current === 'stars') stResize(); });
     }
-    bindBeetle();
     bindEntryBeetle();
   });
 
