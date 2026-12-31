@@ -11,7 +11,10 @@
   const BOT = { cx:300, cy:300, rx:170, ry:48 };
   const SIDE = { x0:130, x1:470, y0:170, y1:300 };
   const BOARD = { cx:300, cy:362, rx:186, ry:26 };
-  const GAP = [246, 354];          // 잘라낼 조각 케이크 범위 (x)
+  const CX = TOP.cx, CY_TOP = TOP.cy, CY_BOT = BOT.cy, RX = TOP.rx, RY = TOP.ry;
+  const HW = 0.32;                       // 조각 케이크 반각(rad) — 부채꼴 한 조각 ≈ 37°
+  const A_LO = 0.12 + HW, A_HI = Math.PI - 0.12 - HW;   // 앞쪽 반원 안에서만 조각을 냅니다
+  const MAX_SLICES = 4;
   const SW = 300, SH = 240;        // 조각 접시 캔버스 논리 크기
   const NEED = 2400;               // 크림 100% 기준(획 길이)
   const FRUITS = {
@@ -33,10 +36,9 @@
   let creamScore = 0;
   let creamPct = 0;
   let creamNotified = false;
-  let cut = null;                  // [x0, x1] 잘려 나간 자리
+  let slices = [];                 // [{ a, born, out }] 부채꼴(웨지)로 잘려 접시에 오른 조각들
   let cutMode = false;             // 🔪 케이크 자르기 모드 (손가락으로 쓱—)
   let cutTrace = null;             // [{x,y}...] 자르는 손가락 궤적
-  let sliceAnim = null;            // { start } 갈라지는 애니메이션
   let splitRaf = 0;
   let fruitKind = 'strawberry';
   let coffeeLevel = 0;             // 0..3
@@ -120,24 +122,58 @@
     }
     return false;
   }
-  function gapClip(g){
-    const gp = currentGap();
-    g.beginPath();
-    g.rect(0, 0, W, H);
-    g.rect(gp[0], 96, gp[1] - gp[0], 300);
-    g.clip('evenodd');
+  /* ---------- 🍰 부채꼴(웨지) 조각 케이크 — 나눠 자르기 ----------
+     a = 케이크 윗면 타원 위 각도(0=오른쪽, π/2=앞, π=왼쪽). 앞쪽 반원의 [a-HW, a+HW] 부채꼴을 낱내요. */
+  function clampAngle(a){
+    if(!isFinite(a)) return Math.PI / 2;
+    while(a < 0) a += Math.PI * 2;
+    if(a > Math.PI) a = Math.PI / 2;       // 뒤쪽이면 앞 가운데로
+    return Math.max(A_LO, Math.min(A_HI, a));
   }
-  // 지금 보이는 칼틈 (자르는 순간 촥- 하고 벌어져요)
-  function currentGap(){
-    if(!cut) return [300, 300];
-    const cx = (cut[0] + cut[1]) / 2;
-    let e = 1;
-    if(sliceAnim){
-      const q = Math.max(0, Math.min(1, (performance.now() - sliceAnim.start) / 280));
-      e = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
+  // 빠진 조각 하나의 모양: 윗면 부채꼴 + 앞쪽 옆벽(위 타원 호 → 아래 타원 호)
+  function holePath(g, a0, a1){
+    const tx0 = CX + RX * Math.cos(a0), ty0 = CY_TOP + RY * Math.sin(a0);
+    g.beginPath();
+    g.moveTo(CX, CY_TOP);
+    g.ellipse(CX, CY_TOP, RX, RY, 0, a0, a1);
+    g.closePath();
+    g.moveTo(tx0, ty0);
+    g.ellipse(CX, CY_TOP, RX, RY, 0, a0, a1);
+    g.lineTo(CX + RX * Math.cos(a1), CY_BOT + RY * Math.sin(a1));
+    g.ellipse(CX, CY_BOT, RX, RY, 0, a1, a0, true);
+    g.closePath();
+  }
+  function removedWedgesPath(){
+    const p = new Path2D();
+    for(const s of slices){
+      const a0 = s.a - HW, a1 = s.a + HW;
+      p.moveTo(CX, CY_TOP);
+      p.ellipse(CX, CY_TOP, RX, RY, 0, a0, a1);
+      p.closePath();
+      p.moveTo(CX + RX * Math.cos(a0), CY_TOP + RY * Math.sin(a0));
+      p.ellipse(CX, CY_TOP, RX, RY, 0, a0, a1);
+      p.lineTo(CX + RX * Math.cos(a1), CY_BOT + RY * Math.sin(a1));
+      p.ellipse(CX, CY_BOT, RX, RY, 0, a1, a0, true);
+      p.closePath();
     }
-    const half = 54 * e;
-    return [cx - half, cx + half];
+    return p;
+  }
+  // 케이크를 임시 캔버스에 그리고, 잘려 나간 부채꼴은 지워서(eraser) 본문에 옮겨요
+  let cakeScratch = null, cakeScratchCtx = null, cakeDpr = 1;
+  function ensureCakeScratch(){
+    if(!cakeScratch){ cakeScratch = document.createElement('canvas'); }
+    if(cakeScratch.width !== kcanvas.width || cakeScratch.height !== kcanvas.height){
+      cakeScratch.width = kcanvas.width; cakeScratch.height = kcanvas.height;
+    }
+    cakeScratchCtx = cakeScratch.getContext('2d');
+    cakeScratchCtx.setTransform(cakeDpr, 0, 0, cakeDpr, 0, 0);
+    return cakeScratchCtx;
+  }
+  function inRemovedWedge(x, y){
+    if(!slices.length) return false;
+    let a = Math.atan2((y - CY_TOP) / RY, (x - CX) / RX);
+    if(a <= 0) return false;
+    return slices.some(s => Math.abs(a - s.a) < HW + 0.01);
   }
 
   /* ---------- 그리기 ---------- */
@@ -340,33 +376,88 @@
     g.restore();
   }
 
+  // 잘려 나간 부채꼴 안쪽: 스펀지 속살 + 하얀 크림층 + 두 절단면
+  function drawWedgeInterior(g, s, now){
+    const a0 = s.a - HW, a1 = s.a + HW;
+    const q = Math.max(0, Math.min(1, (now - s.born) / 240));
+    const out = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
+    g.save();
+    g.globalAlpha = 0.35 + 0.65 * out;
+    holePath(g, a0, a1);
+    g.clip();
+    const gr = g.createLinearGradient(0, CY_TOP - 10, 0, CY_BOT + RY);
+    gr.addColorStop(0, '#f8e0b0'); gr.addColorStop(.5, '#efc884'); gr.addColorStop(1, '#d9a05c');
+    g.fillStyle = gr; g.fillRect(0, 60, W, 360);
+    g.fillStyle = '#fff6e4'; g.fillRect(0, 228, W, 14);
+    g.fillStyle = 'rgba(244,128,138,.42)'; g.fillRect(0, 243, W, 5);
+    g.fillStyle = 'rgba(255,246,228,.8)'; g.fillRect(0, 292, W, 8);
+    // 두 절단면을 밝게
+    [a0, a1].forEach(a => {
+      const ax = CX + RX * Math.cos(a), ay = CY_TOP + RY * Math.sin(a);
+      g.beginPath();
+      g.moveTo(CX, CY_TOP); g.lineTo(ax, ay); g.lineTo(ax, ay + (CY_BOT - CY_TOP)); g.lineTo(CX, CY_BOT);
+      g.closePath();
+      const fg = g.createLinearGradient(CX, CY_TOP, ax, CY_TOP);
+      fg.addColorStop(0, 'rgba(255,242,212,.62)'); fg.addColorStop(1, 'rgba(255,242,212,.14)');
+      g.fillStyle = fg; g.fill();
+      g.strokeStyle = 'rgba(160,100,46,.5)'; g.lineWidth = 2.2; g.stroke();
+    });
+    g.restore();
+  }
+  function drawWedgeCutLines(g, s){
+    const a0 = s.a - HW, a1 = s.a + HW;
+    g.save(); g.lineCap = 'round';
+    [a0, a1].forEach(a => {
+      const ax = CX + RX * Math.cos(a), ay = CY_TOP + RY * Math.sin(a);
+      const bx = CX + RX * Math.cos(a), by = CY_BOT + RY * Math.sin(a);
+      g.strokeStyle = 'rgba(140,86,38,.85)'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+      g.strokeStyle = 'rgba(255,250,238,.8)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(ax, 231); g.lineTo(bx, 231); g.stroke();
+      g.strokeStyle = 'rgba(170,110,56,.55)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(CX, CY_TOP); g.lineTo(ax, ay); g.stroke();
+    });
+    g.restore();
+  }
+
   function redraw(){
     if(!kctx) return;
+    const now = performance.now();
     kctx.clearRect(0, 0, W, H);
     drawBoard(kctx);
-    kctx.save();
-    if(cut) gapClip(kctx);
-    cakeClip(kctx); kctx.clip();
-    drawSponge(kctx);
-    drawCream(kctx);
-    drawToppings(kctx);
-    kctx.restore();
-    kctx.save();
-    if(cut) gapClip(kctx);
-    strokeOutline(kctx);
-    kctx.restore();
-    // 자른 자리 양쪽 가장자리 선 (촥— 하고 갈라진 결)
-    if(cut){
-      const gp = currentGap();
+    if(slices.length){
+      // 케이크를 임시 캔버스에 그린 뒤, 잘려 나간 부채꼴을 지워서(eraser) 본문에 얹어요
+      const sg = ensureCakeScratch();
+      sg.clearRect(0, 0, W, H);
+      sg.save();
+      cakeClip(sg); sg.clip();
+      drawSponge(sg);
+      drawCream(sg);
+      drawToppings(sg);
+      sg.restore();
+      sg.save();
+      sg.globalCompositeOperation = 'destination-out';
+      sg.fillStyle = '#000';
+      slices.forEach(s => { holePath(sg, s.a - HW, s.a + HW); sg.fill(); });
+      sg.restore();
       kctx.save();
-      kctx.strokeStyle = 'rgba(120,72,32,.7)'; kctx.lineWidth = 3; kctx.lineCap = 'round';
-      kctx.beginPath(); kctx.moveTo(gp[0], 118); kctx.lineTo(gp[0], 330); kctx.stroke();
-      kctx.beginPath(); kctx.moveTo(gp[1], 118); kctx.lineTo(gp[1], 330); kctx.stroke();
-      kctx.strokeStyle = 'rgba(255,246,224,.85)'; kctx.lineWidth = 2;
-      kctx.beginPath(); kctx.moveTo(gp[0] + 3, 120); kctx.lineTo(gp[0] + 3, 328); kctx.stroke();
-      kctx.beginPath(); kctx.moveTo(gp[1] - 3, 120); kctx.lineTo(gp[1] - 3, 328); kctx.stroke();
+      kctx.setTransform(1, 0, 0, 1, 0, 0);
+      kctx.drawImage(cakeScratch, 0, 0);
+      kctx.restore();
+    } else {
+      kctx.save();
+      cakeClip(kctx); kctx.clip();
+      drawSponge(kctx);
+      drawCream(kctx);
+      drawToppings(kctx);
       kctx.restore();
     }
+    // 잘린 자리: 속살과 절단면
+    slices.forEach(s => drawWedgeInterior(kctx, s, now));
+    kctx.save();
+    strokeOutline(kctx);
+    kctx.restore();
+    slices.forEach(s => drawWedgeCutLines(kctx, s));
     // 손가락으로 그은 칼자국 미리보기
     if(cutTrace && cutTrace.length){
       kctx.save();
@@ -388,15 +479,60 @@
     rafPending = requestAnimationFrame(() => { rafPending = 0; redraw(); });
   }
 
-  /* 조각 접시용: 케이크 전체를 오프스크린에 렌더 */
-  function renderCakeFull(g){
+  /* 조각 접시용: 클래식한 부채꼴 "조각 케이크" — 윗면 크림 + 과일, 앞 옆면 스펀지·크림층 */
+  function drawOneSlice(g, s, i, n){
+    const sc = n === 1 ? 1.05 : (n === 2 ? 0.86 : (n === 3 ? 0.72 : 0.62));
+    const spread = n === 1 ? 0 : (n === 2 ? 150 : (n === 3 ? 104 : 84));
+    const cx = 150 + (i - (n - 1) / 2) * spread;
+    const cy = 196;
+    // 이 케이크에 올라간 과일 종류 하나 고르기 (조각 위 장식)
+    const kinds = [];
+    for(let k = toppings.length - 1; k >= 0; k--){ if(kinds.indexOf(toppings[k].kind) < 0) kinds.push(toppings[k].kind); }
+    const fruit = kinds.length ? kinds[i % kinds.length] : 'strawberry';
     g.save();
-    cakeClip(g); g.clip();
-    drawSponge(g);
-    drawCream(g);
-    drawToppings(g);
+    g.translate(cx, cy);
+    g.scale(sc, sc);
+    g.translate(-100, -118);
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    // 접시 위 그림자
+    g.fillStyle = 'rgba(80,50,20,.2)';
+    g.beginPath(); g.ellipse(102, 146, 92, 14, 0, 0, Math.PI * 2); g.fill();
+    // 앞 옆면 (스펀지 2겹 + 하얀 크림층 + 딸기 잼 줄)
+    g.save();
+    g.beginPath(); g.moveTo(16, 102); g.lineTo(186, 70); g.lineTo(186, 104); g.quadraticCurveTo(102, 132, 16, 138); g.closePath();
+    const sg = g.createLinearGradient(0, 70, 0, 140);
+    sg.addColorStop(0, '#f8dca2'); sg.addColorStop(.5, '#f0c47c'); sg.addColorStop(1, '#dc9f58');
+    g.fillStyle = sg; g.fill();
+    g.clip();
+    g.fillStyle = '#fff6e6'; g.beginPath(); g.moveTo(10, 116); g.lineTo(190, 85); g.lineTo(190, 97); g.lineTo(10, 128); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(245,120,130,.6)'; g.beginPath(); g.moveTo(10, 109); g.lineTo(190, 78); g.lineTo(190, 83); g.lineTo(10, 114); g.closePath(); g.fill();
     g.restore();
-    strokeOutline(g);
+    g.strokeStyle = 'rgba(140,86,40,.85)'; g.lineWidth = 2.4; g.stroke();
+    // 베이스 크럼브 (맨 밑)
+    g.strokeStyle = 'rgba(180,120,60,.5)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(20, 133); g.quadraticCurveTo(104, 128, 182, 101); g.stroke();
+    // 윗면 (하얀 크림)
+    g.beginPath(); g.moveTo(16, 102); g.quadraticCurveTo(26, 52, 64, 34); g.quadraticCurveTo(132, 24, 186, 70); g.closePath();
+    const tg = g.createLinearGradient(0, 30, 0, 110);
+    tg.addColorStop(0, '#fffdf6'); tg.addColorStop(.65, '#fff4de'); tg.addColorStop(1, '#ffe7c4');
+    g.fillStyle = tg; g.fill();
+    g.strokeStyle = 'rgba(150,96,44,.85)'; g.lineWidth = 2.4; g.stroke();
+    // 윗면 가장자리 크림 점선
+    g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 5; g.setLineDash([6, 7]);
+    g.beginPath(); g.moveTo(22, 98); g.quadraticCurveTo(30, 56, 66, 38); g.quadraticCurveTo(130, 29, 180, 68); g.stroke();
+    g.setLineDash([]);
+    // 초코/핑슬링 살짝
+    const sp = ['#ff8fa3', '#ffd75e', '#8fd3ff', '#b6e388'];
+    [[70, 62], [104, 52], [136, 60], [92, 82], [128, 80]].forEach((p, k) => {
+      g.fillStyle = sp[(k + i) % sp.length];
+      g.beginPath(); g.ellipse(p[0], p[1], 5.5, 3.4, (k % 2 ? .5 : -.4), 0, Math.PI * 2); g.fill();
+    });
+    // 과일 토핑 하나 (딸기·블루베리·키위·복숭아·초코)
+    g.save();
+    g.translate(112, 68); g.rotate(-0.12);
+    drawFruitShape(g, fruit, 19);
+    g.restore();
+    g.restore();
   }
   function drawSlicePlate(){
     if(!sctx) return;
@@ -415,22 +551,18 @@
     sctx.lineWidth = 2.5; sctx.strokeStyle = 'rgba(240,196,120,.95)'; sctx.stroke();
     sctx.restore();
 
-    // 케이크 전체 오프스크린 → 조각 구간 잘라 담기
-    const off = document.createElement('canvas');
-    off.width = W; off.height = H;
-    const og = off.getContext('2d');
-    renderCakeFull(og);
-    const pcx = cut ? (cut[0] + cut[1]) / 2 : 300;
-    const sx0 = pcx - 54, sx1 = pcx + 54, sy0 = 118, sy1 = 352;
-    const sw = sx1 - sx0, sh = sy1 - sy0;
-    const dh = 192, dw = sw * dh / sh;
-    const dx = 150 - dw / 2, dy = 196 - dh;
-    sctx.save();
-    sctx.drawImage(off, sx0, sy0, sw, sh, dx, dy, dw, dh);
-    // 조각 위에 크림 한 점 + 반짝이
-    sctx.fillStyle = '#fffaf0';
-    sctx.beginPath(); sctx.ellipse(dx + dw / 2, dy + 6, 18, 9, 0, 0, Math.PI * 2); sctx.fill();
-    sctx.restore();
+    if(!slices.length) return;
+    // 조각이 접시 위에 나란히 (최대 4조각)
+    slices.forEach((s, i) => drawOneSlice(sctx, s, i, slices.length));
+  }
+  function renderCakeFull(g){
+    g.save();
+    cakeClip(g); g.clip();
+    drawSponge(g);
+    drawCream(g);
+    drawToppings(g);
+    g.restore();
+    strokeOutline(g);
   }
 
   /* ---------- 상태 표시 ---------- */
@@ -445,7 +577,7 @@
   function updateSteps(){
     const done1 = creamPct >= 60;
     const done2 = toppings.length > 0;
-    const done3 = !!cut;
+    const done3 = slices.length > 0;
     const done4 = coffeeLevel >= 3;
     const active = cutMode ? 3 : (!done1 ? 1 : !done2 ? 2 : !done3 ? 3 : (!done4 ? 4 : 0));
     document.querySelectorAll('#kitchen-steps .kstep').forEach(el => {
@@ -455,7 +587,7 @@
       el.classList.toggle('on', s === active || (s === 4 && !done4 && coffeeLevel > 0) || (s === 3 && cutMode));
     });
     let tip;
-    if(cutMode) tip = '🔪 케이크 위를 손가락으로 쓱— 그어 보세요! 촥! 하고 조각이 접시로 통통! 🍰';
+    if(cutMode) tip = '🔪 케이크 위를 손가락으로 쓱— 그어 보세요! 촥! 하고 부채꼴 조각이 접시로 통통! 🍰 (여러 번 잘라도 돼요)';
     else if(active === 1) tip = '케이크 위를 손가락으로 문지르면 하얀 크림이 보들보들 발려요 🥣 (다른 단계에서도 언제든 크림을 발라요)';
     else if(active === 2) tip = '이제 과일을 골라 케이크 위를 톡톡 눌러 꾸며 보아요 🍓';
     else if(active === 3) tip = '🔪 케이크 자르기를 누른 뒤 케이크 위를 쓱— 그어 조각을 접시에 올려 보세요 🍰';
@@ -463,9 +595,10 @@
     else tip = '티파티 준비 완성! 🎉 케이크도 커피도 멋져요';
     if(tipEl) tipEl.textContent = tip;
     if(cutBtn){
-      cutBtn.disabled = !!cut;
-      cutBtn.textContent = cut ? '✅ 접시에 담았어요' : (cutMode ? '✂️ 케이크를 쓱 그어 보세요!' : '🔪 케이크 자르기');
-      cutBtn.classList.toggle('cutting', cutMode && !cut);
+      cutBtn.disabled = slices.length >= MAX_SLICES && !cutMode;
+      cutBtn.textContent = cutMode ? (slices.length ? '✂️ 계속! 케이크를 쓱— 그어 보세요' : '✂️ 케이크를 쓱 그어 보세요!')
+        : (slices.length >= MAX_SLICES ? '✅ 케이크 조각 완성!' : (slices.length ? `✅ ${slices.length}조각 접시에! · 또 자르기 🔪` : '🔪 케이크 자르기'));
+      cutBtn.classList.toggle('cutting', cutMode);
     }
   }
   function applyCoffee(){
@@ -479,7 +612,7 @@
   function addTopping(kind, x, y){
     if(kind && FRUITS[kind]) fruitKind = kind;
     if(!insideCake(x, y)) return false;
-    if(cut && x >= cut[0] && x <= cut[1]){ PH.toast('잘려 나간 자리예요! 다른 곳에 올려 주세요 🍓'); return false; }
+    if(inRemovedWedge(x, y)){ PH.toast('잘려 나간 조각 자리예요! 남은 케이크 위에 올려 주세요 🍓'); return false; }
     toppings.push({ kind: fruitKind, x, y, rot: PH.rand(-0.28, 0.28), born: performance.now() });
     updateToppingCount();
     updateSteps();
@@ -530,8 +663,8 @@
     PH.toast('하얗고 폭신한 휘핑크림이 가득! 🥣');
   }
   function resetCake(){
-    strokes = []; toppings = []; creamScore = 0; creamNotified = false; cut = null;
-    cutMode = false; cutTrace = null; sliceAnim = null;
+    strokes = []; toppings = []; creamScore = 0; creamNotified = false; slices = [];
+    cutMode = false; cutTrace = null;
     setCreamPct(); updateToppingCount();
     if(plateWrap){ plateWrap.hidden = true; plateWrap.classList.remove('hop'); }
     updateSteps();
@@ -539,16 +672,16 @@
     PH.sfx.swoosh();
     PH.toast('새 스펀지 케이크를 준비했어요 🎂');
   }
-  /* ---------- 🔪 케이크 자르기: 버튼 → 손가락으로 쓱— → 촥! ---------- */
+  /* ---------- 🔪 케이크 자르기: 버튼 → 손가락으로 쓱— → 촥! (부채꼴 조각이 접시로 · 여러 번 가능) ---------- */
   function startCutMode(){
-    if(cut){ PH.toast('이미 접시에 담았어요! 새 케이크로 또 만들어 보아요 🍰'); return false; }
-    if(creamPct < 12){ PH.toast('먼저 케이크에 하얀 크림을 발라 주세요 🥣'); return false; }
+    if(slices.length >= MAX_SLICES){ PH.toast('케이크 앞쪽을 다 잘랐어요! 🎂 새 케이크로 또 만들어 봐요'); return false; }
+    if(!slices.length && creamPct < 12){ PH.toast('먼저 케이크에 하얀 크림을 발라 주세요 🥣'); return false; }
     if(cutMode) return true;
     cutMode = true;
     PH.sound.ensure();
     PH.sfx.plink();
     updateSteps();
-    PH.toast('🔪 케이크 위를 손가락으로 쓱— 그어 보세요!');
+    PH.toast(slices.length ? '🔪 또 쓱— 그어 보세요! 조각이 하나 더 접시로 와요 🍰' : '🔪 케이크 위를 손가락으로 쓱— 그어 보세요!');
     return true;
   }
   function splitLoop(){
@@ -556,15 +689,16 @@
     const step = () => {
       splitRaf = 0;
       redraw();
-      if(sliceAnim && (performance.now() - sliceAnim.start) < 300) splitRaf = requestAnimationFrame(step);
-      else sliceAnim = null;
+      const now = performance.now();
+      if(slices.some(s => (now - s.born) < 300)) splitRaf = requestAnimationFrame(step);
     };
     splitRaf = requestAnimationFrame(step);
   }
-  function animateSliceHop(cx){
+  function animateSliceHop(a){
     if(!plateWrap || !kcanvas || !sceneEl) return;
     const cr = kcanvas.getBoundingClientRect(), pr = plateWrap.getBoundingClientRect(), sr = sceneEl.getBoundingClientRect();
     if(cr.width < 10 || pr.width < 10) return;
+    const cx = CX + RX * Math.cos(a) * 0.6;
     const startX = cr.left - sr.left + cx / W * cr.width;
     const startY = cr.top - sr.top + 250 / H * cr.height;
     const endX = pr.left - sr.left + pr.width / 2;
@@ -575,26 +709,55 @@
     void plateWrap.offsetWidth;
     plateWrap.classList.add('hop');
   }
-  function sliceAt(cx){
-    if(cut){ PH.toast('이미 접시에 담았어요! 새 케이크로 또 만들어 보아요 🍰'); return false; }
-    if(!cutMode && creamPct < 12){ PH.toast('먼저 케이크에 하얀 크림을 발라 주세요 🥣'); return false; }
-    cx = Math.max(196, Math.min(404, cx == null ? 300 : cx));
-    cut = [cx - 54, cx + 54];
+  // 지금 남은 케이크에서 가장 가까운 빈 부채꼴 자리를 찾아요
+  function findFreeAngle(a){
+    a = clampAngle(a);
+    const overlaps = x => slices.some(s => Math.abs(s.a - x) < HW * 2 + 0.02);
+    if(!overlaps(a)) return a;
+    let best = null, bd = 1e9;
+    for(let x = A_LO; x <= A_HI + 1e-6; x += 0.01){
+      if(overlaps(x)) continue;
+      const d = Math.abs(x - a);
+      if(d < bd){ bd = d; best = x; }
+    }
+    return best;
+  }
+  function addSlice(a){
+    const s = { a: a, born: performance.now() };
+    slices.push(s);
     cutMode = false; cutTrace = null;
-    sliceAnim = { start: performance.now() };
     PH.sound.ensure();
-    PH.sfx.slice(3);               // 촥! 촥! 촥!
+    PH.sfx.slice(3);               // 촥! 촥! 촥! — 자를 때마다!
     drawSlicePlate();
     if(plateWrap){
       plateWrap.hidden = false;
       plateWrap.classList.remove('hop');
-      requestAnimationFrame(() => animateSliceHop(cx));
+      requestAnimationFrame(() => animateSliceHop(a));
     }
     redraw();
     splitLoop();
     updateSteps();
-    PH.toast('촥! 조각 케이크가 접시로 통통! 🍰');
+    PH.toast(`촥! 촥! 촥! 🍰 조각 케이크가 접시로 통통! (접시에 ${slices.length}조각)`);
+    return s;
+  }
+  function sliceAtPoint(px, py){
+    if(slices.length >= MAX_SLICES){ PH.toast('케이크 앞쪽을 다 잘랐어요! 🎂 새 케이크로 또 만들어 봐요'); return false; }
+    if(!cutMode && !slices.length && creamPct < 12){ PH.toast('먼저 케이크에 하얀 크림을 발라 주세요 🥣'); return false; }
+    let a = Math.atan2((py - CY_TOP) / RY, (px - CX) / RX);
+    const free = findFreeAngle(a <= 0 ? Math.PI / 2 : a);
+    if(free == null){ PH.toast('케이크 앞쪽을 다 잘랐어요! 🎂 새 케이크로 또 만들어 봐요'); return false; }
+    addSlice(free);
     return true;
+  }
+  // (호환) 예전 가로 위치 x(논리 196~404)를 각도로 바꿔 조각내요
+  function sliceAt(cx){
+    if(typeof cx === 'number' && Math.abs(cx) <= 6.5 && Math.abs(cx) > 0.2){
+      return sliceAtPoint(CX + RX * Math.cos(cx), CY_TOP + RY * Math.sin(cx));
+    }
+    cx = cx == null ? 300 : cx;
+    const cosv = Math.max(-1, Math.min(1, (cx - CX) / RX));
+    const a = Math.acos(cosv);
+    return sliceAtPoint(CX + RX * Math.cos(a), CY_TOP + RY * Math.sin(a));
   }
   function cutCake(){ return startCutMode(); }
 
@@ -719,12 +882,13 @@
         scheduleRedraw();
         return;
       }
-      // 자른 위치: 궤적의 가운데(톡 친 경우 그 x)
-      let cx = dg.sx;
+      // 자른 위치: 궤적의 가운데(톡 친 경우 그 자리) → 그 방향의 부채꼴 조각!
+      let px = dg.sx, py = dg.sy;
       if(tr.length >= 2){
-        cx = tr.reduce((s, q) => s + q.x, 0) / tr.length;
+        px = tr.reduce((s, q) => s + q.x, 0) / tr.length;
+        py = tr.reduce((s, q) => s + q.y, 0) / tr.length;
       }
-      sliceAt(cx);
+      sliceAtPoint(px, py);
       return;
     }
     if(dg.stroke){
@@ -784,6 +948,7 @@
     kcanvas.width = Math.round(W * dpr); kcanvas.height = Math.round(H * dpr);
     kctx = kcanvas.getContext('2d');
     kctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cakeDpr = dpr;
 
     if(sliceCanvas){
       sliceCanvas.width = Math.round(SW * dpr); sliceCanvas.height = Math.round(SH * dpr);
@@ -821,7 +986,7 @@
       restartAsmr();          // 🥦 보글보글 · 🔥 지지직 ASMR (효과음 토글 연동)
       requestAnimationFrame(() => {
         if(!inited) return;
-        fitCake(); redraw(); if(cut) drawSlicePlate();
+        fitCake(); redraw(); if(slices.length) drawSlicePlate();
       });
     },
     onLeave(){
@@ -832,8 +997,12 @@
   PH.tea = {
     get creamPct(){ return creamPct; },
     get coffeeLevel(){ return coffeeLevel; },
-    get cut(){ return cut ? cut.slice() : null; },
+    get cut(){ return slices.length ? [slices[slices.length - 1].a - HW, slices[slices.length - 1].a + HW] : null; },
+    get slices(){ return slices.map(s => ({ a: s.a, a0: s.a - HW, a1: s.a + HW })); },
+    get maxSlices(){ return MAX_SLICES; },
     get cutMode(){ return cutMode; },
+    sliceAtPoint,
+    sliceAtAngle(a){ return sliceAtPoint(CX + RX * Math.cos(a), CY_TOP + RY * Math.sin(a)); },
     get toppings(){ return toppings.slice(); },
     get strokesCount(){ return strokes.length; },
     get fruitKind(){ return fruitKind; },

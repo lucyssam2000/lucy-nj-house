@@ -542,6 +542,17 @@
       const scale = [1046.5, 1174.66, 1318.51, 1567.98, 1760];
       PH.sfx.bell(PH.pick(scale), .2, .9);
     },
+    doorbell(){
+      // 🛎️ 띵동~ — 조용하고 귀여운 두 음 도어벨 (부드러운 사인/트라이앵글 감쇠 · 낮은 볼륨)
+      // 솔(G5) → 레(D5)로 살짝 내려앉는 포근한 초인종 소리
+      const notes = [{ f: 783.99, d: 0 }, { f: 587.33, d: .30 }];
+      notes.forEach(n => {
+        tone({ f: n.f, type:'sine', dur: .9, vol: .085, attack: .014, delay: n.d, lp: 2600 });
+        tone({ f: n.f * 2, type:'sine', dur: .44, vol: .026, attack: .012, delay: n.d });
+        tone({ f: n.f * 3.0, type:'sine', dur: .2, vol: .01, attack: .01, delay: n.d });
+        tone({ f: n.f / 2, type:'triangle', dur: .5, vol: .04, attack: .016, delay: n.d, lp: 900 });
+      });
+    },
     sparkle(){
       [1046.5, 1318.51, 1567.98, 2093].forEach((f, i) => {
         PH.sfx.bell(f, .16, .7 + i * .15);

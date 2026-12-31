@@ -111,7 +111,16 @@
 - `js/slime.js` · `js/keycap.js` · `js/dress.js` · `js/art.js` · `js/tea.js`(다이닝룸) · `js/music.js` · `js/small.js`(별빛 다락방) · `js/backyard.js`(뒷뜰 놀이터 — 트램펄린·모닥불 캠핑장·정원 꾸미기) · `js/frames.js` · `js/main.js`
 - `assets/interior-wood.webp` (9:16 수채화 원목 집 내부) · `assets/attic-wood.webp` (9:16 수채화 원목 다락방, 커튼 없음) · `assets/dressing-room-bg.webp` (놀러 오기 현관 배경) · `assets/backyard-bg.webp` (뒷뜰 놀이터) · `assets/campground-bg.webp` (모닥불 캠핑장 · 세로) · `assets/campground-bg-wide.webp` (넓은 화면용) · `assets/garden-lawn-bg.webp` (정원 꾸미기 잔디) · `house-nj.webp` · `char-lucy.webp` · `char-lumi.webp` · `char-rui.webp` · `bgm.mp3` · `bossa.mp3` · `Jua-Regular.ttf` · `PretendardVariable.woff2`
 
+## v6.2 실기기 피드백 6건 마감 (2026-12-31)
+1. **입장·현관 버튼 소리** — `🏠 루시네 집 놀러 가기!` 와 `🏡 이름 쓰고 놀러 가기!` 둘 다 조용하고 귀여운 두 음 `띵동~` 도어벨(`PH.sfx.doorbell()`, 낮은 볼륨 사인/트라이앵글 감쇠)로 바뀌었어요.
+2. **정원 내 이름 팻말** — 살짝 기운 나무 팻말을 오른쪽으로 옮기고, 글씨 길이·화면 폭에 맞춰 꽃밭 왼쪽에 최소 16px 여유가 생기게 자동으로 살짝 밀어요(10자 긴 이름도 안 잘림).
+3. **모닥불 두 친구** — 분홍/파랑 무릎 타원을 없애고, 친구와 루시가 캠핑의자 앞 풀밭에 **머리부터 발끝까지 온몸으로** 나란히 서요(냠냠도 그대로).
+4. **거실 스냅사진관** — 모바일에서 찍은 폴라로이드가 썸네일로 줄어들지 않고 뷰파인더와 같은 히어로 크기(≈338×422 · 4:5)를 유지해요. 내용이 길면 방 안(`.snap-body`)만 스크롤되고 `📸 찰칵!` 독은 아래에 착 붙어 따라와요.
+5. **뒷뜰 `🪨 암석 깨기`** — 식물·식물 도감·떠 있던 루시를 빼고 돌 6개만. 친구가 오른손에 🔨, 왼손에 🔍를 들고 **3-tap**: ① 망치 탁! (돌 쩍 갈라짐) → ② 돋보기로 쏙— 관찰(보석 이름 배지) → ③ 보석이 아래 `🪨 암석함` 상자로 통통(localStorage 저장).
+6. **다이닝룸** — 케이크·앨리스 티팟·찻잔이 나무 테이블 윗면에 올라오게 올렸고(넓은 배경은 테이블 위 오른쪽으로), 케이크 오른쪽 끝까지 크림·과일이 잘 발려요. 세로로 찢어지던 틈 대신 **부채꼴(웨지) 조각 케이크**가 접시로 통통(오려진 자리엔 속살·절단면), 여러 번 잘라도 매번 `촥! 촥! 촥!` 소리와 함께 접시에 조각이 차곡차곡 쌓여요.
+
 ## 검증
 - Playwright 로컬·라이브 검증 스크립트: `/workspace/lucy-playhouse-verify/verify_v5.py` (1920×1080 + 390×844, 156개 체크)
 - 실행: `python3 verify_v5.py` (로컬) / `python3 verify_v5.py https://lucyssam2000.github.io/lucy-playhouse/ live` (라이브)
+- v6.2 검증: `python3 v62_verify.py [URL] [PREFIX]` (390×844 · 360×636 · 1920×1080, 6건 피드백 81개 체크)
 - 라이브 핵심 모바일 스크린샷: `lucy-playhouse-verify/v5-name-entry.png`, `v5-map-welcome.png`, `v5-campfire-bbq.png`, `v5-garden-decorate.png`, `v5-music-with-lucy.png`

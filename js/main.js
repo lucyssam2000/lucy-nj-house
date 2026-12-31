@@ -98,7 +98,7 @@
     PH.tap($id('start-btn'), () => {
       PH.sound.ensure();
       PH.sound.playBgm();
-      PH.sfx.sparkle();
+      PH.sfx.doorbell();
       PH.go('visit');
     });
 
@@ -113,7 +113,7 @@
       if(nameInput) PH.setName(nameInput.value);
       PH.sound.ensure();
       PH.sound.playBgm();
-      PH.sfx.sparkle();
+      PH.sfx.doorbell();
       updateVisitUI();
       updateWelcome();
       PH.go('map');
@@ -207,5 +207,5 @@
   });
 
   // 디버그/검증 도우미
-  PH.version = '6.1.0';
+  PH.version = '6.2.0';
 })();

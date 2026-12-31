@@ -21,7 +21,7 @@
 @font-face{font-family:'Jua';src:url('assets/Jua-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap;}
 @font-face{font-family:'Pretendard';src:url('assets/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap;}
 </style>
-<link rel="stylesheet" href="styles.css?v=6.1">
+<link rel="stylesheet" href="styles.css?v=6.2">
 </head>
 <body data-screen="entry">
 <audio id="bgm" src="assets/bgm.mp3" loop preload="auto"></audio>
@@ -846,7 +846,7 @@
       <button class="chip big on" data-yard="trampoline" type="button">🤸 트램펄린</button>
       <button class="chip big" data-yard="bbq" type="button">🔥 모닥불</button>
       <button class="chip big" data-yard="garden" type="button">🌸 정원</button>
-      <button class="chip big" data-yard="nature" type="button">🪨 암석·식물</button>
+      <button class="chip big" data-yard="nature" type="button">🪨 암석 깨기</button>
     </div>
 
     <!-- 🤸 트램펄린 -->
@@ -929,15 +929,13 @@
             </svg>
             <span class="cf-embers" id="camp-sparks"></span>
           </div>
-          <!-- 🪑 캠핑의자에 나란히 앉은 친구와 루시 -->
+          <!-- 🧍 모닥불 옆 풀밭에 온몸으로 나란히 선 친구와 루시 -->
           <div class="diner diner-left" id="diner-friend">
             <div class="diner-body"><div class="char-look" data-current-look></div></div>
-            <span class="diner-lap" aria-hidden="true"></span>
             <span class="diner-say" id="diner-friend-say" aria-hidden="true">😋</span>
           </div>
           <div class="diner diner-right" id="diner-lucy">
             <div class="diner-body"><img src="assets/char-lucy.webp" alt="" draggable="false"></div>
-            <span class="diner-lap" aria-hidden="true"></span>
             <span class="diner-say" id="diner-lucy-say" aria-hidden="true">😋</span>
           </div>
           <!-- 🍢 음식 굽는 자리 (불꽃 위) -->
@@ -1092,19 +1090,19 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/core.js?v=6.1"></script>
-<script src="js/draw.js?v=6.1"></script>
-<script src="js/slime.js?v=6.1"></script>
-<script src="js/keycap.js?v=6.1"></script>
-<script src="js/dress.js?v=6.1"></script>
-<script src="js/art.js?v=6.1"></script>
-<script src="js/tea.js?v=6.1"></script>
-<script src="js/music.js?v=6.1"></script>
-<script src="js/small.js?v=6.1"></script>
-<script src="js/backyard.js?v=6.1"></script>
-<script src="js/main.js?v=6.1"></script>
-<script src="js/drawalong.js?v=6.1"></script>
-<script src="js/nature.js?v=6.1"></script>
-<script src="js/snap.js?v=6.1"></script>
+<script src="js/core.js?v=6.2"></script>
+<script src="js/draw.js?v=6.2"></script>
+<script src="js/slime.js?v=6.2"></script>
+<script src="js/keycap.js?v=6.2"></script>
+<script src="js/dress.js?v=6.2"></script>
+<script src="js/art.js?v=6.2"></script>
+<script src="js/tea.js?v=6.2"></script>
+<script src="js/music.js?v=6.2"></script>
+<script src="js/small.js?v=6.2"></script>
+<script src="js/backyard.js?v=6.2"></script>
+<script src="js/main.js?v=6.2"></script>
+<script src="js/drawalong.js?v=6.2"></script>
+<script src="js/nature.js?v=6.2"></script>
+<script src="js/snap.js?v=6.2"></script>
 </body>
 </html>

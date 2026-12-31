@@ -187,9 +187,10 @@
      배경 그림(캠핑장)의 의자·모닥불 위치를 실제 화면(cover 잘림 포함)에 맞춰
      --seat-l/--seat-r/--seat-y/--diner-h/--fire-* 를 계산해요. */
   const CAMP_BG = {
-    narrow: { iw:768,  ih:1279, pinkX:0.213, blueX:0.790, seatY:0.748, backY:0.652,
+    // standY: 친구·루시의 발이 닿는 풀밭 높이 · standL/R: 서 있는 좌우 위치(배경 기준) · charH: 온몸 키(배경 높이 대비)
+    narrow: { iw:768,  ih:1279, pinkX:0.213, blueX:0.790, standY:0.900, standL:0.225, standR:0.780, charH:0.315,
               fireX:0.5, fireBase:0.838, fireTop:0.766, fireW:0.395 },
-    wide:   { iw:1024, ih:1024, pinkX:0.298, blueX:0.733, seatY:0.657, backY:0.566,
+    wide:   { iw:1024, ih:1024, pinkX:0.298, blueX:0.733, standY:0.900, standL:0.235, standR:0.765, charH:0.30,
               fireX:0.5, fireBase:0.778, fireTop:0.688, fireW:0.30 }
   };
   function campLayout(){
@@ -216,15 +217,13 @@
     const offX = off(px, W, dw), offY = off(py, H, dh);
     const mapY = v => ((offY + v * dh) / H) * 100;
     const mapX = v => ((offX + v * dw) / W) * 100;
-    const seatP = mapY(info.seatY), backP = mapY(info.backY);
-    const pinkX = mapX(info.pinkX), blueX = mapX(info.blueX);
     const fireBase = mapY(info.fireBase), fireTop = mapY(info.fireTop);
     const fireWpx = (info.fireW * dw);
-    const diff = Math.max(2, seatP - backP);
-    scene.style.setProperty('--seat-l', pinkX.toFixed(2) + '%');
-    scene.style.setProperty('--seat-r', blueX.toFixed(2) + '%');
-    scene.style.setProperty('--seat-y', (seatP + diff * 0.16).toFixed(2) + '%');
-    scene.style.setProperty('--diner-h', Math.max(15, diff * 1.74).toFixed(2) + '%');
+    // 🧍 모닥불 옆 풀밭에 온몸으로 나란히 선 친구(왼쪽)와 루시(오른쪽)
+    scene.style.setProperty('--char-l', mapX(info.standL).toFixed(2) + '%');
+    scene.style.setProperty('--char-r', mapX(info.standR).toFixed(2) + '%');
+    scene.style.setProperty('--char-y', mapY(info.standY).toFixed(2) + '%');
+    scene.style.setProperty('--char-h', (info.charH * dh / H * 100).toFixed(2) + '%');
     scene.style.setProperty('--fire-w', Math.round(Math.max(90, Math.min(fireWpx, W * 0.62))) + 'px');
     scene.style.setProperty('--fire-b', Math.max(4, (100 - fireBase)).toFixed(2) + '%');
     scene.style.setProperty('--fire-h', Math.round(Math.max(90, (fireBase - fireTop) / 100 * H * 1.65)) + 'px');
@@ -459,7 +458,9 @@
     mushroom:  { glyph: '🍄', name: '버섯',    kind: 'mushroom' }
   };
   const GD_MAX = 120;
-  const GD_SIGN_DEFAULT = { x: 0.14, y: 0.95 };
+  const GD_SIGN_DEFAULT = { x: 0.32, y: 0.95 };
+  const GD_SIGN_MARGIN = 16;          // 꽃밭 왼쪽 가장자리에서 최소 16px 여유
+  const GD_SIGN_RIGHT_EXTRA = 44;     // 오른쪽 새싹(🌱)이 기울어진 판 밖으로 뻗는 만큼을 더해 줄 여유
   const GD_DEFAULT = '꽃을 고르고 잔디를 콕! 찍으면 그 자리에 꽃이 통통 피어요 🌷';
   const GD = { pick: 'tulip', items: [], sign: null, seq: 0 };
   (function gdLoad(){
@@ -530,8 +531,29 @@
     if(!GD.sign){ el.hidden = true; return; }
     txt.textContent = gdSignText();
     el.hidden = false;
+    el.style.marginLeft = '0px';
     el.style.left = (GD.sign.x * 100).toFixed(2) + '%';
     el.style.top = (GD.sign.y * 100).toFixed(2) + '%';
+    // 글씨 길이·화면 폭이 달라도 팻말 왼쪽 끝이 꽃밭 밖으로 잘리지 않게 살짝 민다
+    gdClampSign();
+    requestAnimationFrame(() => { gdClampSign(); setTimeout(gdClampSign, 80); });
+  }
+  function gdClampSign(){
+    const el = $id('garden-sign');
+    const lawn = $id('garden-lawn');
+    if(!el || !lawn || el.hidden) return;
+    const lr = lawn.getBoundingClientRect();
+    if(lr.width < 10) return;
+    let dx = parseFloat(el.style.marginLeft) || 0;
+    for(let i = 0; i < 5; i++){
+      const r = el.getBoundingClientRect();
+      const overL = (lr.left + GD_SIGN_MARGIN) - r.left;
+      const overR = r.right + GD_SIGN_RIGHT_EXTRA - (lr.right - GD_SIGN_MARGIN);
+      if(overL > 0.25){ dx += overL + 0.5; }
+      else if(overR > 0.25){ dx -= overR + 0.5; }
+      else break;
+      el.style.marginLeft = dx.toFixed(1) + 'px';
+    }
   }
 
   function gdSetPick(kind){
@@ -839,7 +861,10 @@
     // 이름·친구가 바뀌면 팻말 글씨도 새로 써요
     document.addEventListener('ph:name', () => { if(GD.sign) gdRenderSign(); });
     PH.onChar(() => { if(GD.sign) gdRenderSign(); });
-    window.addEventListener('resize', () => { if(PH.current === 'backyard' && YARD.tab === 'bbq') campLayout(); });
+    window.addEventListener('resize', () => {
+      if(PH.current === 'backyard' && YARD.tab === 'bbq') campLayout();
+      if(PH.current === 'backyard' && YARD.tab === 'garden' && GD.sign) gdRenderSign();
+    });
     window.addEventListener('orientationchange', () => { if(PH.current === 'backyard' && YARD.tab === 'bbq') setTimeout(campLayout, 150); });
   });
 
@@ -894,6 +919,7 @@
       choose: gdSetPick,
       addAt(x, y, kind){ return gdAddAt(x, y, kind || GD.pick); },
       placeSign: gdPlaceSign,
+      clampSign(){ gdClampSign(); },
       releaseSky(x, y){ return gdReleaseSky(x, y, true); },
       get fenceY(){ return gdFenceY(); },
       undo: gdUndo,

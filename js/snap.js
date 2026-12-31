@@ -897,8 +897,16 @@
 
   /* ---------- 뷰파인더 크기 맞춤 (한 화면에 쏙!) ---------- */
   let fitRaf = 0;
+  function isWideLayout(){ return !!(window.matchMedia && window.matchMedia('(min-width: 981px)').matches); }
   function layoutSnap(){
     if(!stageEl || !cardEl) return;
+    // 모바일은 CSS(aspect-ratio 4/5 · width min(100%,338px))가 카드 크기를 정해요.
+    // 찍기 전이든 찍은 뒤든 늘 같은 히어로 크기라서 절대 썸네일로 줄지 않아요.
+    if(!isWideLayout()){
+      cardEl.style.width = '';
+      cardEl.style.height = '';
+      return;
+    }
     const r = stageEl.getBoundingClientRect();
     if(r.width < 40 || r.height < 40) return;
     const cs = getComputedStyle(stageEl);
