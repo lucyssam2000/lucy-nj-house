@@ -170,6 +170,7 @@
     art:        ['우와 잘한다!', '{name}, 그림이 멋져!', '색이 예뻐~', '같이 놀자~'],
     music:      ['우와 잘한다!', '{name}, 노래 좋아!', '같이 놀자~', '음악이 신나~'],
     stars:      ['별이 반짝반짝!', '{name}, 별자리 예뻐!', '우와 잘한다!', '같이 놀자~'],
+    snap:       ['찰칵! 너무 예뻐!', '{name}, 사진 잘 나왔다!', '우와 잘한다!', '기념사진 찍자~'],
     trampoline: ['우와 잘한다! 높이 뛰어!', '{name}, 통통!', '같이 놀자~', '더 높이!'],
     bbq:        ['지글지글 맛있겠다!', '{name}, 잘 굽는다!', '우와 잘한다!', '같이 먹자~'],
     garden:     ['{name}, 꽃밭 너무 예뻐!', '꽃이 활짝!', '우와 잘한다!', '같이 놀자~'],
@@ -249,7 +250,23 @@
       this.ctx = new AC();
       this.master = this.ctx.createGain();
       this.master.gain.value = 1.0;
-      this.master.connect(this.ctx.destination);
+      // 부드러운 리미터(컴프레서) — 효과음을 크게 올려도 찌그러지지 않고 또렷하게!
+      try{
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.knee.value = 24;
+        comp.ratio.value = 8;
+        comp.attack.value = 0.003;
+        comp.release.value = 0.2;
+        const out = this.ctx.createGain();
+        out.gain.value = 1.22;
+        this.master.connect(comp);
+        comp.connect(out);
+        out.connect(this.ctx.destination);
+        this.comp = comp; this.out = out;
+      }catch(e){
+        this.master.connect(this.ctx.destination);
+      }
       this.bgm = document.getElementById('bgm');
       return this.ctx;
     },
@@ -329,17 +346,20 @@
   PH.sfx = {
     tone, noise,
     squish(power){
-      // 쫀득~ 말랑: 둥글고 부드러운 저-중역 소리만 (거친 노이즈 없이)
+      // 쫀득~ 말랑: 둥글고 부드러운 저-중역 소리만 (거친 노이즈 없이) · 폰 스피커에서도 쫀득하게 들리도록 볼륨 UP
       power = power || 1;
       const base = 150 + Math.random() * 50;
-      tone({ f: base, f2: 76 + Math.random()*16, type:'sine', dur: .17, vol: Math.min(.34, .27 * power), attack: .012 });
-      tone({ f: base * 2.05, f2: base * 0.92, type:'triangle', dur: .12, vol: Math.min(.13, .1 * power), attack: .01, delay: .012, lp: 900 });
-      noise({ dur: .09, vol: .045 * power, type:'lowpass', f: 520, f2: 190, q: .5, attack: .012 });
+      tone({ f: base, f2: 76 + Math.random()*16, type:'sine', dur: .19, vol: Math.min(.78, .5 * power), attack: .012 });
+      tone({ f: base * 2.05, f2: base * 0.92, type:'triangle', dur: .13, vol: Math.min(.34, .2 * power), attack: .01, delay: .012, lp: 900 });
+      noise({ dur: .09, vol: Math.min(.22, .105 * power), type:'lowpass', f: 520, f2: 190, q: .5, attack: .012 });
     },
-    bubble(){
+    bubble(boost){
+      // 💧 뽕! 뽕! 물방울 — 크고 통통하게 터지는 소리
+      boost = boost == null ? 1 : boost;
       const f = 380 + Math.random() * 480;
-      tone({ f, f2: f * 2.4, type:'sine', dur: .075, vol: .3 });
-      noise({ dur: .022, vol: .08, type:'bandpass', f: 1400, q: 2 });
+      tone({ f, f2: f * 2.5, type:'sine', dur: .1, vol: Math.min(1.05, .5 * boost), attack: .004 });
+      tone({ f: f * 0.5, f2: f * 1.55, type:'sine', dur: .14, vol: Math.min(.66, .21 * boost), attack: .008, delay: .014 });
+      noise({ dur: .026, vol: Math.min(.42, .125 * boost), type:'bandpass', f: 1400, q: 2 });
     },
     popSoft(){
       tone({ f: 560, f2: 190, type:'sine', dur: .085, vol: .28 });
@@ -427,27 +447,65 @@
       // 톡! 동그랗게 톡톡 — 비즈·파츠를 슬라임에 넣을 때: 동글동글한 통통 소리
       power = power == null ? 1 : power;
       const base = 205 + Math.random() * 55;
-      tone({ f: base, f2: base * 0.56, type:'sine', dur: .11, vol: .2 * power, attack: .006 });
-      tone({ f: base * 2.2, f2: base * 1.15, type:'triangle', dur: .06, vol: .055 * power, attack: .005, delay: .008, lp: 1200 });
-      noise({ dur: .055, vol: .04 * power, type:'lowpass', f: 520, f2: 180, q: .5, attack: .008 });
+      tone({ f: base, f2: base * 0.56, type:'sine', dur: .12, vol: Math.min(.6, .34 * power), attack: .006 });
+      tone({ f: base * 2.2, f2: base * 1.15, type:'triangle', dur: .06, vol: Math.min(.2, .1 * power), attack: .005, delay: .008, lp: 1200 });
+      noise({ dur: .055, vol: Math.min(.14, .075 * power), type:'lowpass', f: 520, f2: 180, q: .5, attack: .008 });
     },
     dough(power){
-      // 🥟 반죽 통통통! 탁자에 동글동글 쫀득쫀득 두드리는 소리 (부드러운 사인/트라이앵글 + 아주 낮은 노이즈)
+      // 🥟 반죽 통통통! 둥-둥-둥-둥! 탁자에 동글동글 쫀득쫀득 두드리는 소리 · 폰 스피커에서도 큼직하게
       power = power == null ? 1 : power;
-      const n = 2 + Math.floor(Math.random() * 2);
+      const n = 3 + Math.floor(Math.random() * 2);
       for(let i = 0; i < n; i++){
-        const d = i * (0.088 + Math.random() * 0.03);
-        const f = 140 + Math.random() * 55;
-        tone({ f, f2: f * 0.5, type:'sine', dur: .14, vol: .19 * power, attack: .01, delay: d });
-        tone({ f: f * 2.35, f2: f * 1.12, type:'triangle', dur: .075, vol: .065 * power, attack: .006, delay: d + .006, lp: 950 });
-        noise({ dur: .08, vol: .042 * power, type:'lowpass', f: 420, f2: 150, q: .45, attack: .014, delay: d });
+        const d = i * (0.085 + Math.random() * 0.028);
+        const f = 138 + Math.random() * 55;
+        tone({ f, f2: f * 0.5, type:'sine', dur: .16, vol: Math.min(1.0, .44 * power), attack: .008, delay: d });
+        tone({ f: f * 2.35, f2: f * 1.12, type:'triangle', dur: .085, vol: Math.min(.36, .15 * power), attack: .006, delay: d + .006, lp: 1050 });
+        noise({ dur: .09, vol: Math.min(.28, .1 * power), type:'lowpass', f: 460, f2: 150, q: .45, attack: .012, delay: d });
+        // 어택: 손바닥이 탁자에 닿는 또렷한 통통
+        noise({ dur: .028, vol: Math.min(.2, .06 * power), type:'bandpass', f: 620 + Math.random() * 160, q: 1.1, delay: d });
       }
       // 쫀득 늘어나는 꼬리 (아주 낮은 울림)
-      tone({ f: 104, f2: 66, type:'sine', dur: .26, vol: .12 * power, attack: .035, delay: .04 });
+      tone({ f: 104, f2: 66, type:'sine', dur: .3, vol: Math.min(.5, .26 * power), attack: .035, delay: .04 });
     },
     crunch(power){
       // (예전 '칭칭이/찡찡이' 거친 소리를 없애고 반죽 두드리는 쫀득 소리로 바꿨어요)
       this.dough(power);
+    },
+    slice(times){
+      // 🔪 촥! 촥! 촥! — 케이크를 시원하게 베는 소리
+      times = times == null ? 1 : times;
+      for(let i = 0; i < times; i++){
+        const d = i * 0.085;
+        noise({ dur: .12, vol: .34, type:'bandpass', f: 5200, f2: 900, q: 1.4, attack: .008, delay: d });
+        noise({ dur: .05, vol: .18, type:'highpass', f: 4200, attack: .004, delay: d + .045 });
+        tone({ f: 1900, f2: 520, type:'triangle', dur: .11, vol: .16, attack: .004, delay: d });
+        tone({ f: 220, f2: 120, type:'sine', dur: .08, vol: .2, attack: .004, delay: d + .03 });
+      }
+    },
+    sliceTick(){
+      // 칼날이 케이크를 스쳐 지나가는 자잘한 소리
+      noise({ dur: .045, vol: .12, type:'bandpass', f: 4200, f2: 1800, q: 1.6, attack: .004 });
+    },
+    hammer(){
+      // 🔨 탁! — 돌을 망치로 내리치는 또렷한 소리
+      tone({ f: 210, f2: 85, type:'triangle', dur: .09, vol: .5, attack: .002 });
+      tone({ f: 620, f2: 280, type:'square', dur: .035, vol: .18, attack: .002 });
+      noise({ dur: .045, vol: .45, type:'bandpass', f: 1900, q: 1.2, attack: .002 });
+      noise({ dur: .2, vol: .26, type:'bandpass', f: 2600, f2: 1200, q: 1.6, attack: .01, delay: .05 });
+      tone({ f: 96, f2: 54, type:'sine', dur: .18, vol: .3, delay: .01 });
+    },
+    rockBreak(){
+      // 바위가 쩍- 갈라지며 반짝! 보석이 드러나는 소리
+      noise({ dur: .3, vol: .3, type:'bandpass', f: 900, f2: 380, q: .9, attack: .02 });
+      [1046.5, 1318.51, 1567.98, 2093].forEach((f, i) => tone({ f, type:'sine', dur: .55, vol: .16, attack: .004, delay: i * .05 }));
+      noise({ dur: .32, vol: .1, type:'highpass', f: 5200, attack: .05 });
+    },
+    shutter(){
+      // 📸 찰칵! — 카메라 셔터 소리
+      noise({ dur: .035, vol: .42, type:'bandpass', f: 3000, q: 1.4, attack: .002 });
+      noise({ dur: .05, vol: .3, type:'highpass', f: 1800, attack: .002, delay: .055 });
+      tone({ f: 150, f2: 70, type:'triangle', dur: .07, vol: .32, attack: .002 });
+      tone({ f: 1900, f2: 900, type:'square', dur: .02, vol: .08, attack: .002, delay: .05 });
     },
     clap(power){
       // 짝짝짝! 응원 박수 소리
@@ -658,9 +716,6 @@
     const room = PH.rooms[name];
     if(room && room.onEnter){
       try{ room.onEnter(); }catch(err){ console.error(err); }
-    }
-    if(name === 'map' && PH.frames && PH.frames.render){
-      try{ PH.frames.render(); }catch(err){ console.error(err); }
     }
     // 방에 들어가면 호스트 루시가 반갑게 맞아요 (말풍선 + 통통)
     const scrEl = document.getElementById('screen-' + name);

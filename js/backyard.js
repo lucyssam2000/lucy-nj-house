@@ -9,16 +9,16 @@
   const YARD = window.YARD = { tab: 'trampoline' };
 
   /* =====================================================
-     🤸 트램펄린 — 톡톡 연타하면 점점 더 높이 통통!
+     🤸 트램펄린 — 톡톡 연타하면 점점 더 높이 통통! (회전 없이 수직 점프만)
      ===================================================== */
   const G = 2400; // px/s²
   const TR = {
     h: 0, vy: 0, air: false, streak: 0, best: 0, spins: 0, lastTap: 0,
-    phase: 'idle',                 // idle → crouch(무릎 굽히기) → rise(쭉 펴며 점프) → tuck(공중 한 바퀴 오므리기) → fall → land(착지 굽힘)
+    phase: 'idle',                 // idle → crouch(무릎 굽히기) → rise(쭉 펴며 점프) → fall → land(착지 눌림)
     rot: 0, tuck: 1, sx: 1, sy: 1, tilt: 0, org: 100,
-    crouchStart: 0, crouchDur: 115, launchVy: 0,
-    tuckStart: 0, tuckDur: 450, landAt: 0,
-    raf: 0, lastT: 0, peakCur: 260, peakRef: 260, matTimer: 0, spunThisJump: false
+    crouchStart: 0, crouchDur: 110, launchVy: 0,
+    landAt: 0, apexFired: false,
+    raf: 0, lastT: 0, peakCur: 260, peakRef: 260, matTimer: 0
   };
 
   function trPeak(){
@@ -36,42 +36,33 @@
     if(ch) ch.style.setProperty('--h', TR.h.toFixed(1) + 'px');
     const sp = $id('tramp-spin');
     if(!sp) return;
-    let sx = 1, sy = 1, rot = 0, tuck = 1, tilt = 0, org = 100;
+    let sx = 1, sy = 1;
     if(TR.phase === 'crouch'){
       // 1) 무릎 굽혀 웅크리기 — 발은 매트에 붙고 몸이 납작-
       const p = Math.min(1, (now - TR.crouchStart) / TR.crouchDur);
       const e = Math.sin(p * Math.PI * 0.5);
-      sy = 1 - 0.30 * e; sx = 1 + 0.22 * e; org = 100;
+      sy = 1 - 0.24 * e; sx = 1 + 0.17 * e;
     } else if(TR.phase === 'rise'){
-      // 2) 쭉- 펴며 솟구치기 (늘어난 몸)
-      const v = Math.max(-1, Math.min(1, -TR.vy / 1100));
-      sy = 1.04 + 0.17 * v; sx = 1.0 - 0.13 * v; tilt = -3 * Math.sin(now / 240); org = 55;
-    } else if(TR.phase === 'tuck'){
-      // 3) 공중에서 몸을 동그랗게 오므리며 통통 한 바퀴! (몸 가운데가 중심 → 나침반처럼 안 돌아요)
-      const q = Math.min(1, (now - TR.tuckStart) / TR.tuckDur);
-      const es = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
-      rot = es * 360;
-      const curl = Math.sin(q * Math.PI);
-      tuck = 1 - 0.30 * curl;
-      sy = 1 - 0.10 * curl; sx = 1 + 0.06 * curl;
-      tilt = 2.5 * Math.sin(now / 200); org = 55;
+      // 2) 쭉- 펴며 수직으로 솟구치기 (가볍게 늘어난 몸 · 회전 없음!)
+      const v = Math.max(-1, Math.min(1, -TR.vy / 1150));
+      sy = 1.03 + 0.14 * v; sx = 1 - 0.10 * v;
     } else if(TR.phase === 'fall'){
-      // 4) 내려오기
-      const v = Math.max(0, Math.min(1, TR.vy / 1100));
-      sy = 1.03 - 0.06 * v; sx = 1.0 + 0.05 * v; tilt = 2.5 * Math.sin(now / 220); org = 55;
+      // 3) 수직으로 내려오기
+      const v = Math.max(0, Math.min(1, TR.vy / 1150));
+      sy = 1.0 + 0.035 * (1 - v); sx = 1 + 0.015 * v;
     } else if(TR.phase === 'land'){
-      // 5) 착지! 무릎 굽히며 폴짝 눌렀다 일어나기
-      const p = Math.min(1, (now - TR.landAt) / 240);
-      const dip = Math.sin(p * Math.PI) * (1 - p * 0.25);
-      sy = 1 - 0.30 * dip; sx = 1 + 0.22 * dip; org = 100;
+      // 4) 착지! 무릎 굽히며 폴짝 눌렀다 일어나기
+      const p = Math.min(1, (now - TR.landAt) / 250);
+      const dip = Math.sin(p * Math.PI) * (1 - p * 0.22);
+      sy = 1 - 0.23 * dip; sx = 1 + 0.16 * dip;
     }
-    TR.rot = rot; TR.tuck = tuck; TR.sx = sx; TR.sy = sy; TR.tilt = tilt;
-    sp.style.setProperty('--rot', rot.toFixed(1) + 'deg');
-    sp.style.setProperty('--tuck', tuck.toFixed(3));
+    TR.rot = 0; TR.tuck = 1; TR.tilt = 0; TR.sx = sx; TR.sy = sy;
+    sp.style.setProperty('--rot', '0deg');
+    sp.style.setProperty('--tuck', '1');
     sp.style.setProperty('--sx', sx.toFixed(3));
     sp.style.setProperty('--sy', sy.toFixed(3));
-    sp.style.setProperty('--tilt', tilt.toFixed(2) + 'deg');
-    sp.style.setProperty('--org', org + '%');
+    sp.style.setProperty('--tilt', '0deg');
+    sp.style.setProperty('--org', '100%');
   }
 
   function trUpdateHud(){
@@ -102,9 +93,9 @@
     const frac = Math.min(1, 0.34 + TR.streak * 0.08);
     const targetH = TR.peakCur * frac;
     if(!TR.air){
-      // 무릎 굽혀 웅크렸다가(115ms) 쭉 펴며 점프 준비!
-      TR.air = true; TR.spunThisJump = false;
-      TR.phase = 'crouch'; TR.crouchStart = now; TR.crouchDur = 115;
+      // 무릎 굽혀 웅크렸다가(110ms) 쭉 펴며 점프 준비!
+      TR.air = true; TR.apexFired = false;
+      TR.phase = 'crouch'; TR.crouchStart = now; TR.crouchDur = 110;
       TR.launchVy = -Math.sqrt(2 * G * targetH);
       TR.vy = 0; TR.h = 0;
     } else if(TR.phase !== 'crouch'){
@@ -141,28 +132,23 @@
       // 아무리 연타해도 무대 위(천장) 밖으로는 날아가지 않게 꼭대기를 막아요
       if(TR.h > TR.peakCur){ TR.h = TR.peakCur; if(TR.vy < 0) TR.vy = 0; }
       if(TR.h > TR.best) TR.best = TR.h;
-      // 정점: 올라가다 멈추는 순간 → 공중에서 몸을 오므려 한 바퀴 + 별/하트 팡팡
-      if(!TR.spunThisJump && TR.vy >= 0 && TR.h > TR.peakCur * 0.32){
-        TR.spunThisJump = true;
-        TR.phase = 'tuck'; TR.tuckStart = now; TR.spins += 1;
+      // 정점: 반짝이 팡팡 (회전 없이!) + 살짝 반짝 소리
+      if(!TR.apexFired && TR.vy >= 0 && TR.h > TR.peakCur * 0.3){
+        TR.apexFired = true;
         const c = $id('tramp-char'), box = $id('tramp-sparks');
         if(c && box){
           const r = c.getBoundingClientRect();
-          PH.spawnSparks(box, r.left + r.width / 2, r.top + r.height * 0.42, 10, ['⭐', '💖', '✨', '💫'], 110);
+          PH.spawnSparks(box, r.left + r.width / 2, r.top + r.height * 0.42, 8, ['⭐', '💖', '✨', '💫'], 95);
         }
         PH.sfx.chime();
       }
-      if(TR.phase === 'tuck' && now - TR.tuckStart >= TR.tuckDur){
-        TR.phase = 'fall'; TR.rot = 0;
-      } else if(TR.phase === 'rise' && TR.vy >= 0 && !TR.spunThisJump){
-        TR.phase = 'fall';
-      }
+      if(TR.phase === 'rise' && TR.vy >= 0) TR.phase = 'fall';
       if(TR.h <= 0 && TR.vy > 0){
-        TR.h = 0; TR.vy = 0; TR.air = false; TR.phase = 'land'; TR.landAt = now; TR.rot = 0;
+        TR.h = 0; TR.vy = 0; TR.air = false; TR.phase = 'land'; TR.landAt = now;
         trMatBounce();
       }
       trUpdateHud();
-    } else if(TR.phase === 'land' && now - TR.landAt >= 250){
+    } else if(TR.phase === 'land' && now - TR.landAt >= 260){
       TR.phase = 'idle';
     }
     trSetH(now);
@@ -179,7 +165,7 @@
   }
   function trReset(){
     trStop();
-    TR.h = 0; TR.vy = 0; TR.air = false; TR.rot = 0; TR.spunThisJump = false; TR.phase = 'idle'; TR.tuck = 1; TR.sx = 1; TR.sy = 1; TR.tilt = 0;
+    TR.h = 0; TR.vy = 0; TR.air = false; TR.rot = 0; TR.tuck = 1; TR.apexFired = false; TR.phase = 'idle'; TR.sx = 1; TR.sy = 1; TR.tilt = 0;
     trSetH();
   }
 
@@ -194,8 +180,71 @@
     sweetpotato: { emoji: '🍠', name: '고구마' }
   };
   const BBQ_MAX = 4;
-  const BBQ = { pick: 'sausage', items: [], plate: [], eaten: 0, timer: 0, sizzleTimer: 0, crackleTimer: 0, munchTimer: 0, seq: 0, last: 0 };
+  const BBQ = { pick: 'sausage', items: [], plate: [], eaten: 0, timer: 0, sizzleTimer: 0, crackleTimer: 0, emberTimer: 0, munchTimer: 0, seq: 0, last: 0 };
   const BBQ_DEFAULT = '음식을 고르고 모닥불을 톡! 타닥타닥 구워지면 캠핑의자 친구들이 냠냠 먹어요';
+
+  /* ---------- 🔥 모닥불 배경 좌표 계산 ----------
+     배경 그림(캠핑장)의 의자·모닥불 위치를 실제 화면(cover 잘림 포함)에 맞춰
+     --seat-l/--seat-r/--seat-y/--diner-h/--fire-* 를 계산해요. */
+  const CAMP_BG = {
+    narrow: { iw:768,  ih:1279, pinkX:0.213, blueX:0.790, seatY:0.748, backY:0.652,
+              fireX:0.5, fireBase:0.838, fireTop:0.766, fireW:0.395 },
+    wide:   { iw:1024, ih:1024, pinkX:0.298, blueX:0.733, seatY:0.657, backY:0.566,
+              fireX:0.5, fireBase:0.778, fireTop:0.688, fireW:0.30 }
+  };
+  function campLayout(){
+    const scene = document.querySelector('.camp-scene');
+    const stage = $id('camp-stage');
+    const bgEl = scene ? scene.querySelector('.camp-bg') : null;
+    if(!scene || !stage || !bgEl) return;
+    const sr = stage.getBoundingClientRect();
+    if(sr.width < 40 || sr.height < 40) return;
+    const bcs = getComputedStyle(bgEl);
+    const isWide = (bcs.backgroundImage || '').indexOf('wide') >= 0;
+    const info = isWide ? CAMP_BG.wide : CAMP_BG.narrow;
+    const W = sr.width, H = sr.height;
+    const scale = Math.max(W / info.iw, H / info.ih);
+    const dw = info.iw * scale, dh = info.ih * scale;
+    const posRaw = (bcs.backgroundPosition || '50% 100%').trim().split(/\s+/);
+    const px = posRaw[0] || '50%', py = posRaw[1] || '50%';
+    const off = (val, cont, drawn) => {
+      if(/%$/.test(val)) return (cont - drawn) * (parseFloat(val) / 100);
+      if(val === 'left' || val === 'top') return 0;
+      if(val === 'right' || val === 'bottom') return cont - drawn;
+      return parseFloat(val) || 0;
+    };
+    const offX = off(px, W, dw), offY = off(py, H, dh);
+    const mapY = v => ((offY + v * dh) / H) * 100;
+    const mapX = v => ((offX + v * dw) / W) * 100;
+    const seatP = mapY(info.seatY), backP = mapY(info.backY);
+    const pinkX = mapX(info.pinkX), blueX = mapX(info.blueX);
+    const fireBase = mapY(info.fireBase), fireTop = mapY(info.fireTop);
+    const fireWpx = (info.fireW * dw);
+    const diff = Math.max(2, seatP - backP);
+    scene.style.setProperty('--seat-l', pinkX.toFixed(2) + '%');
+    scene.style.setProperty('--seat-r', blueX.toFixed(2) + '%');
+    scene.style.setProperty('--seat-y', (seatP + diff * 0.16).toFixed(2) + '%');
+    scene.style.setProperty('--diner-h', Math.max(15, diff * 1.74).toFixed(2) + '%');
+    scene.style.setProperty('--fire-w', Math.round(Math.max(90, Math.min(fireWpx, W * 0.62))) + 'px');
+    scene.style.setProperty('--fire-b', Math.max(4, (100 - fireBase)).toFixed(2) + '%');
+    scene.style.setProperty('--fire-h', Math.round(Math.max(90, (fireBase - fireTop) / 100 * H * 1.65)) + 'px');
+    scene.style.setProperty('--cook-b', Math.max(20, (100 - fireTop) + 1.5).toFixed(2) + '%');
+  }
+
+  function bbqSpawnEmber(){
+    if(PH.current !== 'backyard' || YARD.tab !== 'bbq') return;
+    const box = $id('camp-sparks');
+    if(!box || box.children.length > 14) return;
+    const s = document.createElement('span');
+    const l = 34 + Math.random() * 32;                       // 불꽃 위 좌우 랜덤
+    s.style.left = l + '%';
+    s.style.bottom = (34 + Math.random() * 22) + '%';
+    s.style.animationDuration = (1.1 + Math.random() * 0.9).toFixed(2) + 's';
+    s.style.setProperty('--ex', (Math.random() * 30 - 15).toFixed(0) + 'px');
+    s.style.width = s.style.height = (3 + Math.random() * 3).toFixed(1) + 'px';
+    box.appendChild(s);
+    setTimeout(() => { try{ s.remove(); }catch(e){} }, 2200);
+  }
 
   function bbqInfo(text){
     const el = $id('bbq-info');
@@ -380,10 +429,12 @@
       }
       if(!BBQ.sizzleTimer) BBQ.sizzleTimer = setInterval(bbqSizzle, 280);
       if(!BBQ.crackleTimer) BBQ.crackleTimer = setInterval(bbqCrackle, 560);
+      if(!BBQ.emberTimer) BBQ.emberTimer = setInterval(bbqSpawnEmber, 260);
     } else {
       if(BBQ.timer){ clearInterval(BBQ.timer); BBQ.timer = 0; }
       if(BBQ.sizzleTimer){ clearInterval(BBQ.sizzleTimer); BBQ.sizzleTimer = 0; }
       if(BBQ.crackleTimer){ clearInterval(BBQ.crackleTimer); BBQ.crackleTimer = 0; }
+      if(BBQ.emberTimer){ clearInterval(BBQ.emberTimer); BBQ.emberTimer = 0; }
     }
   }
 
@@ -721,7 +772,7 @@
       p.classList.toggle('on', on);
     });
     if(name === 'trampoline'){ trStart(); } else { trStop(); }
-    if(name === 'bbq'){ bbqLoop(true); } else { bbqLoop(false); }
+    if(name === 'bbq'){ bbqLoop(true); campLayout(); requestAnimationFrame(campLayout); setTimeout(campLayout, 120); } else { bbqLoop(false); }
     if(name === 'garden'){ gdRenderSign(); }
     if(!silent) PH.sfx.tick();
   }
@@ -788,6 +839,8 @@
     // 이름·친구가 바뀌면 팻말 글씨도 새로 써요
     document.addEventListener('ph:name', () => { if(GD.sign) gdRenderSign(); });
     PH.onChar(() => { if(GD.sign) gdRenderSign(); });
+    window.addEventListener('resize', () => { if(PH.current === 'backyard' && YARD.tab === 'bbq') campLayout(); });
+    window.addEventListener('orientationchange', () => { if(PH.current === 'backyard' && YARD.tab === 'bbq') setTimeout(campLayout, 150); });
   });
 
   PH.rooms.backyard = {
@@ -796,6 +849,7 @@
       trUpdateHud();
       setTab(YARD.tab, true);
       gdRenderAll();
+      if(YARD.tab === 'bbq') { campLayout(); requestAnimationFrame(campLayout); setTimeout(campLayout, 160); }
     },
     onLeave(){
       trReset();
@@ -806,6 +860,8 @@
   PH.backyard = {
     setTab,
     get tab(){ return YARD.tab; },
+    get campLayoutFn(){ return campLayout; },
+    campLayout,
     tramp: {
       bounce: trBounce,
       get phase(){ return TR.phase; },

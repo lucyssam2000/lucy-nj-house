@@ -136,6 +136,13 @@
     wrap.style.width = w + 'px';
     wrap.style.height = h + 'px';
   }
+  function relayout(){
+    // 방이 막 보여진 직후 폭이 잡히기 전에 계산했을 수 있어서 두어 번 다시 맞춘다
+    layout();
+    requestAnimationFrame(layout);
+    setTimeout(layout, 80);
+    setTimeout(layout, 220);
+  }
 
   /* ---------- 마법 처리 ---------- */
   function blurChannel(arr, W, H, radius, passes){
@@ -669,8 +676,10 @@
       const ro = new ResizeObserver(() => { if(PH.current === 'dress') layout(); });
       ro.observe(wrap.parentElement);
       ro.observe(stage);
+      if(wrap.parentElement.parentElement) ro.observe(wrap.parentElement.parentElement);
     }
     window.addEventListener('resize', () => { if(PH.current === 'dress') layout(); });
+    window.addEventListener('orientationchange', () => { if(PH.current === 'dress') setTimeout(layout, 120); });
 
     PH.onChar(id => {
       if(PH.current === 'dress' && !magicBusy){
@@ -682,7 +691,8 @@
 
   PH.rooms.dress = {
     onEnter(){
-      requestAnimationFrame(() => { layout(); drawBg(); });
+      relayout();
+      drawBg();
       charBox && charBox.classList.add('idle');
     }
   };

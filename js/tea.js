@@ -33,7 +33,11 @@
   let creamScore = 0;
   let creamPct = 0;
   let creamNotified = false;
-  let cut = null;                  // [x0, x1]
+  let cut = null;                  // [x0, x1] 잘려 나간 자리
+  let cutMode = false;             // 🔪 케이크 자르기 모드 (손가락으로 쓱—)
+  let cutTrace = null;             // [{x,y}...] 자르는 손가락 궤적
+  let sliceAnim = null;            // { start } 갈라지는 애니메이션
+  let splitRaf = 0;
   let fruitKind = 'strawberry';
   let coffeeLevel = 0;             // 0..3
   let drag = null;
@@ -117,10 +121,23 @@
     return false;
   }
   function gapClip(g){
+    const gp = currentGap();
     g.beginPath();
     g.rect(0, 0, W, H);
-    g.rect(GAP[0], 96, GAP[1] - GAP[0], 300);
+    g.rect(gp[0], 96, gp[1] - gp[0], 300);
     g.clip('evenodd');
+  }
+  // 지금 보이는 칼틈 (자르는 순간 촥- 하고 벌어져요)
+  function currentGap(){
+    if(!cut) return [300, 300];
+    const cx = (cut[0] + cut[1]) / 2;
+    let e = 1;
+    if(sliceAnim){
+      const q = Math.max(0, Math.min(1, (performance.now() - sliceAnim.start) / 280));
+      e = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
+    }
+    const half = 54 * e;
+    return [cx - half, cx + half];
   }
 
   /* ---------- 그리기 ---------- */
@@ -338,6 +355,33 @@
     if(cut) gapClip(kctx);
     strokeOutline(kctx);
     kctx.restore();
+    // 자른 자리 양쪽 가장자리 선 (촥— 하고 갈라진 결)
+    if(cut){
+      const gp = currentGap();
+      kctx.save();
+      kctx.strokeStyle = 'rgba(120,72,32,.7)'; kctx.lineWidth = 3; kctx.lineCap = 'round';
+      kctx.beginPath(); kctx.moveTo(gp[0], 118); kctx.lineTo(gp[0], 330); kctx.stroke();
+      kctx.beginPath(); kctx.moveTo(gp[1], 118); kctx.lineTo(gp[1], 330); kctx.stroke();
+      kctx.strokeStyle = 'rgba(255,246,224,.85)'; kctx.lineWidth = 2;
+      kctx.beginPath(); kctx.moveTo(gp[0] + 3, 120); kctx.lineTo(gp[0] + 3, 328); kctx.stroke();
+      kctx.beginPath(); kctx.moveTo(gp[1] - 3, 120); kctx.lineTo(gp[1] - 3, 328); kctx.stroke();
+      kctx.restore();
+    }
+    // 손가락으로 그은 칼자국 미리보기
+    if(cutTrace && cutTrace.length){
+      kctx.save();
+      kctx.lineCap = 'round'; kctx.lineJoin = 'round';
+      kctx.strokeStyle = 'rgba(255,255,255,.95)'; kctx.lineWidth = 6;
+      kctx.beginPath(); kctx.moveTo(cutTrace[0].x, cutTrace[0].y);
+      for(let i = 1; i < cutTrace.length; i++) kctx.lineTo(cutTrace[i].x, cutTrace[i].y);
+      kctx.stroke();
+      kctx.strokeStyle = 'rgba(140,82,34,.9)'; kctx.lineWidth = 2.2;
+      kctx.stroke();
+      const last = cutTrace[cutTrace.length - 1];
+      kctx.fillStyle = '#ffe27a';
+      PH.star4(kctx, last.x, last.y, 13, 1);
+      kctx.restore();
+    }
   }
   function scheduleRedraw(){
     if(rafPending) return;
@@ -376,7 +420,8 @@
     off.width = W; off.height = H;
     const og = off.getContext('2d');
     renderCakeFull(og);
-    const sx0 = GAP[0], sx1 = GAP[1], sy0 = 118, sy1 = 352;
+    const pcx = cut ? (cut[0] + cut[1]) / 2 : 300;
+    const sx0 = pcx - 54, sx1 = pcx + 54, sy0 = 118, sy1 = 352;
     const sw = sx1 - sx0, sh = sy1 - sy0;
     const dh = 192, dw = sw * dh / sh;
     const dx = 150 - dw / 2, dy = 196 - dh;
@@ -402,23 +447,25 @@
     const done2 = toppings.length > 0;
     const done3 = !!cut;
     const done4 = coffeeLevel >= 3;
-    const active = !done1 ? 1 : !done2 ? 2 : !done3 ? 3 : (!done4 ? 4 : 0);
+    const active = cutMode ? 3 : (!done1 ? 1 : !done2 ? 2 : !done3 ? 3 : (!done4 ? 4 : 0));
     document.querySelectorAll('#kitchen-steps .kstep').forEach(el => {
       const s = Number(el.dataset.step);
       const done = s === 1 ? done1 : s === 2 ? done2 : s === 3 ? done3 : done4;
       el.classList.toggle('done', done);
-      el.classList.toggle('on', s === active || (s === 4 && !done4 && coffeeLevel > 0));
+      el.classList.toggle('on', s === active || (s === 4 && !done4 && coffeeLevel > 0) || (s === 3 && cutMode));
     });
     let tip;
-    if(active === 1) tip = '케이크 위를 손가락으로 문지르면 하얀 크림이 보들보들 발려요 🥣';
+    if(cutMode) tip = '🔪 케이크 위를 손가락으로 쓱— 그어 보세요! 촥! 하고 조각이 접시로 통통! 🍰';
+    else if(active === 1) tip = '케이크 위를 손가락으로 문지르면 하얀 크림이 보들보들 발려요 🥣 (다른 단계에서도 언제든 크림을 발라요)';
     else if(active === 2) tip = '이제 과일을 골라 케이크 위를 톡톡 눌러 꾸며 보아요 🍓';
-    else if(active === 3) tip = '🔪 잘라서 접시에 담기를 눌러 조각 케이크를 접시에 올려 보아요 🍰';
+    else if(active === 3) tip = '🔪 케이크 자르기를 누른 뒤 케이크 위를 쓱— 그어 조각을 접시에 올려 보세요 🍰';
     else if(active === 4) tip = '☕ 커피 포트를 톡 눌러 따뜻한 커피를 따라 보아요!';
     else tip = '티파티 준비 완성! 🎉 케이크도 커피도 멋져요';
     if(tipEl) tipEl.textContent = tip;
     if(cutBtn){
       cutBtn.disabled = !!cut;
-      cutBtn.textContent = cut ? '✅ 접시에 담았어요' : '🔪 잘라서 접시에 담기';
+      cutBtn.textContent = cut ? '✅ 접시에 담았어요' : (cutMode ? '✂️ 케이크를 쓱 그어 보세요!' : '🔪 케이크 자르기');
+      cutBtn.classList.toggle('cutting', cutMode && !cut);
     }
   }
   function applyCoffee(){
@@ -432,7 +479,7 @@
   function addTopping(kind, x, y){
     if(kind && FRUITS[kind]) fruitKind = kind;
     if(!insideCake(x, y)) return false;
-    if(cut && x >= GAP[0] && x <= GAP[1]){ PH.toast('잘려 나간 자리예요! 다른 곳에 올려 주세요 🍓'); return false; }
+    if(cut && x >= cut[0] && x <= cut[1]){ PH.toast('잘려 나간 자리예요! 다른 곳에 올려 주세요 🍓'); return false; }
     toppings.push({ kind: fruitKind, x, y, rot: PH.rand(-0.28, 0.28), born: performance.now() });
     updateToppingCount();
     updateSteps();
@@ -484,27 +531,72 @@
   }
   function resetCake(){
     strokes = []; toppings = []; creamScore = 0; creamNotified = false; cut = null;
+    cutMode = false; cutTrace = null; sliceAnim = null;
     setCreamPct(); updateToppingCount();
-    if(plateWrap) plateWrap.hidden = true;
+    if(plateWrap){ plateWrap.hidden = true; plateWrap.classList.remove('hop'); }
     updateSteps();
     redraw();
     PH.sfx.swoosh();
     PH.toast('새 스펀지 케이크를 준비했어요 🎂');
   }
-  function cutCake(){
+  /* ---------- 🔪 케이크 자르기: 버튼 → 손가락으로 쓱— → 촥! ---------- */
+  function startCutMode(){
     if(cut){ PH.toast('이미 접시에 담았어요! 새 케이크로 또 만들어 보아요 🍰'); return false; }
     if(creamPct < 12){ PH.toast('먼저 케이크에 하얀 크림을 발라 주세요 🥣'); return false; }
-    cut = [GAP[0], GAP[1]];
-    drawSlicePlate();
-    if(plateWrap) plateWrap.hidden = false;
-    redraw();
-    updateSteps();
-    PH.sfx.swoosh();
+    if(cutMode) return true;
+    cutMode = true;
+    PH.sound.ensure();
     PH.sfx.plink();
-    PH.sfx.bell(880, .16, .5);
-    PH.toast('조각 케이크를 예쁜 접시에 담았어요 🍰');
+    updateSteps();
+    PH.toast('🔪 케이크 위를 손가락으로 쓱— 그어 보세요!');
     return true;
   }
+  function splitLoop(){
+    if(splitRaf) return;
+    const step = () => {
+      splitRaf = 0;
+      redraw();
+      if(sliceAnim && (performance.now() - sliceAnim.start) < 300) splitRaf = requestAnimationFrame(step);
+      else sliceAnim = null;
+    };
+    splitRaf = requestAnimationFrame(step);
+  }
+  function animateSliceHop(cx){
+    if(!plateWrap || !kcanvas || !sceneEl) return;
+    const cr = kcanvas.getBoundingClientRect(), pr = plateWrap.getBoundingClientRect(), sr = sceneEl.getBoundingClientRect();
+    if(cr.width < 10 || pr.width < 10) return;
+    const startX = cr.left - sr.left + cx / W * cr.width;
+    const startY = cr.top - sr.top + 250 / H * cr.height;
+    const endX = pr.left - sr.left + pr.width / 2;
+    const endY = pr.top - sr.top + pr.height * 0.55;
+    plateWrap.style.setProperty('--hop-x', (startX - endX).toFixed(1) + 'px');
+    plateWrap.style.setProperty('--hop-y', (startY - endY).toFixed(1) + 'px');
+    plateWrap.classList.remove('hop');
+    void plateWrap.offsetWidth;
+    plateWrap.classList.add('hop');
+  }
+  function sliceAt(cx){
+    if(cut){ PH.toast('이미 접시에 담았어요! 새 케이크로 또 만들어 보아요 🍰'); return false; }
+    if(!cutMode && creamPct < 12){ PH.toast('먼저 케이크에 하얀 크림을 발라 주세요 🥣'); return false; }
+    cx = Math.max(196, Math.min(404, cx == null ? 300 : cx));
+    cut = [cx - 54, cx + 54];
+    cutMode = false; cutTrace = null;
+    sliceAnim = { start: performance.now() };
+    PH.sound.ensure();
+    PH.sfx.slice(3);               // 촥! 촥! 촥!
+    drawSlicePlate();
+    if(plateWrap){
+      plateWrap.hidden = false;
+      plateWrap.classList.remove('hop');
+      requestAnimationFrame(() => animateSliceHop(cx));
+    }
+    redraw();
+    splitLoop();
+    updateSteps();
+    PH.toast('촥! 조각 케이크가 접시로 통통! 🍰');
+    return true;
+  }
+  function cutCake(){ return startCutMode(); }
 
   function pourCoffee(){
     PH.sound.ensure();
@@ -561,6 +653,15 @@
     e.preventDefault();
     PH.sound.ensure();
     const p = logical(e);
+    if(cutMode){
+      // 🔪 자르기 모드: 손가락이 지나간 자리에 칼자국이 그려져요
+      cutTrace = [{ x: p.x, y: p.y }];
+      drag = { id: e.pointerId, mode:'cut', sx: p.x, sy: p.y, lx: p.x, ly: p.y, moved: 0, tick: 0 };
+      try{ kcanvas.setPointerCapture(e.pointerId); }catch(err){}
+      PH.sfx.sliceTick();
+      redraw();
+      return;
+    }
     drag = { id: e.pointerId, sx: p.x, sy: p.y, lx: p.x, ly: p.y, moved: 0, stroke: null };
     try{ kcanvas.setPointerCapture(e.pointerId); }catch(err){}
   }
@@ -568,6 +669,17 @@
     if(!drag || e.pointerId !== drag.id) return;
     e.preventDefault();
     const p = logical(e);
+    if(drag.mode === 'cut'){
+      if(!cutTrace) cutTrace = [{ x: drag.sx, y: drag.sy }];
+      const last = cutTrace[cutTrace.length - 1];
+      const d = Math.hypot(p.x - last.x, p.y - last.y);
+      if(d < 2) return;
+      cutTrace.push({ x: p.x, y: p.y });
+      drag.moved += d;
+      if(drag.moved - drag.tick > 55){ drag.tick = drag.moved; PH.sfx.sliceTick(); }
+      scheduleRedraw();
+      return;
+    }
     const d = Math.hypot(p.x - drag.lx, p.y - drag.ly);
     if(d < 0.5) return;
     drag.moved += d;
@@ -594,6 +706,27 @@
   function onUp(e){
     if(!drag || e.pointerId !== drag.id) return;
     const dg = drag; drag = null;
+    if(dg.mode === 'cut'){
+      const tr = cutTrace || [];
+      cutTrace = null;
+      // 케이크 근처를 톡 쳐도, 쓱— 그어도 잘려요
+      const lastP = tr.length ? tr[tr.length - 1] : { x: dg.sx, y: dg.sy };
+      const inCakeArea = (p) => p.x >= 110 && p.x <= 490 && p.y >= 60 && p.y <= 380;
+      if(!inCakeArea({ x: dg.sx, y: dg.sy }) && !inCakeArea(lastP)){
+        PH.toast('케이크 위를 쓱— 그어 주세요 🔪');
+        PH.sfx.popSoft();
+        updateSteps();
+        scheduleRedraw();
+        return;
+      }
+      // 자른 위치: 궤적의 가운데(톡 친 경우 그 x)
+      let cx = dg.sx;
+      if(tr.length >= 2){
+        cx = tr.reduce((s, q) => s + q.x, 0) / tr.length;
+      }
+      sliceAt(cx);
+      return;
+    }
     if(dg.stroke){
       if(dg.stroke.length < 2) strokes.pop();
       PH.sfx.popSoft();
@@ -611,7 +744,7 @@
     PH.tap($('cream-auto'), autoCream);
     PH.tap($('cake-reset'), resetCake);
     PH.tap($('cake-undo'), undoTopping);
-    PH.tap($('cake-cut'), cutCake);
+    PH.tap($('cake-cut'), startCutMode);
     PH.tap($('coffee-pour'), pourCoffee);
     PH.tap($('coffee-pot'), pourCoffee);
     PH.tap($('coffee-empty'), emptyCoffee);
@@ -700,6 +833,7 @@
     get creamPct(){ return creamPct; },
     get coffeeLevel(){ return coffeeLevel; },
     get cut(){ return cut ? cut.slice() : null; },
+    get cutMode(){ return cutMode; },
     get toppings(){ return toppings.slice(); },
     get strokesCount(){ return strokes.length; },
     get fruitKind(){ return fruitKind; },
@@ -707,6 +841,8 @@
     setAsmr,
     fitCake,
     autoCream, resetCake, cutCake, pourCoffee, emptyCoffee, undoTopping,
+    startCutMode,
+    cutAt(x){ cutMode = true; return sliceAt(x); },
     addTopping(kind, x, y){ return addTopping(kind, x, y); },
     setFruit(kind){
       if(!FRUITS[kind]) return;

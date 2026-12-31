@@ -535,7 +535,7 @@
   function nextDrawing(){
     if(board && board.hasContent()) board.clear();
     hideNextRow();
-    rollPrompt();
+    rollPrompt({ modal: false });
     PH.sfx.swoosh();
     PH.sfx.sparkle();
     PH.toast('새 도화지! 다음 그림을 그려 보아요 🎨');
@@ -585,7 +585,7 @@
     }
     return ALL_PROMPTS[promptDeck[deckPos++]];
   }
-  function rollPrompt(){
+  function rollPrompt(opts){
     const next = drawPrompt();
     currentPrompt = next;
     promptEl.textContent = `${next.emoji} ${next.word}`;
@@ -594,12 +594,24 @@
     reactEl.textContent = `제시어는 ${next.emoji} ${next.word}! 천천히 편하게 그려 보세요 🖍️`;
     reactEl.classList.remove('thinking');
     reactEl.classList.remove('pop'); void reactEl.offsetWidth; reactEl.classList.add('pop');
-    openPromptModal(next);
+    // 가운데 큰 팝업은 "🎲 제시어 뽑기"를 직접 눌렀을 때만! (방에 들어오거나 다른 곳을 눌러도 뜨지 않아요)
+    const showModal = !!(opts && (opts === true || opts.modal));
+    if(showModal) openPromptModal(next);
   }
   function setFreeDraw(){
+    // 🖌️ 자유 그리기: 누르는 즉시 캔버스를 깨끗이 비워 새 그림을 시작해요
     currentPrompt = null;
     promptEl.textContent = '자유롭게 그려요 ✏️';
+    if(board){
+      board.clear();
+      if(board.undoStack) board.undoStack.length = 0;
+    }
+    hideNextRow();
+    reactEl.textContent = '새 도화지! 자유롭게 그리고 싶은 걸 그려 보아요 🖌️';
+    reactEl.classList.remove('thinking');
+    PH.sfx.swoosh();
     PH.sfx.tick();
+    PH.toast('그림판을 깨끗이 비웠어요! 자유롭게 그려요 🖌️');
   }
 
   /* ---------- 배경 ---------- */
@@ -769,20 +781,11 @@
     PH.toast('PNG 그림 파일로 저장했어요! 💾');
   }
   function hangDataUrl(dataUrl, title){
-    if(!PH.frames || !PH.frames.addFrame){ PH.toast('액자를 걸 수 없어요'); return; }
-    const res = PH.frames.addFrame(dataUrl, title);
-    if(res.ok){
-      PH.sfx.sparkle();
-      PH.toast('집 벽에 액자를 걸었어요! 🖼️ (1층 미술관 벽)');
-    } else {
-      PH.sfx.popSoft();
-      PH.toast(res.reason || '액자 자리가 가득 찼어요! 집 벽에서 하나를 떼어 주세요 🖼️', 2400);
-    }
+    // (1층 벽 액자 기능은 거실 스냅사진관으로 바뀌었어요 — 남은 호출은 조용히 무시)
+    return false;
   }
   function hangCurrent(){
-    if(!board.hasContent()){ PH.toast('먼저 그림을 그려 주세요 ✏️'); return; }
-    const dataUrl = makeComposite().toDataURL('image/png');
-    hangDataUrl(dataUrl, currentTitle());
+    PH.toast('그림은 📚 내 그림첩에 저장할 수 있어요!');
   }
 
   /* ---------- 캔버스 이벤트 ---------- */
@@ -863,7 +866,7 @@
     });
     PH.tap($('art-next'), nextDrawing);
     PH.tap($('art-next-save'), () => { saveToGallery(); });
-    PH.tap($('art-roll'), rollPrompt);
+    PH.tap($('art-roll'), () => rollPrompt({ modal: true }));
     const freeBtn = $('art-free');
     if(freeBtn) PH.tap(freeBtn, setFreeDraw);
     PH.tap($('art-guess'), () => speakGuess(true));
@@ -876,7 +879,6 @@
     }
     PH.tap($('art-save-gallery'), saveToGallery);
     PH.tap($('art-save-png'), savePng);
-    PH.tap($('art-hang'), hangCurrent);
     PH.tap($('art-gallery-btn'), () => {
       renderGallery();
       $('gallery-drawer').hidden = false;
@@ -888,10 +890,6 @@
     const modal = $('art-view-modal');
     PH.tap($('art-view-close'), closeViewer);
     if(modal) modal.addEventListener('pointerdown', e => { if(e.target === modal) closeViewer(); });
-    PH.tap($('art-view-hang'), () => {
-      const item = getGallery().find(it => it.id === viewingId);
-      if(item){ hangDataUrl(item.dataUrl, item.title); closeViewer(); }
-    });
     PH.tap($('art-view-delete'), () => {
       if(viewingId){ deleteGalleryItem(viewingId); closeViewer(); }
     });
@@ -957,7 +955,7 @@
     get deckLeft(){ return Math.max(0, promptDeck.length - deckPos); },
     PROMPTS, EXTRA_PROMPTS,
     get allPrompts(){ return ALL_PROMPTS; },
-    speakGuess, rollPrompt, nextDrawing, saveToGallery, savePng, hangCurrent,
+    speakGuess, rollPrompt, nextDrawing, saveToGallery, savePng, hangCurrent, setFreeDraw,
     computeFeatures: () => board ? computeFeatures(board.strokes) : null
   };
 })();

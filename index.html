@@ -21,7 +21,7 @@
 @font-face{font-family:'Jua';src:url('assets/Jua-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap;}
 @font-face{font-family:'Pretendard';src:url('assets/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap;}
 </style>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=6.1">
 </head>
 <body data-screen="entry">
 <audio id="bgm" src="assets/bgm.mp3" loop preload="auto"></audio>
@@ -191,10 +191,9 @@
         <span class="rb-plaque"><span class="rb-icon">📻</span><span class="rb-name">음악감상실</span></span>
       </button>
 
-      <div class="gallery-wall map-gallery">
-        <div class="gallery-wall-label">🖼️ 우리 집 미술관 <small>액자를 톡 누르면 크게 볼 수 있어요</small></div>
-        <div class="wall-frames" id="wall-frames"></div>
-      </div>
+      <button class="room-btn map-room mr-snap" data-go="snap" type="button" aria-label="거실 스냅사진관">
+        <span class="rb-plaque"><span class="rb-icon">📸</span><span class="rb-name">거실 스냅사진관</span></span>
+      </button>
 
       <button class="room-btn map-room mr-backyard" data-go="backyard" type="button" aria-label="뒷뜰 놀이터">
         <span class="rb-plaque"><span class="rb-icon">🌳</span><span class="rb-name">뒷뜰 놀이터</span></span>
@@ -308,8 +307,12 @@
         <button class="chip" data-kc-topper="flower" type="button">🌸 꽃</button>
         <button class="chip" data-kc-topper="cloud" type="button">☁️ 구름</button>
       </div>
-      <div class="panel-title">③ 스위치 소리 <small>(8가지 · 눌러서 미리 듣기)</small></div>
+      <div class="panel-title">③ 스위치 소리 <small>(12가지 · 눌러서 미리 듣기)</small></div>
       <div class="chip-row" id="kc-sounds">
+        <button class="chip chip-blue" data-kc-sound="blue" type="button">🔵 청축 딸깍</button>
+        <button class="chip" data-kc-sound="thock" type="button">🥁 도각도각</button>
+        <button class="chip" data-kc-sound="silent" type="button">🤫 저소음 톡톡</button>
+        <button class="chip" data-kc-sound="bubble" type="button">🫧 뽀용 버블</button>
         <button class="chip" data-kc-sound="pudding" type="button">🍮 쫀득 푸딩</button>
         <button class="chip" data-kc-sound="drop" type="button">💧 물방울</button>
         <button class="chip" data-kc-sound="marimba" type="button">🪵 맑은 마림바</button>
@@ -421,7 +424,7 @@
       <div class="kitchen-steps" id="kitchen-steps">
         <span class="kstep on" data-step="1">① 🥣 휘핑크림</span>
         <span class="kstep" data-step="2">② 🍓 과일 꾸미기</span>
-        <span class="kstep" data-step="3">③ 🔪 접시에 담기</span>
+        <span class="kstep" data-step="3">③ 🔪 케이크 자르기</span>
         <span class="kstep" data-step="4">④ ☕ 커피</span>
       </div>
       <div class="cake-tip" id="cake-tip">케이크 위를 손가락으로 문지르면 하얀 크림이 보들보들 발려요 🥣</div>
@@ -462,9 +465,10 @@
               <stop offset="0%" stop-color="#d79a62"/><stop offset="45%" stop-color="#a9683a"/><stop offset="100%" stop-color="#6f3d1e"/>
             </linearGradient>
             <linearGradient id="streamGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#c98a52"/><stop offset="100%" stop-color="#6f3d1e"/>
+              <stop offset="0%" stop-color="#9a5626"/><stop offset="100%" stop-color="#4f2810"/>
             </linearGradient>
             <clipPath id="cupClip"><path d="M154,95 Q182,102 210,95 L199,124 Q182,131 165,124 Z"/></clipPath>
+            <clipPath id="streamClip"><path d="M152,82 L212,82 L212,95 L200,125 Q182,132 164,125 L152,96 Z"/></clipPath>
           </defs>
           <!-- 받침 접시 -->
           <ellipse cx="182" cy="141" rx="46" ry="10" fill="rgba(80,50,20,.22)"/>
@@ -488,8 +492,11 @@
             <path d="M170,116 q-3,2 -4,4" stroke="#7ba05b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
             <circle cx="163" cy="117" r="2.4" fill="#9cc2e8"/>
           </g>
-          <!-- 커피 줄기 -->
-          <path class="tea-stream" d="M140,90 Q148,106 174,98" fill="none" stroke="url(#streamGrad)" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="70" stroke-dashoffset="70"/>
+          <!-- 커피 줄기 (찻잔 안쪽으로만 그려져요) -->
+          <g clip-path="url(#streamClip)">
+            <path class="tea-stream" d="M153,86 Q156,101 171,113" fill="none" stroke="url(#streamGrad)" stroke-width="5.6" stroke-linecap="round" stroke-dasharray="70" stroke-dashoffset="70"/>
+            <path class="tea-stream tea-stream-hi" d="M154,87 Q157,101 171,112" fill="none" stroke="#f6c890" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="70" stroke-dashoffset="70" opacity=".6"/>
+          </g>
           <!-- 티팟 -->
           <g class="teapot">
             <path d="M26,86 C4,80 2,112 26,112" fill="none" stroke="#f6efe1" stroke-width="7" stroke-linecap="round"/>
@@ -556,8 +563,8 @@
         <button class="mini-btn" id="cake-undo" type="button">↩️ 마지막 토핑 되돌리기</button>
         <span class="panel-count" id="topping-count">토핑 0개</span>
       </div>
-      <div class="panel-title">③ 🔪 잘라서 예쁜 접시에 담기</div>
-      <button class="primary-btn" id="cake-cut" type="button">🔪 잘라서 접시에 담기</button>
+      <div class="panel-title">③ 🔪 케이크 자르기 <small>(케이크 위를 손가락으로 쓱—)</small></div>
+      <button class="primary-btn" id="cake-cut" type="button">🔪 케이크 자르기</button>
       <div class="panel-title">④ ☕ 커피 따르기</div>
       <div class="chip-row">
         <button class="chip big" id="coffee-pour" type="button">☕ 커피 따르기</button>
@@ -631,7 +638,6 @@
         <button class="primary-btn" id="art-save-gallery" type="button">📚 내 그림첩에 저장</button>
         <button class="mini-btn" id="art-save-png" type="button">💾 이미지로 저장(PNG)</button>
       </div>
-      <button class="hang-btn" id="art-hang" type="button">🖼️ 벽 액자에 걸기</button>
       <button class="mini-btn wide" id="art-gallery-btn" type="button">📚 내 그림첩 열기 (<span id="art-gallery-count">0</span>)</button>
     </aside>
   </div>
@@ -661,7 +667,6 @@
       <div class="view-title" id="art-view-title"></div>
       <div class="view-date" id="art-view-date"></div>
       <div class="chip-row view-actions">
-        <button class="hang-btn" id="art-view-hang" type="button">🖼️ 벽 액자에 걸기</button>
         <button class="danger-btn" id="art-view-delete" type="button">🗑️ 삭제</button>
       </div>
     </div>
@@ -890,11 +895,38 @@
         <div class="camp-bg" aria-hidden="true"></div>
         <div class="camp-veil" aria-hidden="true"></div>
         <div class="camp-stage" id="camp-stage">
-          <!-- 🔥 모닥불: 장작 + 활활 타오르는 불꽃 -->
+          <!-- 🔥 모닥불: 쌓아 올린 장작 + 여러 겹 활활 타오르는 불꽃 -->
           <div class="camp-fire" id="camp-fire" aria-hidden="true">
             <span class="cf-glow"></span>
-            <span class="cf-logs"><i></i><i></i></span>
-            <span class="cf-flame f1"></span><span class="cf-flame f2"></span><span class="cf-flame f3"></span>
+            <span class="cf-logs" aria-hidden="true">
+              <i class="cf-log log-a"></i><i class="cf-log log-b"></i><i class="cf-log log-c"></i><i class="cf-log log-d"></i>
+            </span>
+            <svg class="cf-flames" viewBox="0 0 200 170" aria-hidden="true">
+              <defs>
+                <radialGradient id="cfOuter" cx="50%" cy="82%" r="72%">
+                  <stop offset="0%" stop-color="#ffb020"/><stop offset="45%" stop-color="#ff7a10"/><stop offset="82%" stop-color="#f04a00"/><stop offset="100%" stop-color="#e23c00" stop-opacity=".2"/>
+                </radialGradient>
+                <linearGradient id="cfMid" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stop-color="#ffd940"/><stop offset="52%" stop-color="#ffab1c"/><stop offset="100%" stop-color="#ff8a0a" stop-opacity=".75"/>
+                </linearGradient>
+                <linearGradient id="cfCore" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stop-color="#fffde0"/><stop offset="55%" stop-color="#fff08a"/><stop offset="100%" stop-color="#ffd13a" stop-opacity=".15"/>
+                </linearGradient>
+              </defs>
+              <g class="cf-layer cf-outer">
+                <path d="M100 20 C112 42 124 50 136 70 C154 100 146 140 100 144 C54 140 46 100 64 70 C76 50 88 42 100 20 Z" fill="url(#cfOuter)"/>
+                <path d="M64 68 C54 52 42 52 40 72 C38 92 48 110 60 120 C58 96 58 82 64 68 Z" fill="url(#cfOuter)" opacity=".92"/>
+                <path d="M138 72 C150 58 162 60 162 80 C162 100 152 114 142 122 C144 98 142 84 138 72 Z" fill="url(#cfOuter)" opacity=".92"/>
+              </g>
+              <g class="cf-layer cf-mid">
+                <path d="M100 48 C108 66 120 74 124 92 C130 116 120 138 100 140 C80 138 70 116 76 92 C80 74 92 66 100 48 Z" fill="url(#cfMid)"/>
+                <path d="M72 88 C68 76 58 82 60 96 C62 110 70 120 78 124 C74 110 72 100 72 88 Z" fill="url(#cfMid)" opacity=".9"/>
+                <path d="M128 90 C132 80 142 86 141 100 C140 114 132 122 124 126 C128 112 128 102 128 90 Z" fill="url(#cfMid)" opacity=".9"/>
+              </g>
+              <g class="cf-layer cf-core">
+                <path d="M100 84 C106 96 114 102 114 116 C114 130 108 138 100 138 C92 138 86 130 86 116 C86 102 94 96 100 84 Z" fill="url(#cfCore)"/>
+              </g>
+            </svg>
             <span class="cf-embers" id="camp-sparks"></span>
           </div>
           <!-- 🪑 캠핑의자에 나란히 앉은 친구와 루시 -->
@@ -936,7 +968,9 @@
           <div class="lawn-items" id="garden-items"></div>
           <div class="garden-sign" id="garden-sign" hidden>
             <span class="gs-board" id="garden-sign-text">루미의 꽃밭</span>
+            <span class="gs-tie" aria-hidden="true"></span>
             <span class="gs-post"></span>
+            <span class="gs-sprout" aria-hidden="true"><i class="leaf l1"></i><i class="leaf l2"></i><i class="bloom">🌸</i></span>
           </div>
           <span class="lawn-coat" aria-hidden="true"></span>
         </div>
@@ -966,25 +1000,79 @@
   </div>
 </section>
 
-<!-- ============ 액자 감상 모달 ============ -->
-<div class="modal" id="frame-modal" hidden>
-  <div class="modal-card frame-modal-card">
-    <button class="modal-close" id="frame-modal-close" type="button">✕</button>
-    <div class="frame-big frame-wood" id="frame-big"><img id="frame-big-img" alt="액자에 걸린 그림"></div>
-    <div class="frame-big-title" id="frame-big-title"></div>
-    <div class="frame-big-date" id="frame-big-date"></div>
-    <div class="panel-title" style="margin-top:10px">🎨 액자 테두리 색</div>
-    <div class="frame-colors" id="frame-color-row">
-      <button class="frame-color-btn" data-frame="wood" type="button"><i class="fc wood"></i>우드</button>
-      <button class="frame-color-btn" data-frame="gold" type="button"><i class="fc gold"></i>골드</button>
-      <button class="frame-color-btn" data-frame="pink" type="button"><i class="fc pink"></i>핑크</button>
-      <button class="frame-color-btn" data-frame="white" type="button"><i class="fc white"></i>화이트</button>
+<!-- ============ 9-2. 📸 거실 스냅사진관 ============ -->
+<section id="screen-snap" class="screen room snap-room">
+  <header class="room-bar">
+    <button class="home-btn" data-home type="button">🚪 다른 방으로</button>
+    <div class="room-title"><span>📸</span> 거실 스냅사진관 <small class="rt-sub">· 우리 집 거실 기념촬영</small></div>
+    <div class="bar-sounds">
+      <button class="sound-btn music-btn" data-music type="button">🎵 음악</button>
+      <button class="sound-btn sfx-btn" data-sfx type="button">🔊 효과음</button>
     </div>
-    <div class="chip-row view-actions">
-      <button class="danger-btn" id="frame-remove" type="button">🫳 액자 떼기</button>
+  </header>
+  <div class="room-body snap-body">
+    <div class="snap-main">
+      <div class="snap-stage" id="snap-stage">
+        <div class="host-corner host-tl" data-host="snap">
+          <div class="host-bubble" role="status" aria-live="polite"></div>
+          <div class="host-card">
+            <span class="host-face"><img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false"></span>
+            <span class="host-tag">루시</span>
+          </div>
+        </div>
+        <div class="snap-card" id="snap-card">
+          <canvas id="snap-canvas" width="900" height="1125" aria-label="거실 배경 앞에서 찍는 스냅사진 미리보기"></canvas>
+          <div class="snap-flash" id="snap-flash" aria-hidden="true"></div>
+          <div class="snap-count" id="snap-count" hidden></div>
+          <div class="snap-shot-mark" id="snap-shot-mark" hidden>찰칵! 📸</div>
+        </div>
+      </div>
+      <!-- 📸 찰칵! 셔터 독 — 뷰파인더 바로 아래(스크롤 없이!) -->
+      <div class="snap-dock" id="snap-dock">
+        <button id="snap-shoot" class="primary-btn shoot-btn" type="button">📸 찰칵!</button>
+        <button id="snap-save" class="mini-btn snap-save" type="button" disabled>💾 저장</button>
+        <button id="snap-print" class="mini-btn snap-print" type="button" disabled>🖨️ 인쇄</button>
+      </div>
     </div>
+
+    <aside class="room-panel snap-panel">
+      <div class="snap-label">누구를 찍을까요?</div>
+      <div class="chip-row snap-srcrow" id="snap-source">
+        <button class="chip src on" type="button" data-src="lucy"><span class="ci">👧</span>루시</button>
+        <button class="chip src" type="button" data-src="rui"><span class="ci">👦</span>루이</button>
+        <button class="chip src" type="button" data-src="lumi"><span class="ci">👧</span>루미</button>
+        <button class="chip src" type="button" data-src="cam"><span class="ci">📷</span>카메라</button>
+        <button class="chip src" type="button" data-src="upload"><span class="ci">🖼️</span>사진 올리기</button>
+      </div>
+      <div class="snap-label">어떤 거실 배경으로?</div>
+      <div class="chip-row snap-bgrow" id="snap-bg">
+        <button class="chip bgchip on" type="button" data-bg="sofa"><span class="ci">🛋️</span>포근한 소파</button>
+        <button class="chip bgchip" type="button" data-bg="bookshelf"><span class="ci">📚</span>가득한 책장</button>
+        <button class="chip bgchip" type="button" data-bg="window"><span class="ci">🌿</span>화분 창가</button>
+        <button class="chip bgchip" type="button" data-bg="fireplace"><span class="ci">🔥</span>따뜻한 벽난로</button>
+      </div>
+      <div class="slider-row">
+        <label for="snap-bokeh">🌫️ 배경 흐림</label>
+        <input type="range" id="snap-bokeh" min="0" max="100" value="55">
+        <output id="snap-bokeh-out">55</output>
+      </div>
+      <div class="chip-row snap-filterrow" id="snap-filter">
+        <button class="chip fchip on" type="button" data-filter="morning"><span class="ci">☀️</span>햇살</button>
+        <button class="chip fchip" type="button" data-filter="sunset"><span class="ci">🌇</span>노을</button>
+        <button class="chip fchip" type="button" data-filter="bw"><span class="ci">🎞️</span>빈티지 흑백</button>
+        <button class="chip fchip on" type="button" id="snap-stamp-btn" aria-pressed="true">📅 NEW JERSEY 2026</button>
+      </div>
+      <div class="snap-airow">
+        <button class="chip ai-chip on" type="button" id="snap-cutout" aria-pressed="true">✂️ 자동 누끼</button>
+        <button class="chip ai-chip on" type="button" id="snap-sticker" aria-pressed="true">🤍 흰 스티커 테두리</button>
+      </div>
+      <div class="ai-note" id="snap-ai-note">🔒 사진은 휴대폰 안에서만 처리돼요</div>
+    </aside>
+    <video id="snap-video" class="visually-hidden" playsinline muted></video>
+    <input type="file" id="snap-file" class="visually-hidden" accept="image/*">
+    <div id="print-area" class="print-area" aria-hidden="true"></div>
   </div>
-</div>
+</section>
 
 <!-- 🔒 사용 약속 (기기마다 처음 한 번) -->
 <div class="modal agree-modal" id="agree-modal" hidden>
@@ -1004,19 +1092,19 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/core.js"></script>
-<script src="js/draw.js"></script>
-<script src="js/slime.js"></script>
-<script src="js/keycap.js"></script>
-<script src="js/dress.js"></script>
-<script src="js/art.js"></script>
-<script src="js/tea.js"></script>
-<script src="js/music.js"></script>
-<script src="js/small.js"></script>
-<script src="js/backyard.js"></script>
-<script src="js/frames.js"></script>
-<script src="js/main.js"></script>
-<script src="js/drawalong.js"></script>
-<script src="js/nature.js"></script>
+<script src="js/core.js?v=6.1"></script>
+<script src="js/draw.js?v=6.1"></script>
+<script src="js/slime.js?v=6.1"></script>
+<script src="js/keycap.js?v=6.1"></script>
+<script src="js/dress.js?v=6.1"></script>
+<script src="js/art.js?v=6.1"></script>
+<script src="js/tea.js?v=6.1"></script>
+<script src="js/music.js?v=6.1"></script>
+<script src="js/small.js?v=6.1"></script>
+<script src="js/backyard.js?v=6.1"></script>
+<script src="js/main.js?v=6.1"></script>
+<script src="js/drawalong.js?v=6.1"></script>
+<script src="js/nature.js?v=6.1"></script>
+<script src="js/snap.js?v=6.1"></script>
 </body>
 </html>

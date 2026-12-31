@@ -16,8 +16,12 @@
     cat:'🐱', ribbon:'🎀', heart:'💖', star:'⭐',
     croissant:'🥐', cherry:'🍒', flower:'🌸', cloud:'☁️'
   };
-  // 🎵 8가지 서로 다른 귀여운 스위치 소리
+  // 🎵 12가지 스위치 소리 — 원래 있던 4가지(청축 포함!)를 그대로 살리고 새 소리 8가지를 나란히!
   const SOUNDS = {
+    blue:    { name:'청축 딸깍',   fn(){ PH.sfx.keyBlue(); } },
+    thock:   { name:'도각도각',     fn(){ PH.sfx.keyThock(); } },
+    silent:  { name:'저소음 톡톡', fn(){ PH.sfx.keySilent(); } },
+    bubble:  { name:'뽀용 버블',   fn(){ PH.sfx.keyBubble(); } },
     pudding: { name:'쫀득 푸딩',   fn(){ PH.sfx.keyPudding(); } },
     drop:    { name:'물방울',     fn(){ PH.sfx.keyDrop(); } },
     marimba: { name:'맑은 마림바', fn(){ PH.sfx.keyMarimba(); } },
@@ -27,27 +31,25 @@
     click:   { name:'경쾌한 클릭', fn(){ PH.sfx.keyCrisp(); } },
     bell:    { name:'부드러운 벨', fn(){ PH.sfx.keyBell(); } }
   };
-  // 예전 4가지 소리 이름 → 새 소리로 이어 주기
-  const SOUND_ALIAS = { blue:'click', thock:'wood', silent:'pudding', bubble:'drop' };
 
   const PICK_COLORS = ['pink','mint','sky','lemon','lavender','peach'];
   const PICK_TOP = ['cat','ribbon','heart','star','croissant','cherry','flower','cloud'];
-  const PICK_SND = ['pudding','drop','marimba','wood','chime','jelly','click','bell'];
+  const PICK_SND = ['blue','thock','bubble','silent','pudding','drop','marimba','wood','chime','jelly','click','bell'];
   function defaultKey(i){
     return { color: PICK_COLORS[i % PICK_COLORS.length], topper: PICK_TOP[i % PICK_TOP.length], sound: PICK_SND[i % PICK_SND.length] };
   }
   function makeState(){
     const arr = [];
     for(let i = 0; i < 9; i++) arr.push(defaultKey(i));
-    arr[0] = { color:'pink', topper:'cat', sound:'click' };
-    arr[1] = { color:'mint', topper:'ribbon', sound:'wood' };
-    arr[2] = { color:'sky', topper:'heart', sound:'drop' };
-    arr[3] = { color:'lemon', topper:'star', sound:'pudding' };
+    arr[0] = { color:'pink', topper:'cat', sound:'blue' };
+    arr[1] = { color:'mint', topper:'ribbon', sound:'thock' };
+    arr[2] = { color:'sky', topper:'heart', sound:'bubble' };
+    arr[3] = { color:'lemon', topper:'star', sound:'silent' };
     arr[4] = { color:'lavender', topper:'croissant', sound:'marimba' };
     arr[5] = { color:'peach', topper:'cherry', sound:'jelly' };
     arr[6] = { color:'mint', topper:'flower', sound:'chime' };
     arr[7] = { color:'pink', topper:'cloud', sound:'bell' };
-    arr[8] = { color:'sky', topper:'star', sound:'pudding' };
+    arr[8] = { color:'sky', topper:'star', sound:'drop' };
     return arr;
   }
   const GRIDS = ['4x1', '2x2', '3x3'];
@@ -55,14 +57,13 @@
   if(!Array.isArray(state) || state.length < 4){
     state = makeState();
   } else {
-    // 예전 4칸 저장 → 9칸으로 늘리고, 없어진 소리 이름은 새 소리로 바꿔요
+    // 예전 4칸 저장 → 9칸으로 늘리고, 잘못된 값은 기본 소리로
     while(state.length < 9) state.push(defaultKey(state.length));
     state = state.slice(0, 9);
     state.forEach(k => {
       if(!COLORS[k.color]) k.color = 'pink';
       if(!TOPPERS[k.topper]) k.topper = 'cat';
-      if(!SOUNDS[k.sound]) k.sound = SOUND_ALIAS[k.sound] || 'pudding';
-      if(!SOUNDS[k.sound]) k.sound = 'pudding';
+      if(!SOUNDS[k.sound]) k.sound = 'blue';
     });
   }
   let grid = PH.store.get('keycapGrid', '4x1');
@@ -131,8 +132,49 @@
     grid = g;
     if(selected >= keyCount()) selected = 0;
     buildKeys();
+    scheduleFit();
     save();
     PH.sfx.popSoft();
+  }
+
+  /* ---------- 📐 키캡 판 크기 맞춤 ----------
+     호스트 배지(위)와 안내 문구(아래) 사이의 빈 자리에 4×1 · 2×2 · 3×3 키캡이
+     하나도 잘리지 않고 전부 들어오도록 판 폭을 계산해요. */
+  let fitRaf = 0;
+  function fitBoard(){
+    if(!board || !stage) return null;
+    const sr = stage.getBoundingClientRect();
+    if(sr.width < 60 || sr.height < 60) return null;
+    const cols = grid === '4x1' ? 4 : grid === '2x2' ? 2 : 3;
+    const rows = grid === '3x3' ? 3 : grid === '2x2' ? 2 : 1;
+    const ratio = grid === '4x1' ? 0.72 : 0.86;      // 키캡 가로 / 세로
+    const cs = getComputedStyle(board);
+    const padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
+    const padT = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0;
+    const gapX = parseFloat(cs.columnGap || cs.gap) || 6;
+    const gapY = parseFloat(cs.rowGap || cs.gap) || 6;
+    const hostCard = stage.querySelector('.host-corner .host-card');
+    const hint = stage.querySelector('.stage-hint');
+    let top = sr.top + 6, bottom = sr.bottom - 6;
+    if(hostCard){ const hb = hostCard.getBoundingClientRect(); if(hb.height > 4) top = Math.max(top, hb.bottom + 4); }
+    if(hint){ const nb = hint.getBoundingClientRect(); if(nb.height > 4) bottom = Math.min(bottom, nb.top - 6); }
+    const availH = Math.max(120, bottom - top);
+    const availW = Math.max(80, sr.width - 10);
+    const maxByW = (availW - padL - padR - (cols - 1) * gapX) / cols;
+    const maxByH = ((availH - padT - padB - (rows - 1) * gapY) / rows) * ratio;
+    const capMax = grid === '4x1' ? 150 : grid === '2x2' ? 132 : 108;
+    const capW = Math.max(30, Math.min(maxByW, maxByH, capMax));
+    const boardW = Math.ceil(cols * capW + (cols - 1) * gapX + padL + padR);
+    board.style.width = boardW + 'px';
+    board.style.maxWidth = 'none';
+    // 위·아래 여백을 빈 자리에 맞춰 판이 정확히 그 사이 한가운데 오게
+    stage.style.paddingTop = Math.max(0, Math.round(top - sr.top)) + 'px';
+    stage.style.paddingBottom = Math.max(0, Math.round(sr.bottom - bottom)) + 'px';
+    return { capW: Math.round(capW), boardW: boardW, availH: Math.round(availH) };
+  }
+  function scheduleFit(){
+    if(fitRaf) return;
+    fitRaf = requestAnimationFrame(() => { fitRaf = 0; fitBoard(); });
   }
 
   function fxAt(keyEl){
@@ -275,10 +317,21 @@
     buildKeys();
     bind();
     bindUI();
+    if(window.ResizeObserver && stage){
+      const ro = new ResizeObserver(() => { if(PH.current === 'keycap') scheduleFit(); });
+      ro.observe(stage);
+    }
+    window.addEventListener('resize', () => { if(PH.current === 'keycap') scheduleFit(); });
+    window.addEventListener('orientationchange', () => { if(PH.current === 'keycap') setTimeout(scheduleFit, 150); });
   });
 
   PH.rooms.keycap = {
-    onEnter(){ updatePanel(); }
+    onEnter(){
+      updatePanel();
+      scheduleFit();
+      setTimeout(scheduleFit, 90);
+      setTimeout(scheduleFit, 260);
+    }
   };
   PH.keycap = {
     get state(){ return state; },
@@ -287,6 +340,7 @@
     get count(){ return keyCount(); },
     get soundIds(){ return Object.keys(SOUNDS); },
     setGrid,
+    fitBoard,
     select(i){ selected = Math.max(0, Math.min(keyCount() - 1, i)); updatePanel(); },
     press(i){ press(i, 'api' + Math.random()); setTimeout(() => release(Array.from(activePointers.keys()).pop()), 140); }
   };
