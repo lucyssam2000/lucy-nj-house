@@ -42,7 +42,7 @@
       sy = 1 - squash; sx = 1 + squash * 0.7;
     } else if(TR.air){
       const v = Math.max(-1, Math.min(1, -TR.vy / 1400));
-      sy = 1 + v * 0.07; sx = 1 - v * 0.045;
+      sy = 1 + v * 0.07; sx = 1 - v * 0.045; if(TR.spinning){ const curl = 1 - 0.25 * Math.sin(Math.min(1, TR.rot / 360) * Math.PI); sx *= curl; sy *= curl; }
       tilt = Math.sin(now / 260) * 3.5;
     }
     sp.style.setProperty('--sx', sx.toFixed(3));
