@@ -31,7 +31,23 @@
     const ch = $id('tramp-char');
     if(ch) ch.style.setProperty('--h', TR.h.toFixed(1) + 'px');
     const sp = $id('tramp-spin');
-    if(sp) sp.style.setProperty('--rot', TR.rot.toFixed(1) + 'deg');
+    if(!sp) return;
+    sp.style.setProperty('--rot', TR.rot.toFixed(1) + 'deg');
+    const now = performance.now();
+    const sinceLand = now - (TR.landAt || 0);
+    let sx = 1, sy = 1, tilt = 0;
+    if(sinceLand < 180){
+      const p = sinceLand / 180;
+      const squash = Math.sin(p * Math.PI) * 0.16;
+      sy = 1 - squash; sx = 1 + squash * 0.7;
+    } else if(TR.air){
+      const v = Math.max(-1, Math.min(1, -TR.vy / 1400));
+      sy = 1 + v * 0.07; sx = 1 - v * 0.045;
+      tilt = Math.sin(now / 260) * 3.5;
+    }
+    sp.style.setProperty('--sx', sx.toFixed(3));
+    sp.style.setProperty('--sy', sy.toFixed(3));
+    sp.style.setProperty('--tilt', tilt.toFixed(2) + 'deg');
   }
 
   function trUpdateHud(){
@@ -108,10 +124,13 @@
       }
       if(TR.h <= 0 && TR.vy > 0){
         TR.h = 0; TR.vy = 0; TR.air = false; TR.rot = 0; TR.spinning = false;
+        TR.landAt = t;
         trMatBounce();
       }
       trSetH();
       trUpdateHud();
+    } else if(t - (TR.landAt || 0) < 220){
+      trSetH();
     }
     TR.raf = requestAnimationFrame(trTick);
   }
