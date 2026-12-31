@@ -2,8 +2,8 @@
 (function(){
 'use strict';
 var css='.da-wrap{margin:14px auto;max-width:560px;text-align:center;font-family:inherit}'
-+'.da-toggle,.da-btn{background:#fff7e8;border:2px solid #d9a05b;color:#6b4423;border-radius:999px;padding:10px 16px;font-size:17px;font-weight:700;cursor:pointer;margin:4px}'
-+'.da-toggle{background:#ffe3ec;border-color:#e58bb1}'
++'.da-btn{background:#fff7e8;border:2px solid #d9a05b;color:#6b4423;border-radius:999px;padding:10px 16px;font-size:17px;font-weight:700;cursor:pointer;margin:4px}'
++'.da-toggle{white-space:nowrap}'
 +'.da-panel{background:#fffdf6;border:3px solid #ecd9b8;border-radius:22px;padding:14px;margin-top:10px;box-shadow:0 6px 18px rgba(120,80,30,.15)}'
 +'.da-bubble{position:relative;background:#fff;border:2px solid #f0c9d8;border-radius:18px;padding:12px 14px;font-size:19px;font-weight:700;color:#5b3a29;margin:8px 0 12px}'
 +'.da-bubble:after{content:"";position:absolute;left:44px;bottom:-12px;border:6px solid transparent;border-top:8px solid #f0c9d8}'
@@ -143,7 +143,7 @@ function inject(){
  var target=btns.filter(function(b){return b.textContent.indexOf('제시어 뽑기')>-1;})[0];
  if(!target)return;
  var anchor=target.parentElement||target;
- anchor.parentNode.insertBefore(build(),anchor.nextSibling);
+ var wrap=build();anchor.parentNode.insertBefore(wrap,anchor.nextSibling);var free=btns.filter(function(b){return b.textContent.indexOf('자유 그리기')>-1;})[0];var toggle=wrap.querySelector('.da-toggle');if(free&&toggle){toggle.className=(free.className?free.className+' ':'')+'da-toggle';toggle.textContent='따라 그리기';free.parentNode.insertBefore(toggle,free.nextSibling);}
 }
 setInterval(inject,700);inject();
 })();
