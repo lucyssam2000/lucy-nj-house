@@ -105,158 +105,49 @@
     });
   };
 
-  /* ---------- 캐릭터 · 코디(옷) ---------- */
+  /* ---------- 캐릭터 · 방문자 이름 ---------- */
   PH.chars = {
-    lucy: { id:'lucy', name:'루시', tag:'집 주인', gender:'girl', img:'assets/char-lucy.webp' },
+    lucy: { id:'lucy', name:'루시', tag:'집 주인 · 호스트', gender:'girl', img:'assets/char-lucy.webp', host:true },
     lumi: { id:'lumi', name:'루미', tag:'놀러 온 친구', gender:'girl', img:'assets/char-lumi.webp' },
     rui:  { id:'rui',  name:'루이', tag:'놀러 온 친구', gender:'boy',  img:'assets/char-rui.webp' }
   };
-  PH.styles = {
-    girl: [
-      { id:'dress',    name:'원피스',      emoji:'👗' },
-      { id:'pinafore', name:'멜빵치마',    emoji:'👚' },
-      { id:'teepants', name:'티셔츠+바지', emoji:'👕' }
-    ],
-    boy: [
-      { id:'suspenders', name:'멜빵반바지', emoji:'🩳' },
-      { id:'shirtpants', name:'셔츠+바지',  emoji:'👔' },
-      { id:'hoodie',     name:'후드티',     emoji:'🧥' }
-    ]
-  };
-  PH.outfitColors = {
-    pink:     { id:'pink',     name:'핑크',   hex:'#ff9fc4', dark:'#e06f9b', cup:'#ffcfdf' },
-    sky:      { id:'sky',      name:'하늘',   hex:'#8cc8ff', dark:'#5b9fe0', cup:'#cfe7ff' },
-    yellow:   { id:'yellow',   name:'노랑',   hex:'#ffd75e', dark:'#d9ae35', cup:'#ffedb8' },
-    mint:     { id:'mint',     name:'민트',   hex:'#8fe0c0', dark:'#57b591', cup:'#c9f2e2' },
-    lavender: { id:'lavender', name:'라벤더', hex:'#bfa8ff', dark:'#9276e0', cup:'#e0d5ff' },
-    cream:    { id:'cream',    name:'크림',   hex:'#f6e3c3', dark:'#c7ad86', cup:'#fff1da' }
-  };
-  const DEFAULT_OUTFITS = {
-    lucy: { style:'pinafore', color:'lavender' },
-    lumi: { style:'dress',    color:'pink' },
-    rui:  { style:'suspenders', color:'sky' }
-  };
+  PH.guests = ['lumi', 'rui'];
+
   PH.state = PH.state || {};
-  PH.state.outfits = Object.assign({}, DEFAULT_OUTFITS, PH.store.get('outfit', {}));
   PH.state.char = PH.store.get('char', 'lumi');
-  if(!PH.chars[PH.state.char]) PH.state.char = 'lumi';
+  if(PH.state.char !== 'lumi' && PH.state.char !== 'rui') PH.state.char = 'lumi';
+  const savedName = PH.store.get('name', '');
+  PH.state.name = (typeof savedName === 'string' ? savedName : '').trim().slice(0, 10);
 
-  PH.outfitOf = function(charId){
-    const c = PH.chars[charId] || PH.chars.lumi;
-    const o = PH.state.outfits[charId] || DEFAULT_OUTFITS[charId] || { style: PH.styles[c.gender][0].id, color:'pink' };
-    const styles = PH.styles[c.gender];
-    const style = styles.some(s => s.id === o.style) ? o.style : styles[0].id;
-    const color = PH.outfitColors[o.color] ? o.color : 'pink';
-    return { style, color };
+  // 방문자가 직접 쓴 이름 (빈칸이면 고른 친구 이름을 그대로 써요)
+  PH.getEnteredName = function(){ return PH.state.name || ''; };
+  PH.displayName = function(){
+    return PH.state.name || (PH.chars[PH.state.char] || PH.chars.lumi).name;
   };
-  PH.saveOutfit = function(charId, patch){
-    const cur = PH.outfitOf(charId);
-    PH.state.outfits[charId] = Object.assign({}, cur, patch);
-    PH.store.set('outfit', PH.state.outfits);
-    PH.refreshLooks();
-  };
-  PH.styleInfo = function(charId, styleId){
-    const g = (PH.chars[charId] || PH.chars.lumi).gender;
-    return PH.styles[g].find(s => s.id === styleId) || PH.styles[g][0];
-  };
-  PH.outfitLabel = function(charId){
-    const o = PH.outfitOf(charId);
-    const st = PH.styleInfo(charId, o.style);
-    const col = PH.outfitColors[o.color];
-    return `${st.emoji} ${st.name} · ${col.name}`;
+  PH.setName = function(raw){
+    const v = String(raw == null ? '' : raw).trim().slice(0, 10);
+    PH.state.name = v;
+    PH.store.set('name', v);
+    document.dispatchEvent(new CustomEvent('ph:name'));
+    return v;
   };
 
-  /* 옷 모양 SVG (viewBox 0 0 200 268) */
-  PH.outfitSvg = function(styleId, colorHex){
-    const stroke = 'stroke="rgba(80,58,36,.28)" stroke-width="2.6" stroke-linejoin="round"';
-    const dark = 'rgba(60,40,20,.16)';
-    const light = 'rgba(255,255,255,.55)';
-    const common = `fill="${colorHex}" ${stroke}`;
-    switch(styleId){
-      case 'dress':
-        return `
-          <path d="M62 24 Q74 10 86 17 L100 31 L114 17 Q126 10 138 24 Q146 62 142 112 L178 246 Q100 266 22 246 L58 112 Q54 62 62 24 Z" ${common}/>
-          <path d="M86 17 Q100 37 114 17 L108 8 Q100 19 92 8 Z" fill="#fffdf8" ${stroke}/>
-          <rect x="82" y="102" width="36" height="11" rx="4" fill="#fffdf8" opacity=".85"/>
-          <path d="M84 130 L68 244 M100 130 L100 252 M116 130 L132 244" stroke="${dark}" stroke-width="2.4" fill="none"/>
-          <path d="M74 60 Q88 68 92 84" stroke="${light}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-      case 'pinafore':
-        return `
-          <rect x="67" y="2" width="14" height="72" rx="4" ${common}/>
-          <rect x="119" y="2" width="14" height="72" rx="4" ${common}/>
-          <path d="M66 64 H134 V118 H66 Z" ${common}/>
-          <path d="M58 112 H142 L172 246 Q100 264 28 246 Z" ${common}/>
-          <circle cx="78" cy="78" r="3.4" fill="#fffdf8"/><circle cx="122" cy="78" r="3.4" fill="#fffdf8"/>
-          <path d="M85 138 L70 246 M100 136 L100 254 M115 138 L130 246" stroke="${dark}" stroke-width="2.4" fill="none"/>
-          <path d="M108 132 H138 L164 242 H152 Z" fill="${light}" opacity=".5"/>`;
-      case 'teepants':
-        return `
-          <path d="M64 122 H136 L134 262 H108 L100 172 L92 262 H66 Z" fill="${colorHex}" ${stroke}/>
-          <path d="M66 122 H134 L133 190 H67 Z" fill="${dark}" opacity=".55"/>
-          <path d="M68 22 Q100 40 132 22 L166 44 L150 72 L136 60 V124 H64 V60 L50 72 L34 44 Z" ${common}/>
-          <path d="M86 23 Q100 40 114 23 L107 15 Q100 26 93 15 Z" fill="#fffdf8" ${stroke}/>
-          <path d="M78 58 Q92 66 96 84" stroke="${light}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-      case 'suspenders':
-        return `
-          <path d="M64 26 Q100 42 136 26 L168 48 L154 76 L140 62 V124 H60 V62 L46 76 L32 48 Z" fill="#fffaf1" ${stroke}/>
-          <path d="M86 27 Q100 42 114 27 L107 18 Q100 30 93 18 Z" fill="#fffdf8" ${stroke}/>
-          <rect x="72" y="0" width="14" height="120" rx="4" ${common}/>
-          <rect x="114" y="0" width="14" height="120" rx="4" ${common}/>
-          <path d="M58 116 H142 L144 174 L128 248 H106 L100 182 L94 248 H72 L56 174 Z" ${common}/>
-          <circle cx="79" cy="112" r="4" fill="#fffdf8" ${stroke}/>
-          <circle cx="121" cy="112" r="4" fill="#fffdf8" ${stroke}/>
-          <path d="M100 122 V178" stroke="${dark}" stroke-width="2.4" fill="none"/>`;
-      case 'shirtpants':
-        return `
-          <path d="M66 116 H134 L132 264 H106 L100 170 L94 264 H70 Z" fill="${colorHex}" ${stroke}/>
-          <path d="M68 22 Q100 40 132 22 L166 44 L150 72 L136 60 V120 H64 V60 L50 72 L34 44 Z" ${common}/>
-          <path d="M86 23 L100 46 L114 23 L106 14 L100 30 L94 14 Z" fill="#fffdf8" ${stroke}/>
-          <circle cx="100" cy="66" r="2.6" fill="#fffdf8"/><circle cx="100" cy="86" r="2.6" fill="#fffdf8"/><circle cx="100" cy="106" r="2.6" fill="#fffdf8"/>
-          <path d="M78 56 Q90 62 94 78" stroke="${light}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-      case 'hoodie':
-      default:
-        return `
-          <path d="M64 30 Q100 12 136 30 L170 52 L156 130 L142 122 V170 H58 V122 L44 130 L30 52 Z" ${common}/>
-          <path d="M70 30 Q100 72 130 30 Q100 4 70 30 Z" fill="${colorHex}" ${stroke}/>
-          <path d="M70 30 Q100 58 130 30 Q100 52 70 30 Z" fill="${dark}"/>
-          <path d="M76 130 H124 L116 160 H84 Z" fill="${dark}"/>
-          <path d="M93 58 Q92 76 90 90 M107 58 Q108 76 110 90" stroke="#fffdf8" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-          <circle cx="90" cy="92" r="3" fill="#fffdf8"/><circle cx="110" cy="92" r="3" fill="#fffdf8"/>
-          <path d="M70 58 Q84 68 86 88" stroke="${light}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-    }
-  };
   PH.charLookInner = function(charId){
     const c = PH.chars[charId] || PH.chars.lumi;
-    const o = PH.outfitOf(charId);
-    const col = PH.outfitColors[o.color];
-    return `<img src="${c.img}" alt="${c.name}" draggable="false"><svg class="outfit-svg" viewBox="0 0 200 268" preserveAspectRatio="none" aria-hidden="true">${PH.outfitSvg(o.style, col.hex)}</svg>`;
+    return `<img src="${c.img}" alt="${c.name}" draggable="false">`;
   };
   PH.refreshLooks = function(root){
     (root || document).querySelectorAll('[data-look]').forEach(el => {
       const id = el.getAttribute('data-look');
       el.innerHTML = PH.charLookInner(id);
     });
-    // 코디 배지 갱신
-    document.querySelectorAll('[data-outfit-label]').forEach(el => {
-      el.textContent = PH.outfitLabel(el.getAttribute('data-outfit-label'));
-    });
-    document.querySelectorAll('[data-oc-dot]').forEach(el => {
-      const o = PH.outfitOf(el.getAttribute('data-oc-dot'));
-      el.style.background = PH.outfitColors[o.color].hex;
-    });
-    document.querySelectorAll('[data-outfit-badge]').forEach(el => {
-      const id = el.getAttribute('data-outfit-badge');
-      const o = PH.outfitOf(id);
-      const st = PH.styleInfo(id, o.style);
-      el.textContent = `${st.emoji} ${st.name}·${PH.outfitColors[o.color].name}`;
-    });
-    document.dispatchEvent(new CustomEvent('ph:outfit'));
+    document.dispatchEvent(new CustomEvent('ph:look'));
   };
 
   PH.charListeners = [];
   PH.onChar = function(fn){ PH.charListeners.push(fn); };
   PH.setChar = function(id){
-    if(!PH.chars[id]) return;
+    if(id !== 'lumi' && id !== 'rui') id = 'lumi';
     PH.state.char = id;
     PH.store.set('char', id);
     document.querySelectorAll('.who-card,.char-chip').forEach(b => {
@@ -266,11 +157,78 @@
       el.setAttribute('data-look', id);
     });
     document.querySelectorAll('[data-current-name]').forEach(el => { el.textContent = PH.chars[id].name; });
-    document.querySelectorAll('[data-current-label]').forEach(el => { el.textContent = PH.chars[id].name + ' · ' + PH.outfitLabel(id); });
-    document.querySelectorAll('[data-outfit-badge]').forEach(el => { el.setAttribute('data-outfit-badge', id); });
     PH.refreshLooks();
     PH.charListeners.forEach(fn => { try{ fn(id); }catch(e){ console.error(e); } });
   };
+
+  /* ---------- 호스트 루시 — 모든 방에 늘 곁에 (말풍선 + 통통·박수, 음성 없음) ---------- */
+  const HOST_LINES = {
+    slime:      ['우와 잘한다!', '{name}, 쫀득쫀득~', '슬라임이 반짝반짝!', '같이 놀자~'],
+    keycap:     ['딸깍딸깍! 좋아~', '우와 잘한다!', '{name}, 예쁜 키캡!', '같이 놀자~'],
+    dress:      ['{name}, 너무 예뻐!', '공주님 같아~', '우와 잘한다!', '같이 놀자~'],
+    tea:        ['냠냠 맛있겠다!', '우와 잘한다!', '{name}, 멋져!', '같이 놀자~'],
+    art:        ['우와 잘한다!', '{name}, 그림이 멋져!', '색이 예뻐~', '같이 놀자~'],
+    music:      ['우와 잘한다!', '{name}, 노래 좋아!', '같이 놀자~', '음악이 신나~'],
+    stars:      ['별이 반짝반짝!', '{name}, 별자리 예뻐!', '우와 잘한다!', '같이 놀자~'],
+    trampoline: ['우와 잘한다! 높이 뛰어!', '{name}, 통통!', '같이 놀자~', '더 높이!'],
+    bbq:        ['지글지글 맛있겠다!', '{name}, 잘 굽는다!', '우와 잘한다!', '같이 먹자~'],
+    garden:     ['{name}, 꽃밭 너무 예뻐!', '꽃이 활짝!', '우와 잘한다!', '같이 놀자~']
+  };
+  PH.host = (function(){
+    let hideTimer = 0, lastPick = 0, lastText = '';
+    function corner(){
+      const scr = document.querySelector('.screen.active');
+      return scr ? scr.querySelector('.host-corner') : null;
+    }
+    function key(){
+      const scr = document.body.dataset.screen;
+      if(scr === 'backyard') return (window.YARD && window.YARD.tab) || 'trampoline';
+      return scr;
+    }
+    function say(text, ms){
+      const c = corner();
+      if(!c || !text) return false;
+      const b = c.querySelector('.host-bubble');
+      if(!b) return false;
+      b.textContent = text;
+      b.classList.add('show');
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => b.classList.remove('show'), ms || 2400);
+      return true;
+    }
+    function line(k){
+      const pool = HOST_LINES[k] || HOST_LINES.art;
+      let t = PH.pick(pool);
+      if(t === lastText && pool.length > 1) t = pool[(pool.indexOf(t) + 1) % pool.length];
+      lastText = t;
+      return t.replace(/\{name\}/g, PH.displayName());
+    }
+    function pop(c, cls){
+      if(!c) return;
+      c.classList.remove(cls); void c.offsetWidth; c.classList.add(cls);
+      setTimeout(() => c.classList.remove(cls), 700);
+    }
+    function react(){
+      const c = corner();
+      if(!c) return;
+      const b = c.querySelector('.host-bubble');
+      const now = performance.now();
+      if(b && b.classList.contains('show') && now - lastPick < 700){
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => b.classList.remove('show'), 2400);
+        pop(c, 'hop');
+        return;
+      }
+      lastPick = now;
+      say(line(key()));
+      pop(c, (Math.random() < 0.5 ? 'hop' : 'clap'));
+    }
+    function greet(){
+      const t = line(key());
+      if(say(t, 2600)) pop(corner(), 'hop');
+    }
+    return { say, react, greet, lines: HOST_LINES, get activeKey(){ return key(); } };
+  })();
 
   /* ---------- 사운드 (🎵 음악 · 🔊 효과음 완전 분리) ---------- */
   const Sound = PH.sound = {
@@ -497,6 +455,16 @@
         noise({ dur: .018, vol: .08 * power, type:'bandpass', f: 2400 + Math.random() * 2600, q: 3, delay: Math.random() * .16 });
       }
     },
+    crackle(power){
+      // 🔥 모닥불 타닥타닥 — 장작 타는 소리
+      power = power == null ? 1 : power;
+      for(let i = 0; i < 3; i++){
+        const d = Math.random() * .18;
+        noise({ dur: .018 + Math.random() * .02, vol: (.045 + Math.random() * .06) * power, type:'bandpass', f: 1200 + Math.random() * 2600, q: 1.8, delay: d });
+      }
+      tone({ f: 92 + Math.random() * 40, f2: 58, type:'sine', dur: .13, vol: .045 * power });
+      noise({ dur: .3, vol: .028 * power, type:'lowpass', f: 380, attack: .04 });
+    },
     yum(){
       // 😋 냠냠! 맛있는 소리
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
@@ -635,7 +603,34 @@
     if(name === 'map' && PH.frames && PH.frames.render){
       try{ PH.frames.render(); }catch(err){ console.error(err); }
     }
+    // 방에 들어가면 호스트 루시가 반갑게 맞아요 (말풍선 + 통통)
+    const scrEl = document.getElementById('screen-' + name);
+    if(scrEl && scrEl.querySelector('.host-corner')){
+      requestAnimationFrame(() => { try{ PH.host.greet(); }catch(err){ console.error(err); } });
+    }
   };
+
+  /* ---------- 호스트 루시 반응 (모든 방의 버튼·캔버스·놀이 영역 톡!) ---------- */
+  const HOST_TRIGGER = 'button, canvas, select, input, [role="button"], .tramp-scene, .bbq-grate, .camp-cook, .garden-lawn, .piano, .xylo-bars, .inst-panel, .dress-canvas-wrap, .art-canvas-wrap, .kitchen-scene, .slime-stage, .keycap-board';
+  let lastHostTap = 0;
+  document.addEventListener('pointerdown', function(e){
+    lastHostTap = performance.now();
+    const t = e.target;
+    if(!(t && t.closest)) return;
+    const scr = t.closest('.screen.active');
+    if(!scr || !scr.querySelector('.host-corner')) return;
+    if(t.closest('.host-corner')) return;
+    if(t.closest(HOST_TRIGGER)){ try{ PH.host.react(); }catch(err){ console.error(err); } }
+  }, true);
+  document.addEventListener('click', function(e){
+    if(performance.now() - lastHostTap < 450) return;
+    const t = e.target;
+    if(!(t && t.closest)) return;
+    const scr = t.closest('.screen.active');
+    if(!scr || !scr.querySelector('.host-corner')) return;
+    if(t.closest('.host-corner')) return;
+    if(t.closest('button, select, [role="button"]')){ try{ PH.host.react(); }catch(err){ console.error(err); } }
+  }, true);
 
   /* ---------- 전역 위임 ---------- */
   document.addEventListener('DOMContentLoaded', function(){

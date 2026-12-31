@@ -127,8 +127,6 @@ h1,h2,h3,p{margin:0;}
 /* ---------- 캐릭터 코디(옷) 오버레이 ---------- */
 .char-look{position:relative;display:inline-flex;align-items:flex-end;justify-content:center;height:100%;}
 .char-look > img{display:block;height:100%;width:auto;pointer-events:none;user-select:none;}
-.char-look .outfit-svg{position:absolute;left:8%;top:31%;width:84%;height:44%;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(70,50,30,.18));}
-.oc-dot{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(120,100,70,.25);vertical-align:middle;}
 
 /* =========================================================
    1. 입장 화면
@@ -233,36 +231,6 @@ h1,h2,h3,p{margin:0;}
 .who-text b{font-family:var(--jua);font-weight:400;font-size:clamp(14px,1.5vw,20px);color:var(--ink);}
 .who-text small{font-size:clamp(9px,.85vw,12px);color:var(--ink2);font-weight:600;}
 
-.outfit-panel{
-  display:flex;gap:10px;align-items:center;
-  background:rgba(255,255,255,.72);border:2px solid rgba(90,157,118,.16);
-  border-radius:18px;padding:7px 10px;
-}
-.outfit-preview{
-  position:relative;flex:none;width:clamp(52px,8vh,76px);height:clamp(66px,10vh,96px);
-  border-radius:14px;background:radial-gradient(circle at 50% 35%,#fff,#ffeede);
-  border:2px solid rgba(120,100,70,.15);overflow:hidden;display:flex;align-items:flex-end;justify-content:center;
-}
-.outfit-preview .char-look{height:96%;}
-.outfit-rows{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;}
-.outfit-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
-.ochip-wrap{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;}
-.outfit-row .ol{font-family:var(--jua);font-size:clamp(11px,1vw,13.5px);color:var(--green-d);white-space:nowrap;margin-right:1px;}
-.ochip{
-  font-family:var(--jua);font-size:clamp(11.5px,1.05vw,14px);padding:5px 10px 4px;border-radius:999px;
-  border:2px solid rgba(120,100,70,.16);background:#fff;cursor:pointer;touch-action:manipulation;
-  box-shadow:0 2px 0 rgba(120,100,70,.13);white-space:nowrap;
-}
-.ochip.on{background:var(--green-l);border-color:var(--green);color:var(--green-d);box-shadow:0 2px 0 rgba(60,120,87,.32);}
-.ochip:active{transform:translateY(2px);}
-.ocolor{width:clamp(22px,2.4vh,28px);height:clamp(22px,2.4vh,28px);border-radius:50%;border:2.5px solid #fff;padding:0;cursor:pointer;touch-action:manipulation;box-shadow:0 0 0 1.5px rgba(120,100,70,.28), 0 2px 4px rgba(0,0,0,.12);}
-.ocolor.on{box-shadow:0 0 0 3px var(--green), 0 2px 5px rgba(0,0,0,.15);transform:scale(1.08);}
-.outfit-badge{
-  position:absolute;left:4px;right:4px;bottom:3px;text-align:center;
-  font-family:var(--jua);font-size:9.5px;line-height:1.15;color:#5a4526;
-  background:rgba(255,250,240,.9);border-radius:8px;padding:1px 2px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
 .enter-btn{
   font-family:var(--jua);font-size:clamp(18px,2vw,26px);padding:clamp(8px,1.3vh,13px) 24px;
   border-radius:999px;border:2.5px solid #2f6446;color:#fff;cursor:pointer;touch-action:manipulation;
@@ -274,68 +242,160 @@ h1,h2,h3,p{margin:0;}
 .enter-btn:active,.enter-btn.pressed{transform:translateY(4px);box-shadow:0 1px 0 #2f6446;}
 
 /* =========================================================
-   1b. 👗 옷 고르기 — 드레스룸
+   1b. 🏡 놀러 오기 — 이름 쓰고 들어가는 현관 (드레스룸 배경)
    ========================================================= */
-#screen-outfit{background:#f2e4c9;}
-.outfit-bg{
+#screen-visit{background:#f2e4c9;}
+.visit-bg{
   position:absolute;inset:0;pointer-events:none;
-  background:url('assets/dressing-room-bg.webp') center 46%/cover no-repeat;
+  background:url('assets/dressing-room-bg.webp') center 42%/cover no-repeat;
 }
-.outfit-veil{
+.visit-veil{
   position:absolute;inset:0;pointer-events:none;
   background:
-    linear-gradient(180deg, rgba(255,249,236,.7) 0%, rgba(255,249,236,.16) 20%, rgba(255,249,236,0) 44%, rgba(255,246,232,.4) 62%, rgba(255,244,226,.94) 100%),
-    radial-gradient(60% 30% at 50% 100%, rgba(255,247,232,.95) 0%, rgba(255,247,232,0) 72%);
+    linear-gradient(180deg, rgba(255,249,236,.9) 0%, rgba(255,249,236,.26) 15%, rgba(255,249,236,0) 38%, rgba(255,246,232,.4) 60%, rgba(255,244,226,.95) 100%),
+    radial-gradient(58% 26% at 50% 100%, rgba(255,247,232,.95) 0%, rgba(255,247,232,0) 72%);
 }
-.outfit-content{
+.visit-content{
   position:relative;z-index:3;width:100%;height:100%;
   display:flex;flex-direction:column;align-items:center;
-  padding:clamp(10px,2.2vh,24px) clamp(10px,3vw,28px) clamp(10px,2.2vh,22px);
-  gap:clamp(4px,1vh,10px);
+  padding:clamp(8px,1.8vh,20px) clamp(10px,3vw,28px) clamp(8px,1.8vh,18px);
+  gap:clamp(4px,.9vh,10px);
 }
-.outfit-head{flex:none;width:min(920px,96vw);display:flex;align-items:center;gap:8px;}
-.outfit-back{flex:none;font-size:clamp(11px,1vw,14px);padding:7px 11px 6px;}
-.outfit-titles{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;}
-.outfit-kicker{
+.visit-head{flex:none;width:min(920px,96vw);display:flex;align-items:center;gap:8px;}
+.visit-back{flex:none;font-size:clamp(11px,1vw,14px);padding:7px 11px 6px;}
+.visit-titles{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;}
+.visit-kicker{
   font-family:var(--jua);font-size:clamp(10px,1vw,14px);color:#3d6b52;
   background:rgba(255,252,242,.9);border:2px solid rgba(90,157,118,.35);
   border-radius:999px;padding:3px 12px 2px;box-shadow:0 4px 10px rgba(60,80,50,.12);white-space:nowrap;
 }
-.outfit-title{
+.visit-title{
   font-family:var(--jua);font-weight:400;font-size:clamp(15px,1.85vw,26px);line-height:1.14;
   color:#4a2e1b;background:rgba(255,250,240,.93);border:2px solid rgba(120,90,50,.24);
   border-radius:999px;padding:3px 16px 2px;box-shadow:0 4px 12px rgba(60,40,20,.16);white-space:nowrap;
 }
-.outfit-stage{flex:1;min-height:0;width:100%;display:flex;justify-content:center;position:relative;}
-.outfit-stage .outfit-preview{
-  position:relative;height:100%;width:auto;max-width:86vw;flex:none;
-  display:flex;align-items:flex-end;justify-content:center;
-  background:none;border:0;border-radius:0;overflow:visible;
-  padding-bottom:clamp(4px,1vh,12px);
+.visit-stage{flex:1;min-height:0;width:100%;display:flex;align-items:flex-end;justify-content:center;position:relative;}
+.visit-duo{
+  position:relative;display:flex;align-items:flex-end;justify-content:center;
+  gap:clamp(2px,2.2vw,36px);padding-bottom:clamp(2px,.8vh,10px);
 }
-.outfit-stage .outfit-preview::before{
-  content:'';position:absolute;left:50%;bottom:0;transform:translateX(-50%);
-  width:150%;height:15%;border-radius:50%;z-index:0;
-  background:radial-gradient(50% 50% at 50% 50%, rgba(255,245,214,.9) 0%, rgba(255,245,214,0) 72%);
+.visit-char{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:clamp(210px,42vh,470px);width:auto;aspect-ratio:543/1101;}
+.visit-host{aspect-ratio:543/1101;}
+.visit-guest{aspect-ratio:437/1026;}
+.visit-figure{flex:1;min-height:0;width:100%;display:flex;align-items:flex-end;justify-content:center;}
+.visit-figure > img{display:block;height:100%;width:auto;max-width:100%;pointer-events:none;filter:drop-shadow(0 10px 10px rgba(70,45,20,.26));}
+.visit-figure .char-look{height:100%;width:100%;justify-content:center;}
+.visit-figure .char-look > img{height:100%;width:auto;max-width:100%;}
+.visit-tag{
+  flex:none;margin-top:4px;font-family:var(--jua);font-size:clamp(11px,1.05vw,14px);
+  padding:3px 12px 2px;border-radius:999px;background:rgba(255,250,240,.96);
+  border:2px solid rgba(90,157,118,.38);color:#3f6b52;box-shadow:0 3px 8px rgba(90,60,20,.18);white-space:nowrap;
 }
-.outfit-stage .outfit-preview .char-look{height:100%;position:relative;z-index:1;}
-.outfit-stage .outfit-preview .char-look > img{filter:drop-shadow(0 10px 10px rgba(70,45,20,.28));}
-.outfit-stage .outfit-badge{
-  position:absolute;left:50%;right:auto;bottom:0;transform:translateX(-50%);
-  width:max-content;max-width:86vw;z-index:2;
-  font-size:clamp(11px,1vw,14px);padding:3px 12px 2px;border-radius:999px;
-  background:rgba(255,250,240,.95);border:2px solid rgba(90,157,118,.32);
-  color:#5a4526;box-shadow:0 3px 8px rgba(90,60,20,.18);
+.visit-tag small{font-family:var(--pre);font-weight:700;font-size:.78em;color:var(--ink2);margin-left:2px;}
+.visit-tag.guest{border-color:rgba(230,150,180,.58);color:#8a4a66;}
+.visit-hello{
+  position:absolute;left:50%;top:-12%;transform:translateX(-50%);z-index:4;max-width:94vw;
+  font-family:var(--jua);font-size:clamp(12px,1.3vw,18px);color:#8a4a66;
+  background:#fffdf5;border:2px solid rgba(230,150,180,.5);border-radius:16px;
+  padding:6px 14px 5px;box-shadow:0 5px 14px rgba(150,80,110,.18);white-space:nowrap;
 }
-.outfit-foot{
+.visit-hello::after{
+  content:'';position:absolute;left:50%;bottom:-6px;width:10px;height:10px;margin-left:-5px;
+  background:#fffdf5;border-right:2px solid rgba(230,150,180,.5);border-bottom:2px solid rgba(230,150,180,.5);
+  transform:rotate(45deg);
+}
+.visit-foot{
   flex:none;width:min(920px,96vw);background:rgba(255,250,241,.94);
   border:2px solid rgba(90,157,118,.22);border-radius:26px;
   box-shadow:0 16px 40px rgba(70,50,20,.28);backdrop-filter:blur(10px);
   padding:clamp(8px,1.4vh,14px) clamp(10px,1.6vw,18px);
-  display:flex;flex-direction:column;gap:clamp(6px,1vh,10px);
+  display:flex;flex-direction:column;gap:clamp(5px,.9vh,9px);
 }
-.outfit-foot .outfit-panel{background:rgba(255,255,255,.74);}
-.entry-start{width:min(520px,92vw);padding:clamp(8px,1.4vh,12px);}
+.visit-foot .who-row{display:flex;gap:8px;}
+.visit-foot .who-card{flex:1;}
+.name-row{
+  display:flex;align-items:center;gap:8px;background:#fff;border:2.5px solid rgba(120,100,70,.28);
+  border-radius:16px;padding:4px 8px 4px 12px;box-shadow:inset 0 2px 5px rgba(120,100,70,.08);
+  transition:border-color .15s, box-shadow .15s;
+}
+.name-row:focus-within{border-color:var(--green);box-shadow:0 0 0 3px rgba(90,157,118,.2);}
+.name-label{font-family:var(--jua);font-size:clamp(12px,1.1vw,15px);color:var(--green-d);white-space:nowrap;}
+.name-input{
+  flex:1;min-width:0;border:0;outline:0;background:transparent;
+  font-family:var(--jua);font-size:clamp(15px,1.5vw,20px);color:var(--ink);
+  padding:5px 2px;caret-color:var(--green-d);user-select:text;-webkit-user-select:text;
+  touch-action:manipulation;
+}
+.name-input::placeholder{color:#b9a88f;font-weight:400;}
+.visit-foot .enter-btn{margin-top:0;}
+
+/* ---------- 호스트 루시 동행 배지 (모든 방 한켠에 상시) ---------- */
+.host-corner{position:absolute;z-index:9;pointer-events:none;display:flex;align-items:flex-end;gap:6px;}
+.host-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;}
+.host-corner .host-card img{display:block;height:clamp(42px,6vh,60px);width:auto;filter:drop-shadow(0 4px 5px rgba(60,40,20,.28));}
+.host-tag{
+  font-family:var(--jua);font-size:clamp(9.5px,.95vw,12px);line-height:1;padding:2px 8px 1px;border-radius:999px;
+  background:rgba(255,250,241,.96);border:1.5px solid rgba(90,157,118,.45);color:#2f6446;
+  box-shadow:0 2px 5px rgba(40,60,40,.16);white-space:nowrap;
+}
+.host-bubble{
+  position:absolute;font-family:var(--jua);font-size:clamp(10.5px,1.05vw,13.5px);line-height:1.15;color:#5a4526;
+  background:#fffdf4;border:2px solid rgba(120,90,50,.24);border-radius:14px;padding:5px 10px;
+  box-shadow:0 5px 12px rgba(70,50,20,.2);white-space:nowrap;
+  opacity:0;visibility:hidden;transform:scale(.82);transform-origin:12% 100%;
+  transition:opacity .18s, transform .18s, visibility .18s;pointer-events:none;z-index:3;
+}
+.host-bubble.show{opacity:1;visibility:visible;transform:scale(1);}
+.host-bubble::after{
+  content:'';position:absolute;width:9px;height:9px;background:#fffdf4;
+  border-right:2px solid rgba(120,90,50,.24);border-bottom:2px solid rgba(120,90,50,.24);transform:rotate(45deg);
+}
+.host-corner.hop .host-card{animation:hostHop .5s cubic-bezier(.3,1.5,.5,1);}
+@keyframes hostHop{0%,100%{transform:translateY(0) scale(1);}35%{transform:translateY(-12px) scale(1.06,.96);}65%{transform:translateY(0) scale(.97,1.04);}}
+.host-corner.clap .host-card{animation:hostClap .55s ease;}
+.host-corner.clap .host-card::after{
+  content:'👏';position:absolute;right:-12px;top:-14px;font-family:var(--emoji);
+  font-size:clamp(16px,1.8vw,22px);animation:hostClapPop .6s ease-out forwards;pointer-events:none;
+}
+@keyframes hostClap{0%,100%{transform:rotate(0);}25%{transform:rotate(-6deg) scale(1.05);}75%{transform:rotate(6deg) scale(1.05);}}
+@keyframes hostClapPop{0%{transform:scale(.4) rotate(-20deg);opacity:0;}40%{transform:scale(1.25) rotate(8deg);opacity:1;}100%{transform:scale(1) rotate(0);opacity:0;}}
+
+/* 한켠 배치 1: 무대 왼쪽 아래 (드레스방 · 음악감상실) */
+.host-bl{left:8px;bottom:8px;}
+.host-bl .host-bubble{left:0;bottom:calc(100% + 4px);transform-origin:14% 100%;}
+.host-bl .host-bubble::after{left:16px;bottom:-6px;transform:rotate(45deg);}
+
+/* 한켠 배치 2: 무대 왼쪽 위 (키캡 클리커방 · 별빛 다락방) */
+.host-tl{left:8px;top:8px;align-items:center;}
+.host-tl .host-bubble{left:calc(100% + 6px);top:42%;transform:translateY(-50%) scale(.82);transform-origin:0 50%;}
+.host-tl .host-bubble.show{transform:translateY(-50%) scale(1);}
+.host-tl .host-bubble::after{left:-6px;top:50%;margin-top:-4px;transform:rotate(135deg);}
+
+/* 한켠 배치 3: 방 오른쪽 패널 맨 위 (슬라임방 · 다이닝룸 · 미술방) — 스크롤해도 붙어 있어요 */
+.room-panel > .host-corner.host-panel{
+  position:sticky;top:0;z-index:7;align-self:stretch;flex:none;display:flex;flex-direction:row;align-items:center;
+  margin:0;padding:6px 10px 5px 8px;gap:8px;
+  background:linear-gradient(180deg,rgba(255,251,243,.99) 0%,rgba(255,247,232,.98) 100%);
+  border:1.5px solid rgba(90,157,118,.3);border-radius:16px;box-shadow:0 3px 8px rgba(70,50,20,.1);
+}
+.host-panel .host-card{flex-direction:row;align-items:center;gap:4px;}
+.host-panel .host-card img{height:clamp(36px,5.2vh,50px);}
+.host-panel .host-tag{font-size:clamp(10px,.95vw,12.5px);padding:2px 8px 1px;}
+.host-panel .host-bubble{position:absolute;left:100px;top:50%;transform:translateY(-50%) scale(.86);transform-origin:0 50%;}
+.host-panel .host-bubble.show{transform:translateY(-50%) scale(1);}
+.host-panel .host-bubble::after{left:-6px;top:50%;margin-top:-4px;transform:rotate(135deg);}
+
+/* 한켠 배치 4: 뒷뜰 놀이터 탭 막대 왼쪽 (트램펄린·모닥불 캠핑장·정원 꾸미기 모두) */
+.yard-tabs .host-corner.host-tab{
+  position:relative;left:auto;top:auto;align-items:center;flex:none;padding:0 7px 0 2px;margin-right:1px;
+  border-right:1.5px dashed rgba(90,140,70,.32);
+}
+.host-tab .host-card{flex-direction:row;align-items:center;gap:2px;}
+.host-tab .host-card img{height:clamp(26px,3.4vh,32px);}
+.host-tab .host-tag{font-size:clamp(9.5px,.95vw,12px);padding:1px 6px 0;border-width:1.5px;}
+.host-tab .host-bubble{left:-8px;top:calc(100% + 12px);transform:scale(.85);transform-origin:10% 0;font-size:clamp(10.5px,1.05vw,13px);}
+.host-tab .host-bubble.show{transform:scale(1);}
+.host-tab .host-bubble::after{top:-6px;left:18px;transform:rotate(135deg);}
 
 /* =========================================================
    2. 집 단면 맵 — 클래식 우드 인테리어
@@ -349,17 +409,22 @@ h1,h2,h3,p{margin:0;}
 .brand-mini{font-family:var(--jua);font-size:clamp(16px,1.8vw,24px);color:#5a3a24;}
 .map-scroll{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:clamp(8px,1.4vh,16px) 0 20px;-webkit-overflow-scrolling:touch;}
 .map-head{position:relative;width:min(1100px,94vw);margin:0 auto 8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.map-head-text{display:flex;flex-direction:column;gap:2px;min-width:0;}
 .map-title{font-family:var(--jua);font-weight:400;font-size:clamp(18px,2.2vw,30px);color:#6d482c;text-shadow:0 1px 0 rgba(255,250,235,.8);}
 .map-sub{font-size:clamp(11px,1.05vw,14px);color:#7a5a3c;font-weight:600;}
-.map-me{
-  display:flex;align-items:center;gap:8px;background:rgba(255,250,241,.92);
-  border:2px solid rgba(122,82,48,.35);border-radius:16px;padding:4px 12px 4px 8px;
+.map-welcome{
+  display:flex;align-items:center;gap:9px;background:rgba(255,250,241,.95);
+  border:2px solid rgba(90,157,118,.42);border-radius:18px;padding:4px 14px 4px 8px;
   box-shadow:0 4px 12px rgba(70,50,20,.14);
 }
-.map-me .char-look{height:52px;}
-.map-me-text{display:flex;flex-direction:column;line-height:1.15;}
-.map-me-text b{font-family:var(--jua);font-weight:400;font-size:15px;color:var(--ink);}
-.map-me-text span{font-size:11.5px;color:var(--ink2);font-weight:600;}
+.mw-pics{display:flex;align-items:flex-end;flex:none;}
+.mw-pic{display:flex;align-items:flex-end;justify-content:center;height:46px;}
+.mw-pic img{display:block;height:100%;width:auto;pointer-events:none;}
+.mw-pic.guest{margin-left:-6px;}
+.mw-pic .char-look{height:100%;}
+.mw-text{display:flex;flex-direction:column;line-height:1.18;min-width:0;}
+.mw-text b{font-family:var(--jua);font-weight:400;font-size:clamp(13px,1.25vw,17px);color:var(--ink);}
+.mw-text span{font-size:clamp(10px,.9vw,12px);color:var(--ink2);font-weight:700;}
 
 .dollhouse{
   width:min(1100px,94vw);margin:0 auto;position:relative;
@@ -614,6 +679,8 @@ h1,h2,h3,p{margin:0;}
 .char-chip img{width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:50% 8%;background:#ffeede;border:1.5px solid rgba(120,100,70,.16);}
 .char-chip.selected{border-color:var(--green);background:var(--green-l);color:var(--green-d);box-shadow:0 3px 0 rgba(60,120,87,.32);}
 .char-chip:active{transform:translateY(2px);}
+.mc-host{display:inline-flex;align-items:center;gap:5px;padding:4px 12px 4px 5px;border-radius:999px;background:rgba(255,250,240,.92);border:2px dashed rgba(122,82,48,.38);font-family:var(--jua);font-size:13px;color:#6d482c;}
+.mc-host img{width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:50% 8%;background:#ffeede;border:1.5px solid rgba(120,100,70,.16);}
 
 /* =========================================================
    2B. 집 단면 맵 — 수채화 원목 인테리어 (assets/interior-wood.webp)
@@ -1495,48 +1562,82 @@ h1,h2,h3,p{margin:0;}
   background:rgba(255,252,242,.9);border:1.5px solid rgba(90,157,118,.28);border-radius:999px;padding:5px 13px 4px;
 }
 
-/* 🌭 바베큐 */
-.bbq-scene{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(2px,.6vh,8px);padding-top:2px;}
-.bbq-grill{position:relative;width:min(80vw,440px);flex:none;padding-bottom:30px;}
-.bbq-grate{
-  position:relative;height:clamp(140px,23vh,220px);border-radius:20px;overflow:hidden;cursor:pointer;touch-action:manipulation;
-  background:
-    repeating-linear-gradient(90deg, rgba(30,24,20,.88) 0 5px, rgba(86,70,56,.92) 5px 12px),
-    linear-gradient(180deg,#5b4a3b,#3d3128);
-  border:5px solid #2e241d;
-  box-shadow:0 8px 18px rgba(30,20,10,.35), inset 0 -20px 26px rgba(255,120,40,.32);
+/* 🔥 모닥불 캠핑장 */
+.camp-scene{
+  flex:1;min-height:0;position:relative;display:flex;flex-direction:column;overflow:hidden;
+  border-radius:22px;border:2px solid rgba(122,82,48,.3);box-shadow:0 10px 24px rgba(60,40,20,.24);
+  background:#2b1d2e;
 }
-.bbq-grate::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg, rgba(28,22,18,.7) 0 4px, transparent 4px 46px);}
-.bbq-items{position:absolute;inset:7px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:2px;z-index:2;}
-.bbq-item{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;min-height:0;}
-.bbq-item .bi-emoji{font-family:var(--emoji);font-size:clamp(28px,5.4vh,44px);line-height:1;filter:drop-shadow(0 4px 3px rgba(0,0,0,.4));transition:filter .25s;}
-.bbq-item .bi-prog{width:76%;height:5px;border-radius:99px;background:rgba(18,12,8,.62);overflow:hidden;margin-top:2px;}
+.camp-bg{position:absolute;inset:0;pointer-events:none;background:url('assets/campground-bg.webp') center bottom/cover no-repeat;}
+@media (min-width: 900px){
+  .camp-bg{background-image:url('assets/campground-bg-wide.webp');background-position:center 62%;}
+  .lawn-item{font-size:clamp(42px,5.4vh,62px);}
+}
+.camp-veil{position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:linear-gradient(180deg, rgba(28,18,36,.16) 0%, rgba(28,18,36,0) 22%, rgba(40,22,8,0) 62%, rgba(34,18,6,.42) 100%);}
+.camp-stage{position:relative;flex:1;min-height:0;z-index:2;}
+.camp-fire{position:absolute;left:50%;bottom:0;width:clamp(150px,42vw,230px);height:clamp(96px,15vh,150px);transform:translateX(-50%);pointer-events:none;}
+.camp-fire.grilling .cf-flame{animation-duration:.72s;}
+.cf-glow{position:absolute;left:50%;bottom:-6px;width:260%;height:150%;transform:translateX(-50%);
+  background:radial-gradient(ellipse at 50% 84%, rgba(255,200,96,.66) 0%, rgba(255,140,50,.36) 38%, rgba(255,120,40,0) 72%);
+  filter:blur(3px);animation:cfGlow 1.7s ease-in-out infinite;}
+@keyframes cfGlow{0%,100%{opacity:.86;transform:translateX(-50%) scale(1);}50%{opacity:1;transform:translateX(-50%) scale(1.06);}}
+.cf-flame{position:absolute;left:50%;bottom:0;width:30px;height:54px;margin-left:-15px;border-radius:50% 50% 46% 46% / 68% 68% 32% 32%;
+  background:radial-gradient(ellipse at 50% 78%, #fff6b8 0%, #ffd35a 32%, #ff8f2e 62%, rgba(255,110,20,0) 86%);
+  filter:blur(.3px) drop-shadow(0 0 10px rgba(255,150,40,.75));transform-origin:50% 100%;animation:flameDance 1s ease-in-out infinite alternate;}
+.cf-flame.f1{margin-left:-36px;height:46px;animation-delay:-.25s;}
+.cf-flame.f2{width:40px;height:74px;margin-left:-20px;animation-delay:-.55s;}
+.cf-flame.f3{margin-left:8px;height:42px;animation-delay:-.8s;}
+@keyframes flameDance{0%{transform:scaleY(.9) skewX(-3deg) scaleX(1);}50%{transform:scaleY(1.06) skewX(2deg) scaleX(1.03);}100%{transform:scaleY(.98) skewX(-2deg) scaleX(.97);}}
+.cf-embers{position:absolute;inset:0;overflow:visible;}
+.cf-embers span{position:absolute;bottom:40%;left:50%;width:5px;height:5px;border-radius:50%;background:#ffd77a;box-shadow:0 0 6px 2px rgba(255,170,60,.8);animation:emberUp 1.5s ease-out forwards;}
+@keyframes emberUp{0%{transform:translate(0,0) scale(1);opacity:1;}100%{transform:translate(var(--ex,10px),-70px) scale(.3);opacity:0;}}
+
+.camp-cook{
+  position:absolute;left:50%;bottom:clamp(44px,8.2vh,84px);transform:translateX(-50%);width:min(82%,310px);
+  min-height:clamp(56px,8.6vh,86px);display:flex;align-items:flex-end;justify-content:center;z-index:4;
+  cursor:pointer;touch-action:manipulation;
+}
+.camp-items{display:flex;justify-content:center;align-items:flex-end;gap:clamp(2px,1vw,10px);width:100%;}
+.bbq-item{position:relative;flex:0 1 66px;min-width:0;max-width:86px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;min-height:56px;}
+.bbq-item .bi-emoji{font-family:var(--emoji);font-size:clamp(28px,5.2vh,44px);line-height:1;filter:drop-shadow(0 4px 3px rgba(0,0,0,.42));transition:filter .25s;}
+.bbq-item .bi-prog{width:72%;height:5px;border-radius:99px;background:rgba(18,12,8,.55);overflow:hidden;margin-top:3px;}
 .bbq-item .bi-prog i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#ffe07a,#e88a2e);border-radius:99px;}
-.bbq-item.cooked .bi-emoji{filter:drop-shadow(0 0 9px rgba(255,205,90,.95)) drop-shadow(0 4px 3px rgba(0,0,0,.4)) saturate(1.25) brightness(1.06);}
-.bbq-item.cooked::after{content:'✨';position:absolute;top:0;right:6%;font-family:var(--emoji);font-size:15px;animation:bbqTwinkle 1s ease-in-out infinite;}
+.bbq-item .bi-stick{display:block;width:80%;height:4px;border-radius:99px;margin-top:-1px;background:linear-gradient(90deg,#efd09b,#a9793f);border:1px solid rgba(80,48,18,.55);box-shadow:0 2px 2px rgba(20,10,4,.35);}
+.bbq-item.cooked .bi-emoji{filter:drop-shadow(0 0 9px rgba(255,205,90,.95)) drop-shadow(0 4px 3px rgba(0,0,0,.42)) saturate(1.25) brightness(1.06);}
+.bbq-item.cooked::after{content:'✨';position:absolute;top:0;right:4%;font-family:var(--emoji);font-size:15px;animation:bbqTwinkle 1s ease-in-out infinite;}
 @keyframes bbqTwinkle{0%,100%{opacity:.4;transform:scale(.85);}50%{opacity:1;transform:scale(1.12);}}
 .bbq-item.flipping .bi-emoji{animation:bbqFlip .42s ease;}
 @keyframes bbqFlip{0%{transform:rotateY(0) translateY(0);}50%{transform:rotateY(180deg) translateY(-8px);}100%{transform:rotateY(360deg) translateY(0);}}
-.bbq-smoke{position:absolute;left:0;right:0;top:-52px;height:52px;pointer-events:none;opacity:0;transition:opacity .3s;z-index:3;}
-.bbq-grill.grilling .bbq-smoke{opacity:1;}
-.bbq-smoke i{position:absolute;bottom:0;width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.72);filter:blur(4px);animation:bbqSmoke 2.2s ease-out infinite;}
-.bbq-smoke i:nth-child(1){left:24%;animation-delay:0s;}
-.bbq-smoke i:nth-child(2){left:42%;animation-delay:.55s;}
-.bbq-smoke i:nth-child(3){left:60%;animation-delay:1.1s;}
-.bbq-smoke i:nth-child(4){left:76%;animation-delay:1.65s;}
-@keyframes bbqSmoke{0%{transform:translateY(10px) scale(.5);opacity:0;}25%{opacity:.8;}100%{transform:translateY(-44px) scale(1.5);opacity:0;}}
-.bbq-bowl{position:relative;height:clamp(60px,10vh,92px);margin:0 8%;border-radius:0 0 48% 48%/0 0 92% 92%;background:linear-gradient(180deg,#3d3431 0%,#221d1b 70%,#191514 100%);box-shadow:inset 0 12px 16px rgba(255,130,50,.22), 0 8px 14px rgba(30,20,10,.3);}
-.bbq-ember{position:absolute;left:50%;top:-5px;transform:translateX(-50%);width:64%;height:14px;border-radius:50%;background:radial-gradient(ellipse at center,#ffc35c 0%,#ff7b2e 45%,rgba(255,90,30,0) 78%);filter:blur(1px);}
-.bbq-leg{position:absolute;bottom:-24px;width:8px;height:28px;background:#2b2420;border-radius:4px;}
-.bbq-leg.l{left:24%;transform:rotate(10deg);}
-.bbq-leg.r{right:24%;transform:rotate(-10deg);}
-.bbq-wheel{position:absolute;right:12%;bottom:-34px;width:24px;height:24px;border-radius:50%;border:5px solid #2b2420;}
-.bbq-plate-row{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.4vw,14px);flex-wrap:nowrap;max-width:96vw;}
-.bbq-chef{flex:none;height:clamp(64px,11vh,104px);}
+.cook-empty{
+  font-family:var(--jua);font-size:clamp(11px,1.2vw,15px);color:#fff6de;background:rgba(64,36,14,.66);
+  border:1.5px solid rgba(255,220,150,.55);border-radius:999px;padding:6px 14px 5px;white-space:nowrap;
+  backdrop-filter:blur(2px);animation:cookHint 1.6s ease-in-out infinite;
+}
+.cook-empty[hidden]{display:none;}
+@keyframes cookHint{0%,100%{transform:translateY(0);}50%{transform:translateY(-4px);}}
+
+.camp-munch{
+  position:absolute;left:50%;bottom:20%;transform:translateX(-50%);z-index:6;display:flex;align-items:flex-end;gap:2px;
+  pointer-events:none;filter:drop-shadow(0 6px 8px rgba(30,20,10,.4));
+}
+.camp-munch[hidden]{display:none;}
+.camp-munch .cm-char{height:clamp(78px,13.5vh,124px);display:flex;align-items:flex-end;}
+.camp-munch .cm-char img,.camp-munch .cm-char .char-look{display:block;height:100%;width:auto;}
+.camp-munch .cm-text{
+  font-family:var(--jua);font-size:clamp(12px,1.35vw,18px);color:#fff8e6;background:rgba(110,62,26,.86);
+  padding:5px 12px 4px;border-radius:999px;margin:0 0 14px 6px;white-space:nowrap;border:1.5px solid rgba(255,220,150,.45);
+}
+.camp-munch.show .cm-char{animation:chefMunch .6s ease-in-out 2;}
+.camp-munch.show .cm-lucy{animation-delay:.15s;}
+
+.camp-scene .bbq-plate-row{position:relative;z-index:3;flex:none;display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.4vw,14px);padding:2px 8px 8px;max-width:100%;}
+.bbq-chef{flex:none;height:clamp(50px,8.2vh,86px);}
 .bbq-chef .char-look{height:100%;}
+.bbq-chef .char-look > img{filter:drop-shadow(0 4px 4px rgba(40,25,10,.35));}
 .bbq-chef.munch .char-look{animation:chefMunch .7s cubic-bezier(.3,1.5,.5,1);}
 @keyframes chefMunch{0%{transform:translateY(0) scale(1);}30%{transform:translateY(-14px) scale(1.08,1.05) rotate(-4deg);}60%{transform:translateY(0) scale(1.02,.96);}100%{transform:translateY(0) scale(1);}}
-.bbq-plate{position:relative;flex:0 1 auto;min-width:clamp(120px,24vw,210px);min-height:clamp(50px,8.5vh,66px);border-radius:999px;padding:8px 18px 6px;display:flex;align-items:center;justify-content:center;
+.bbq-plate{position:relative;flex:0 1 auto;min-width:clamp(110px,24vw,210px);min-height:clamp(46px,8vh,66px);border-radius:999px;padding:8px 18px 6px;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(ellipse at 50% 38%,#fffdf8 0%,#f4e9d5 68%,#e3d3b9 100%);border:2px solid rgba(120,100,70,.28);box-shadow:0 5px 12px rgba(60,40,20,.2);}
 .bbq-plate-label{position:absolute;top:-11px;left:50%;transform:translateX(-50%);font-family:var(--jua);font-size:10.5px;background:#fffaf1;border:1.5px solid rgba(120,100,70,.28);border-radius:999px;padding:1px 9px;white-space:nowrap;color:#6d482c;}
 .bbq-plate-items{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;}
@@ -1544,42 +1645,55 @@ h1,h2,h3,p{margin:0;}
 .bbq-eat{flex:none;font-size:clamp(13px,1.3vw,17px);padding:8px 14px 7px;white-space:nowrap;}
 .bbq-eat:disabled{opacity:.5;box-shadow:none;}
 
-/* 🌷 정원 가꾸기 */
-.garden-scene{flex:1;min-height:0;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:clamp(8px,2vh,22px);}
-.garden-sun{position:absolute;right:5%;top:2%;font-family:var(--emoji);font-size:clamp(40px,6vw,78px);filter:drop-shadow(0 0 22px rgba(255,220,120,.85));animation:sunPulse 4s ease-in-out infinite;pointer-events:auto;cursor:pointer;z-index:6;}
-.garden-butterfly{position:absolute;left:8%;top:14%;font-family:var(--emoji);font-size:clamp(26px,3.6vw,44px);opacity:0;transform:scale(.6);transition:opacity .4s, transform .4s;pointer-events:none;z-index:7;}
-.garden-butterfly.show{opacity:1;transform:scale(1);animation:bfFlit 3.4s ease-in-out infinite;}
-@keyframes bfFlit{0%,100%{translate:0 0;}25%{translate:26px -18px;}50%{translate:52px 4px;}75%{translate:22px 16px;}}
-.garden-bed{
-  position:relative;width:min(94vw,760px);border-radius:26px;
-  background:linear-gradient(180deg, rgba(124,84,50,.94) 0%, rgba(96,63,36,.96) 100%);
-  border:4px solid #6f4a2b;box-shadow:0 12px 22px rgba(40,25,10,.3), inset 0 6px 0 rgba(255,214,150,.22);
-  padding:clamp(6px,1.2vh,12px);
+/* 🌸 정원 꾸미기 — 손으로 콕콕 자유 꽃밭 */
+.garden-scene{
+  flex:1;min-height:0;position:relative;display:flex;overflow:hidden;
+  border-radius:22px;border:2px solid rgba(122,82,48,.24);box-shadow:0 10px 24px rgba(60,40,20,.2);background:#cfe7b8;
 }
-.garden-slots{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(4px,1vw,10px);}
-.garden-slot{
-  position:relative;display:flex;align-items:flex-end;justify-content:center;
-  height:clamp(128px,25vh,230px);padding:4px 2px 6px;border-radius:16px;cursor:pointer;touch-action:manipulation;
-  background:rgba(255,238,205,.14);border:2px dashed rgba(255,236,200,.45);
-  transition:background .15s, border-color .15s;
+.garden-lawn{position:relative;flex:1;min-height:0;overflow:hidden;cursor:crosshair;touch-action:manipulation;}
+.garden-lawn.pulse::after{content:'';position:absolute;inset:0;pointer-events:none;animation:lawnPulse .32s ease-out forwards;
+  background:radial-gradient(circle at 50% 60%, rgba(255,255,205,.3) 0%, rgba(255,255,205,0) 70%);}
+@keyframes lawnPulse{0%{opacity:1;}100%{opacity:0;}}
+.lawn-bg{position:absolute;inset:0;pointer-events:none;background:url('assets/garden-lawn-bg.webp') center bottom/cover no-repeat;}
+.lawn-items{position:absolute;inset:0;pointer-events:none;}
+.lawn-item{
+  position:absolute;display:block;font-family:var(--emoji);font-size:clamp(30px,5.4vh,48px);line-height:1;
+  transform:translate(-50%,-50%) rotate(var(--r,0deg)) scale(var(--s,1));transform-origin:50% 88%;
+  filter:drop-shadow(0 3px 3px rgba(40,60,25,.3));animation:lawnPop .5s cubic-bezier(.3,1.7,.5,1) both;
 }
-.garden-slot:active,.garden-slot.pressed{background:rgba(255,238,205,.28);}
-.garden-slots[data-tool="water"] .garden-slot{border-color:rgba(150,210,255,.6);}
-.garden-slots[data-tool="sun"] .garden-slot{border-color:rgba(255,225,130,.7);}
-.garden-slot .gs-plant{display:block;width:100%;height:100%;}
-.garden-slot .gs-plant svg{display:block;width:100%;height:100%;overflow:visible;}
-.garden-slot .gs-plant.grow{animation:plantGrow .5s cubic-bezier(.3,1.6,.5,1);}
-@keyframes plantGrow{0%{transform:scale(.55) translateY(12px);opacity:.4;}60%{transform:scale(1.1) translateY(-2px);opacity:1;}100%{transform:scale(1) translateY(0);}}
-.garden-slot.bloomed{background:rgba(255,246,214,.28);border-style:solid;border-color:rgba(255,225,150,.75);}
-.garden-slot.bloomed .gs-plant{animation:flowerSway 2.6s ease-in-out infinite;transform-origin:50% 100%;}
-@keyframes flowerSway{0%,100%{transform:rotate(-1.8deg);}50%{transform:rotate(1.8deg);}}
-.garden-water{position:absolute;transform:translateX(-50%);display:flex;gap:2px;opacity:0;pointer-events:none;z-index:8;}
-.garden-water i{font-style:normal;font-family:var(--emoji);font-size:clamp(18px,2.4vw,26px);}
-.garden-water.pour{opacity:1;}
-.garden-water.pour i{animation:dropFall .62s ease-in infinite;}
-.garden-water.pour i:nth-child(2){animation-delay:.18s;}
-.garden-water.pour i:nth-child(3){animation-delay:.36s;}
-@keyframes dropFall{0%{transform:translateY(-12px) scale(.8);opacity:0;}25%{opacity:1;}100%{transform:translateY(56px) scale(1);opacity:0;}}
+.lawn-item.flower{animation:lawnPop .5s cubic-bezier(.3,1.7,.5,1) both, lawnSway 3.4s ease-in-out .5s infinite;}
+.lawn-item.butterfly{animation:lawnPop .5s cubic-bezier(.3,1.7,.5,1) both, bfFloat 3.6s ease-in-out .5s infinite;}
+@keyframes lawnPop{
+  0%{transform:translate(-50%,-50%) scale(0) rotate(var(--r,0deg));opacity:0;}
+  60%{transform:translate(-50%,-58%) scale(calc(var(--s,1) * 1.24)) rotate(var(--r,0deg));opacity:1;}
+  100%{transform:translate(-50%,-50%) scale(var(--s,1)) rotate(var(--r,0deg));opacity:1;}
+}
+@keyframes lawnSway{
+  0%,100%{transform:translate(-50%,-50%) scale(var(--s,1)) rotate(calc(var(--r,0deg) - 3.5deg));}
+  50%{transform:translate(-50%,-50%) scale(var(--s,1)) rotate(calc(var(--r,0deg) + 3.5deg));}
+}
+@keyframes bfFloat{
+  0%,100%{transform:translate(-50%,-50%) scale(var(--s,1)) rotate(-8deg);}
+  25%{transform:translate(-50%,-72%) scale(var(--s,1)) rotate(6deg);}
+  50%{transform:translate(-50%,-50%) scale(var(--s,1)) rotate(8deg);}
+  75%{transform:translate(-50%,-64%) scale(var(--s,1)) rotate(-5deg);}
+}
+.garden-sign{
+  position:absolute;display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:4;
+  transform:translate(-50%,-100%);filter:drop-shadow(0 4px 5px rgba(40,25,10,.3));transform-origin:50% 100%;
+}
+.garden-sign[hidden]{display:none;}
+.garden-sign.pop{animation:signPop .55s cubic-bezier(.3,1.6,.5,1);}
+@keyframes signPop{0%{transform:translate(-50%,-70%) scale(.6);opacity:.2;}60%{transform:translate(-50%,-104%) scale(1.06);opacity:1;}100%{transform:translate(-50%,-100%) scale(1);}}
+.gs-board{
+  font-family:var(--jua);font-size:clamp(12px,1.4vw,19px);color:#5a3a1c;line-height:1.1;white-space:nowrap;
+  background:linear-gradient(180deg,#f8e3b6 0%,#e4c085 100%);border:2.5px solid #8a5c30;border-radius:9px;
+  padding:5px 16px 4px;position:relative;z-index:1;box-shadow:inset 0 2px 0 rgba(255,246,220,.6);
+}
+.gs-board::before,.gs-board::after{content:'';position:absolute;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#a97c48;box-shadow:inset 0 1px 1px rgba(60,35,10,.55);}
+.gs-board::before{left:5px;}
+.gs-board::after{right:5px;}
+.gs-post{display:block;width:10px;height:clamp(30px,5vh,46px);margin-top:-2px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,#a06f3e,#7a4f28);}
 
 /* 🌳 뒷뜰 하단 도구 바 */
 .yard-bar{
@@ -1658,13 +1772,11 @@ body[data-screen="music"] .toast.show{transform:translateY(0);}
   .entry-foot{border-radius:22px;}
   .who-card{padding:5px 4px;gap:5px;border-radius:14px;}
   .who-text small{display:none;}
-  .outfit-panel{padding:6px 7px;gap:7px;}
-  .outfit-preview{border-radius:12px;}
-  .outfit-badge{font-size:8.5px;}
-  .ochip{padding:4px 8px 3px;}
-
   .map-head{gap:6px;}
-  .map-me{margin-left:auto;}
+  .map-welcome{padding:3px 10px 3px 6px;gap:6px;}
+  .mw-pic{height:38px;}
+  .mw-text b{font-size:12.5px;}
+  .mw-text span{font-size:10px;}
   .dollhouse.map-scene{width:min(94vw, calc((100dvh - 192px) * 9 / 16), 560px);border-radius:22px;}
   .map-note{font-size:11.5px;border-radius:14px;padding:6px 10px;}
   .map-scene .map-gallery .gallery-wall-label small{display:none;}
@@ -1740,12 +1852,15 @@ body[data-screen="music"] .toast.show{transform:translateY(0);}
   .stars-ui::before{height:110px;bottom:-8px;}
   .stars-hint{font-size:9.5px;padding:4px 10px;white-space:normal;line-height:1.25;}
   .glass-btn{font-size:12px;padding:7px 11px 6px;}
-  .outfit-head{gap:5px;}
-  .outfit-back{font-size:10.5px;padding:5px 8px 4px;}
-  .outfit-kicker{font-size:9.5px;padding:2px 9px 1px;}
-  .outfit-title{font-size:15px;}
-  .outfit-foot{border-radius:20px;gap:5px;padding:7px 9px;}
-  .outfit-stage .outfit-badge{font-size:9.5px;padding:2px 10px 1px;}
+  .visit-head{gap:5px;}
+  .visit-back{font-size:10.5px;padding:5px 8px 4px;}
+  .visit-kicker{font-size:9.5px;padding:2px 9px 1px;}
+  .visit-title{font-size:14.5px;padding:3px 12px 2px;}
+  .visit-foot{border-radius:20px;gap:5px;padding:7px 9px;}
+  .visit-char{height:clamp(190px,37vh,360px);}
+  .name-row{padding:3px 6px 3px 10px;}
+  .name-input{font-size:15px;}
+  .host-panel .host-bubble{left:100px;}
 
   .yard-tabs{top:6px;padding:3px 4px;gap:3px;}
   .yard-tabs .chip{font-size:11px;padding:5px 8px 4px;}
@@ -1753,16 +1868,21 @@ body[data-screen="music"] .toast.show{transform:translateY(0);}
   .tramp-pill{font-size:12px;padding:3px 10px 2px;}
   .tramp-hint{font-size:10.5px;padding:4px 10px 3px;}
   .tramp-char .tramp-spin{height:clamp(104px,19vh,170px);}
-  .bbq-grate{height:clamp(130px,22vh,190px);}
-  .bbq-item .bi-emoji{font-size:clamp(26px,5vh,38px);}
-  .bbq-plate-row{gap:6px;}
-  .bbq-chef{height:clamp(54px,9vh,80px);}
-  .bbq-plate{min-width:110px;padding:7px 12px 5px;}
+  .camp-cook{bottom:clamp(40px,7.6vh,70px);}
+  .bbq-item .bi-emoji{font-size:clamp(26px,4.8vh,38px);}
+  .camp-scene .bbq-plate-row{gap:6px;padding:2px 6px 6px;}
+  .bbq-chef{height:clamp(48px,8vh,72px);}
+  .bbq-plate{min-width:104px;padding:7px 12px 5px;}
   .bbq-eat{font-size:12px;padding:6px 10px 5px;}
-  .garden-slot{height:clamp(118px,24vh,190px);}
+  .camp-munch .cm-char{height:clamp(70px,11.5vh,104px);}
   .yard-bar{padding:5px 8px;border-radius:16px;gap:4px;}
   .yard-pick .chip{font-size:11px;padding:5px 8px 4px;}
   .yard-info{font-size:9.5px;}
+  .garden-actions .chip.big{font-size:11.5px;padding:5px 9px 4px;}
+  .garden-actions .mini-btn{font-size:10.5px;padding:5px 8px 4px;}
+  .host-tab .host-tag{font-size:9px;padding:1px 5px 0;}
+  .host-tab .host-card img{height:26px;}
+  .host-tab .host-bubble{left:-10px;}
 
   /* 🎨 미술방 모바일: 캔버스 꽉 차게 + 팔레트 2줄 콤팩트 + 되돌리기/모두 지우기 항상 보이게 */
   .art-body{display:flex;flex-direction:column;gap:5px;overflow-y:auto;touch-action:pan-y;align-content:start;padding:4px 6px 8px;}
@@ -1809,25 +1929,28 @@ body[data-screen="music"] .toast.show{transform:translateY(0);}
   .room-title span{font-size:12.5px;}
   .entry-kicker{font-size:10px;padding:4px 10px 3px;}
   .entry-sub{font-size:11px;}
-  .outfit-row{gap:4px;}
-  .ochip{font-size:10.5px;padding:4px 7px 3px;}
-  .ocolor{width:20px;height:20px;}
   .who-pic{width:30px;height:30px;}
   .who-text b{font-size:13px;}
   .dress-stage{max-height:26vh;min-height:176px;}
-  .outfit-title{font-size:13.5px;}
+  .visit-title{font-size:13px;}
   .yard-tabs .chip{font-size:10.5px;padding:4px 7px 3px;}
   .tramp-pill{font-size:11px;}
 }
 
 @media (min-width: 1100px){
+  .host-corner:not(.host-tab):not(.host-panel) .host-card img{height:clamp(56px,6.6vh,74px);}
+  .host-corner:not(.host-tab):not(.host-panel) .host-tag{font-size:clamp(11px,1vw,13.5px);padding:2px 9px 1px;}
+  .host-panel .host-card img{height:clamp(42px,5.2vh,54px);}
+  .lawn-item{font-size:clamp(46px,6vh,70px);}
   .tramp-rig{width:min(58vw,620px);}
-  .bbq-grill{width:min(50vw,540px);}
-  .bbq-grate{height:clamp(190px,27vh,262px);}
-  .bbq-item .bi-emoji{font-size:clamp(34px,6.2vh,54px);}
-  .bbq-chef{height:clamp(80px,13vh,124px);}
-  .garden-bed{width:min(74vw,880px);}
-  .garden-slot{height:clamp(170px,29vh,268px);}
+  .camp-cook{width:min(30vw,340px);bottom:clamp(70px,13vh,130px);}
+  .bbq-item .bi-emoji{font-size:clamp(34px,6vh,52px);}
+  .bbq-chef{height:clamp(70px,11vh,110px);}
+  .camp-fire{width:min(18vw,230px);height:clamp(110px,17vh,170px);}
+  .bbq-plate{min-width:200px;}
+}
+@media (min-width: 1500px){
+  .room-panel > .host-corner.host-panel{padding:7px 12px 6px 10px;}
 }
 
 @media (min-width: 1500px){

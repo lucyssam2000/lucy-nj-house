@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#f3e3c3">
 <title>🏡 루시의 플레이하우스 — 따뜻한 우드 하우스 힐링 놀이방</title>
-<meta name="description" content="따뜻한 수채화 우드 하우스에서 놀러 오세요! 점수도 시간도 없이 혼자 만지작거리는 힐링 놀이방 — 드레스룸 옷 고르기 · 슬라임방 · 키캡 클리커방 · 드레스방 · 미술방 · 다이닝룸 · 음악감상실 · 별빛 다락방 · 뒷뜰 놀이터(트램펄린·바베큐·정원 가꾸기).">
+<meta name="description" content="따뜻한 수채화 우드 하우스에서 놀러 오세요! 이름 쓰고 들어와 점수도 시간도 없이 만지작거리는 힐링 놀이방 — 슬라임방 · 키캡 클리커방 · 드레스방 · 미술방 · 다이닝룸 · 음악감상실 · 별빛 다락방 · 뒷뜰 놀이터(트램펄린·모닥불 캠핑장·정원 꾸미기). 호스트 루시가 모든 방에서 함께 놀아요.">
 <meta property="og:title" content="🏡 루시의 플레이하우스">
 <meta property="og:description" content="따뜻한 수채화 우드 하우스와 뒷뜰 놀이터에서 혼자 편하게 노는 힐링 놀이방">
 <meta property="og:type" content="website">
@@ -15,6 +15,8 @@
 <link rel="preload" href="assets/house-nj.webp" as="image">
 <link rel="preload" href="assets/dressing-room-bg.webp" as="image">
 <link rel="preload" href="assets/interior-wood.webp" as="image">
+<link rel="preload" href="assets/campground-bg.webp" as="image">
+<link rel="preload" href="assets/garden-lawn-bg.webp" as="image">
 <style>
 @font-face{font-family:'Jua';src:url('assets/Jua-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap;}
 @font-face{font-family:'Pretendard';src:url('assets/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap;}
@@ -48,39 +50,42 @@
     </div>
 
     <footer class="entry-foot entry-start">
-      <button id="start-btn" class="enter-btn" type="button">👗 옷 고르고 들어가기!</button>
+      <button id="start-btn" class="enter-btn" type="button">🚪 놀러 가기!</button>
     </footer>
   </div>
 </section>
 
-<!-- ============ 1b. 👗 옷 고르기 (드레스룸) ============ -->
-<section id="screen-outfit" class="screen outfit-screen">
-  <div class="outfit-bg" aria-hidden="true"></div>
-  <div class="outfit-veil" aria-hidden="true"></div>
+<!-- ============ 1b. 🏡 놀러 오기 — 이름 쓰고 들어가는 현관 ============ -->
+<section id="screen-visit" class="screen visit-screen">
+  <div class="visit-bg" aria-hidden="true"></div>
+  <div class="visit-veil" aria-hidden="true"></div>
 
-  <div class="outfit-content">
-    <header class="outfit-head">
-      <button id="outfit-back" class="mini-btn outfit-back" type="button">← 집 앞으로</button>
-      <div class="outfit-titles">
-        <div class="outfit-kicker">👗 드레스룸에 왔어요</div>
-        <h2 class="outfit-title">누구로, 어떤 옷 입고 놀까요?</h2>
+  <div class="visit-content">
+    <header class="visit-head">
+      <button id="visit-back" class="mini-btn visit-back" type="button">← 집 앞으로</button>
+      <div class="visit-titles">
+        <div class="visit-kicker">🏡 루시가 현관에서 기다리고 있어요</div>
+        <h2 class="visit-title">누구로 놀러 왔어요? 이름도 알려 줘!</h2>
       </div>
     </header>
 
-    <div class="outfit-stage">
-      <div class="outfit-preview" id="outfit-preview">
-        <div class="char-look" data-current-look></div>
-        <div class="outfit-badge" data-outfit-badge></div>
+    <div class="visit-stage">
+      <div class="visit-duo">
+        <div class="visit-char visit-host">
+          <div class="visit-figure"><img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false"></div>
+          <span class="visit-tag host">루시 <small>집 주인</small></span>
+        </div>
+        <div class="visit-hello" id="visit-hello" role="status" aria-live="polite">어서 와요! 같이 놀자~</div>
+        <div class="visit-char visit-guest">
+          <div class="visit-figure"><div class="char-look" data-current-look></div></div>
+          <span class="visit-tag guest" id="visit-guest-tag">루미 <small>놀러 온 친구</small></span>
+        </div>
       </div>
     </div>
 
-    <footer class="outfit-foot">
-      <div class="who-label">누구로 놀러 갈까요?</div>
-      <div class="who-row" id="entry-who-row">
-        <button class="who-card" data-char="lucy" type="button">
-          <span class="who-pic"><img src="assets/char-lucy.webp" alt="" draggable="false"></span>
-          <span class="who-text"><b>루시</b><small>집 주인</small></span>
-        </button>
+    <footer class="visit-foot">
+      <div class="who-label">같이 놀러 온 친구를 골라요 · 루시는 집 주인!</div>
+      <div class="who-row" id="visit-who-row">
         <button class="who-card selected" data-char="lumi" type="button">
           <span class="who-pic"><img src="assets/char-lumi.webp" alt="" draggable="false"></span>
           <span class="who-text"><b>루미</b><small>놀러 온 친구</small></span>
@@ -90,13 +95,11 @@
           <span class="who-text"><b>루이</b><small>놀러 온 친구</small></span>
         </button>
       </div>
-      <div class="outfit-panel" id="outfit-panel">
-        <div class="outfit-rows">
-          <div class="outfit-row"><span class="ol">👗 옷 스타일</span><div class="ochip-wrap" id="outfit-styles"></div></div>
-          <div class="outfit-row"><span class="ol">🎨 색깔</span><div class="ochip-wrap" id="outfit-colors"></div></div>
-        </div>
-      </div>
-      <button id="enter-btn" class="enter-btn" type="button">🏠 이 옷 입고 놀러 가기!</button>
+      <label class="name-row" for="visit-name-input">
+        <span class="name-label">✏️ 내 이름 입력</span>
+        <input id="visit-name-input" class="name-input" type="text" maxlength="10" placeholder="예: 민지, 스미스, 별님" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      </label>
+      <button id="enter-btn" class="enter-btn" type="button">🏡 이름 쓰고 놀러 가기!</button>
     </footer>
   </div>
 </section>
@@ -113,8 +116,20 @@
 
   <div class="map-scroll" id="map-scroll">
     <div class="map-head">
-      <h2 class="map-title">우리 집에 놀러 온 걸 환영해요!</h2>
-      <p class="map-sub">마음 가는 방문을 톡 눌러 들어가 보세요</p>
+      <div class="map-head-text">
+        <h2 class="map-title">우리 집에 놀러 온 걸 환영해요!</h2>
+        <p class="map-sub">마음 가는 방문을 톡 눌러 들어가 보세요</p>
+      </div>
+      <div class="map-welcome" id="map-welcome" role="status">
+        <div class="mw-pics" aria-hidden="true">
+          <span class="mw-pic host"><img src="assets/char-lucy.webp" alt="" draggable="false"></span>
+          <span class="mw-pic guest"><span class="char-look" data-current-look></span></span>
+        </div>
+        <div class="mw-text">
+          <b id="map-welcome-title" data-visitor-name>루미님, 루시네 집에 어서 와요!</b>
+          <span id="map-welcome-sub">같이 노는 친구 루미 · 호스트 루시</span>
+        </div>
+      </div>
     </div>
 
     <div class="dollhouse map-scene" id="dollhouse">
@@ -161,10 +176,10 @@
     <p class="map-note">엄마아빠 방은 없어요, 전부 놀이방이에요 · 점수도 시간도 없이 천천히 놀아요</p>
 
     <div class="map-chars" id="map-chars">
-      <span class="mc-label">지금 노는 친구</span>
-      <button class="char-chip" data-char="lucy" type="button"><img src="assets/char-lucy.webp" alt="" draggable="false"><span>루시</span></button>
+      <span class="mc-label">같이 노는 친구</span>
       <button class="char-chip selected" data-char="lumi" type="button"><img src="assets/char-lumi.webp" alt="" draggable="false"><span>루미</span></button>
       <button class="char-chip" data-char="rui" type="button"><img src="assets/char-rui.webp" alt="" draggable="false"><span>루이</span></button>
+      <span class="mc-host" aria-hidden="true"><img src="assets/char-lucy.webp" alt="" draggable="false"><span>호스트 루시</span></span>
     </div>
   </div>
 </section>
@@ -185,6 +200,13 @@
       <div class="stage-hint">두 손가락으로 양쪽을 잡아 쭉쭉 늘려 보아요 · 기포를 톡톡 ✋</div>
     </div>
     <aside class="room-panel">
+      <div class="host-corner host-panel" data-host="slime">
+        <div class="host-bubble" role="status" aria-live="polite"></div>
+        <div class="host-card">
+          <img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false">
+          <span class="host-tag">루시</span>
+        </div>
+      </div>
       <div class="panel-title">🎨 슬라임 색·질감</div>
       <div class="chip-row" id="slime-colors">
         <button class="swatch-btn on" data-slime-color="clear" type="button"><i style="background:#a9d8ff"></i>클리어(하늘)</button>
@@ -221,6 +243,13 @@
   </header>
   <div class="room-body keycap-body">
     <div class="keycap-stage">
+      <div class="host-corner host-tl" data-host="keycap">
+        <div class="host-bubble" role="status" aria-live="polite"></div>
+        <div class="host-card">
+          <img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false">
+          <span class="host-tag">루시</span>
+        </div>
+      </div>
       <div class="keycap-board" id="keycap-board"></div>
       <div class="stage-hint">피아노 치듯 다다다닥! 꾸밀 키캡을 톡 누른 다음 아래에서 골라요</div>
     </div>
@@ -276,6 +305,13 @@
     </div>
 
     <div class="dress-stage" id="dress-stage">
+      <div class="host-corner host-bl" data-host="dress">
+        <div class="host-bubble" role="status" aria-live="polite"></div>
+        <div class="host-card">
+          <img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false">
+          <span class="host-tag">루시</span>
+        </div>
+      </div>
       <div class="stage-spotlight" aria-hidden="true"></div>
       <div class="stage-curtain" aria-hidden="true"></div>
       <div class="stage-char idle" id="stage-char">
@@ -285,7 +321,6 @@
       <div class="stage-bubble" id="dress-bubble">점선 드레스에 예쁘게 색칠하고 ✦ 마법으로 바꿔줘! ✦</div>
       <div class="stage-sparks" id="dress-sparks" aria-hidden="true"></div>
       <div class="stage-chars" id="dress-chars">
-        <button class="char-chip" data-char="lucy" type="button"><img src="assets/char-lucy.webp" alt="" draggable="false"><span>루시</span></button>
         <button class="char-chip selected" data-char="lumi" type="button"><img src="assets/char-lumi.webp" alt="" draggable="false"><span>루미</span></button>
         <button class="char-chip" data-char="rui" type="button"><img src="assets/char-rui.webp" alt="" draggable="false"><span>루이</span></button>
       </div>
@@ -391,6 +426,13 @@
     </div>
 
     <aside class="room-panel tea-panel kitchen-panel">
+      <div class="host-corner host-panel" data-host="tea">
+        <div class="host-bubble" role="status" aria-live="polite"></div>
+        <div class="host-card">
+          <img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false">
+          <span class="host-tag">루시</span>
+        </div>
+      </div>
       <div class="asmr-head">🎧 다이닝룸 ASMR</div>
       <div class="chip-row asmr-row" id="kitchen-asmr">
         <button class="chip asmr-chip on" data-asmr="soup" type="button">🥦 수프 보글보글</button>
@@ -465,6 +507,13 @@
     </div>
 
     <aside class="room-panel art-panel">
+      <div class="host-corner host-panel" data-host="art">
+        <div class="host-bubble" role="status" aria-live="polite"></div>
+        <div class="host-card">
+          <img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false">
+          <span class="host-tag">루시</span>
+        </div>
+      </div>
       <div class="panel-title">🎨 색</div>
       <div class="palette" id="art-palette"></div>
       <div class="panel-title">🖌️ 붓</div>
@@ -522,6 +571,13 @@
   </header>
   <div class="room-body music-body">
     <div class="music-stage" id="music-stage">
+      <div class="host-corner host-bl" data-host="music">
+        <div class="host-bubble" role="status" aria-live="polite"></div>
+        <div class="host-card">
+          <img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false">
+          <span class="host-tag">루시</span>
+        </div>
+      </div>
       <div class="season-deco" aria-hidden="true"></div>
       <div class="instrument-tabs" id="inst-tabs">
         <button class="chip big on" data-inst="piano" type="button">🎹 피아노</button>
@@ -625,6 +681,13 @@
     </div>
   </header>
   <div class="attic-stage" id="attic-stage">
+    <div class="host-corner host-tl" data-host="stars">
+        <div class="host-bubble" role="status" aria-live="polite"></div>
+        <div class="host-card">
+          <img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false">
+          <span class="host-tag">루시</span>
+      </div>
+    </div>
     <div class="attic-art-wrap" aria-hidden="true">
       <img class="attic-art-img" src="assets/attic-wood.webp" alt="따뜻한 월넛 원목 서까래와 아치형 지붕 창문이 있는 수채화 다락방, 창가 촛불과 화분" draggable="false">
       <div class="dormer-window" id="dormer-window">
@@ -659,9 +722,16 @@
   <div class="backyard-stage" id="backyard-stage">
     <div class="yard-bg" aria-hidden="true"></div>
     <div class="yard-tabs" id="yard-tabs">
+      <div class="host-corner host-tab" data-host="backyard">
+        <div class="host-bubble" role="status" aria-live="polite"></div>
+        <div class="host-card">
+          <img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false">
+          <span class="host-tag">루시</span>
+        </div>
+      </div>
       <button class="chip big on" data-yard="trampoline" type="button">🤸 트램펄린</button>
-      <button class="chip big" data-yard="bbq" type="button">🌭 바베큐</button>
-      <button class="chip big" data-yard="garden" type="button">🌷 정원 가꾸기</button>
+      <button class="chip big" data-yard="bbq" type="button">🔥 모닥불 캠핑장</button>
+      <button class="chip big" data-yard="garden" type="button">🌸 정원 꾸미기</button>
     </div>
 
     <!-- 🤸 트램펄린 -->
@@ -704,18 +774,26 @@
       <div class="tramp-hint" id="tramp-hint">트램펄린을 톡톡톡! 연타할수록 더 높이 통통! 🤸</div>
     </div>
 
-    <!-- 🌭 바베큐 -->
+    <!-- 🔥 모닥불 캠핑장 -->
     <div class="yard-panel" data-yard-panel="bbq" id="yard-bbq" hidden>
-      <div class="bbq-scene">
-        <div class="bbq-grill" id="bbq-grill">
-          <div class="bbq-smoke" id="bbq-smoke" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <div class="bbq-grate" id="bbq-grate" role="button" aria-label="그릴에 음식 올리기">
-            <div class="bbq-items" id="bbq-items"></div>
+      <div class="camp-scene">
+        <div class="camp-bg" aria-hidden="true"></div>
+        <div class="camp-veil" aria-hidden="true"></div>
+        <div class="camp-stage" id="camp-stage">
+          <div class="camp-munch" id="camp-munch" hidden aria-hidden="true">
+            <div class="cm-char"><div class="char-look" data-current-look></div></div>
+            <div class="cm-char cm-lucy"><img src="assets/char-lucy.webp" alt="" draggable="false"></div>
+            <div class="cm-text">😋 냠냠~ 같이 먹자!</div>
           </div>
-          <div class="bbq-bowl" aria-hidden="true">
-            <span class="bbq-ember"></span>
-            <span class="bbq-leg l"></span><span class="bbq-leg r"></span>
-            <span class="bbq-wheel"></span>
+          <div class="camp-fire" id="camp-fire" aria-hidden="true">
+            <span class="cf-glow"></span>
+            <span class="cf-logs"><i></i><i></i></span>
+            <span class="cf-flame f1"></span><span class="cf-flame f2"></span><span class="cf-flame f3"></span>
+            <span class="cf-embers" id="camp-sparks"></span>
+          </div>
+          <div class="camp-cook" id="bbq-grate" role="button" aria-label="모닥불에 음식 올리기">
+            <div class="camp-items" id="bbq-items"></div>
+            <span class="cook-empty" id="cook-empty">🔥 모닥불을 톡! 불 위에 올려요</span>
           </div>
         </div>
         <div class="bbq-plate-row">
@@ -733,33 +811,42 @@
           <button class="chip" data-food="marshmallow" type="button">🍡 마시멜로</button>
           <button class="chip" data-food="corn" type="button">🌽 옥수수</button>
           <button class="chip" data-food="meat" type="button">🥩 고기</button>
+          <button class="chip" data-food="sweetpotato" type="button">🍠 고구마</button>
         </div>
-        <div class="yard-info" id="bbq-info">음식을 고르고 그릴을 톡! 지글지글 굽고, 톡 눌러 뒤집어요</div>
+        <div class="yard-info" id="bbq-info">음식을 고르고 모닥불을 톡! 타닥타닥 굽고, 톡 눌러 뒤집어요</div>
       </div>
     </div>
 
-    <!-- 🌷 정원 가꾸기 -->
+    <!-- 🌸 정원 꾸미기 -->
     <div class="yard-panel" data-yard-panel="garden" id="yard-garden" hidden>
       <div class="garden-scene">
-        <div class="garden-sun" id="garden-sun" aria-hidden="true">☀️</div>
-        <div class="garden-butterfly" id="garden-butterfly" aria-hidden="true">🦋</div>
-        <div class="garden-bed">
-          <div class="garden-slots" id="garden-slots">
-            <button class="garden-slot" data-slot="0" type="button" aria-label="화단 1번 칸"><span class="gs-plant"></span></button>
-            <button class="garden-slot" data-slot="1" type="button" aria-label="화단 2번 칸"><span class="gs-plant"></span></button>
-            <button class="garden-slot" data-slot="2" type="button" aria-label="화단 3번 칸"><span class="gs-plant"></span></button>
-            <button class="garden-slot" data-slot="3" type="button" aria-label="화단 4번 칸"><span class="gs-plant"></span></button>
+        <div class="garden-lawn" id="garden-lawn" role="button" aria-label="잔디 정원에 꽃 심기">
+          <div class="lawn-bg" aria-hidden="true"></div>
+          <div class="lawn-items" id="garden-items"></div>
+          <div class="garden-sign" id="garden-sign" hidden>
+            <span class="gs-board" id="garden-sign-text">루미의 꽃밭</span>
+            <span class="gs-post"></span>
           </div>
+          <span class="lawn-coat" aria-hidden="true"></span>
         </div>
-        <div class="garden-water" id="garden-water" aria-hidden="true"><i>💧</i><i>💧</i><i>💧</i></div>
       </div>
-      <div class="yard-bar">
-        <div class="yard-pick" id="garden-tools">
-          <button class="chip on" data-tool="seed" type="button">🌱 씨앗</button>
-          <button class="chip" data-tool="water" type="button">💧 물뿌리개</button>
-          <button class="chip" data-tool="sun" type="button">☀️ 햇살</button>
+      <div class="yard-bar garden-bar">
+        <div class="yard-pick garden-palette" id="garden-palette">
+          <button class="chip on" data-flower="tulip" type="button">🌷 튤립</button>
+          <button class="chip" data-flower="cherry" type="button">🌸 벚꽃</button>
+          <button class="chip" data-flower="sunflower" type="button">🌻 해바라기</button>
+          <button class="chip" data-flower="daisy" type="button">🌼 데이지</button>
+          <button class="chip" data-flower="lavender" type="button">💜 라벤더</button>
+          <button class="chip" data-flower="rose" type="button">🌹 장미</button>
+          <button class="chip" data-flower="butterfly" type="button">🦋 나비</button>
+          <button class="chip" data-flower="mushroom" type="button">🍄 버섯</button>
         </div>
-        <div class="yard-info" id="garden-info">화단을 톡! 씨앗 → 물 → 햇살 순서로 꽃을 피워요 🌷</div>
+        <div class="yard-pick garden-actions">
+          <button class="chip big garden-sign-btn" id="garden-sign-btn" type="button">🪧 내 이름 팻말</button>
+          <button class="mini-btn" id="garden-undo" type="button">↩ 하나 빼기</button>
+          <button class="mini-btn clear-strong" id="garden-clear" type="button">🧹 새로 꾸미기</button>
+        </div>
+        <div class="yard-info" id="garden-info">꽃을 고르고 잔디를 콕! 찍으면 그 자리에 꽃이 통통 피어요 🌷</div>
       </div>
     </div>
   </div>

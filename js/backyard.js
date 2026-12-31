@@ -1,6 +1,6 @@
 /* =========================================================
    🌳 뒷뜰 놀이터 — backyard.js
-   🤸 트램펄린 · 🌭 바베큐 · 🌷 정원 가꾸기
+   🤸 트램펄린 · 🔥 모닥불 캠핑장 · 🌸 정원 꾸미기
    ========================================================= */
 (function(){
   'use strict';
@@ -131,16 +131,18 @@
   }
 
   /* =====================================================
-     🌭 바베큐 — 올리고 · 뒤집고 · 접시에 담아 냠냠!
+     🔥 모닥불 캠핑장 — 불 위에 올리고 · 뒤집고 · 접시에 담아 냠냠!
      ===================================================== */
   const FOODS = {
     sausage:     { emoji: '🌭', name: '소시지' },
     marshmallow: { emoji: '🍡', name: '마시멜로' },
     corn:        { emoji: '🌽', name: '옥수수' },
-    meat:        { emoji: '🥩', name: '고기' }
+    meat:        { emoji: '🥩', name: '고기' },
+    sweetpotato: { emoji: '🍠', name: '고구마' }
   };
-  const BBQ = { pick: 'sausage', items: [], plate: [], eaten: 0, timer: 0, sizzleTimer: 0, seq: 0, last: 0 };
-  const BBQ_DEFAULT = '음식을 고르고 그릴을 톡! 지글지글 굽고, 톡 눌러 뒤집어요';
+  const BBQ_MAX = 5;
+  const BBQ = { pick: 'sausage', items: [], plate: [], eaten: 0, timer: 0, sizzleTimer: 0, crackleTimer: 0, munchTimer: 0, seq: 0, last: 0 };
+  const BBQ_DEFAULT = '음식을 고르고 모닥불을 톡! 타닥타닥 굽고, 톡 눌러 뒤집어요';
 
   function bbqInfo(text){
     const el = $id('bbq-info');
@@ -151,7 +153,7 @@
       bbqInfo(`접시에 ${BBQ.plate.length}개! 😋 냠냠을 눌러 먹어요 (지금까지 ${BBQ.eaten}개 냠냠)`);
     } else if(BBQ.items.length){
       const done = BBQ.items.filter(it => it.d >= 1).length;
-      bbqInfo(done ? `노릇노릇 ${done}개 완성! 톡 눌러 접시에 담아요 ✨` : `그릴에서 ${BBQ.items.length}개 굽는 중 · 톡 눌러 뒤집어요!`);
+      bbqInfo(done ? `노릇노릇 ${done}개 완성! 톡 눌러 접시에 담아요 ✨` : `모닥불 위에서 ${BBQ.items.length}개 굽는 중 · 톡 눌러 뒤집어요!`);
     } else {
       bbqInfo(BBQ_DEFAULT);
     }
@@ -168,7 +170,7 @@
         b.className = 'bbq-item' + (it.d >= 1 ? ' cooked' : '');
         b.dataset.id = it.id;
         b.setAttribute('aria-label', `${f.name} 뒤집기`);
-        b.innerHTML = `<span class="bi-emoji">${f.emoji}</span><span class="bi-prog"><i style="width:${Math.min(100, Math.round(it.d * 100))}%"></i></span>`;
+        b.innerHTML = `<span class="bi-emoji">${f.emoji}</span><span class="bi-prog"><i style="width:${Math.min(100, Math.round(it.d * 100))}%"></i></span><span class="bi-stick" aria-hidden="true"></span>`;
         b.addEventListener('pointerdown', e => {
           if(e.pointerType === 'mouse' && e.button !== 0) return;
           if(e.cancelable) e.preventDefault();
@@ -178,6 +180,8 @@
         wrap.appendChild(b);
       });
     }
+    const empty = $id('cook-empty');
+    if(empty) empty.hidden = BBQ.items.length > 0;
     const pl = $id('bbq-plate-items');
     if(pl) pl.innerHTML = BBQ.plate.map(k => `<span>${FOODS[k].emoji}</span>`).join('');
     const eat = $id('bbq-eat');
@@ -194,22 +198,23 @@
       if(bar) bar.style.width = Math.min(100, Math.round(it.d * 100)) + '%';
       el.classList.toggle('cooked', it.d >= 1);
     });
-    const grill = $id('bbq-grill');
-    if(grill) grill.classList.toggle('grilling', BBQ.items.some(it => it.d < 1));
+    const fire = $id('camp-fire');
+    if(fire) fire.classList.toggle('grilling', BBQ.items.some(it => it.d < 1));
   }
 
   function bbqPlace(kind){
     kind = kind || BBQ.pick;
     if(!FOODS[kind]) kind = 'sausage';
-    if(BBQ.items.length >= 6){
-      PH.toast('그릴이 꽉 찼어요! 접시에 담아 주세요 🍽️');
+    if(BBQ.items.length >= BBQ_MAX){
+      PH.toast('모닥불 자리가 꽉 찼어요! 접시에 담아 주세요 🍽️');
       return;
     }
     const it = { id: ++BBQ.seq, kind, d: 0, flips: 0 };
     BBQ.items.push(it);
     bbqRender();
     PH.sfx.sizzle(0.8);
-    PH.toast(`${FOODS[kind].emoji} ${FOODS[kind].name} 올렸어요! 지글지글~`);
+    PH.sfx.crackle(1);
+    PH.toast(`${FOODS[kind].emoji} ${FOODS[kind].name} 불 위에 올렸어요! 타닥타닥~`);
     bbqLoop(true);
   }
 
@@ -232,9 +237,9 @@
     if(el){
       el.classList.remove('flipping'); void el.offsetWidth; el.classList.add('flipping');
       if(it.d >= 1){
-        const gr = $id('bbq-grate');
+        const box = $id('camp-sparks');
         const r = el.getBoundingClientRect();
-        if(gr) PH.spawnSparks(gr, r.left + r.width / 2, r.top + r.height / 2, 8, ['✨', '⭐', '💛'], 60);
+        if(box) PH.spawnSparks(box, r.left + r.width / 2 + 20, r.top + r.height / 2 + 18, 8, ['✨', '⭐', '💛'], 60);
       }
     }
     PH.sfx.sizzle(1); PH.sfx.popSoft();
@@ -248,6 +253,11 @@
     if(!BBQ.items.some(it => it.d < 1)) return;
     if(!PH.sound.sfxOn) return;
     PH.sfx.sizzle(0.45 + Math.random() * 0.4);
+  }
+  function bbqCrackle(){
+    if(PH.current !== 'backyard' || YARD.tab !== 'bbq') return;
+    if(!PH.sound.sfxOn) return;
+    PH.sfx.crackle(0.45 + Math.random() * 0.45);
   }
 
   function bbqStep(){
@@ -276,10 +286,21 @@
         BBQ.timer = setInterval(bbqStep, 100);
       }
       if(!BBQ.sizzleTimer) BBQ.sizzleTimer = setInterval(bbqSizzle, 280);
+      if(!BBQ.crackleTimer) BBQ.crackleTimer = setInterval(bbqCrackle, 560);
     } else {
       if(BBQ.timer){ clearInterval(BBQ.timer); BBQ.timer = 0; }
       if(BBQ.sizzleTimer){ clearInterval(BBQ.sizzleTimer); BBQ.sizzleTimer = 0; }
+      if(BBQ.crackleTimer){ clearInterval(BBQ.crackleTimer); BBQ.crackleTimer = 0; }
     }
+  }
+
+  function bbqShowMunch(){
+    const m = $id('camp-munch');
+    if(!m) return;
+    m.hidden = false;
+    m.classList.remove('show'); void m.offsetWidth; m.classList.add('show');
+    clearTimeout(BBQ.munchTimer);
+    BBQ.munchTimer = setTimeout(() => { m.classList.remove('show'); m.hidden = true; }, 1750);
   }
 
   function bbqEat(){
@@ -291,176 +312,230 @@
     PH.sfx.yum();
     const chef = document.querySelector('#yard-bbq .bbq-chef');
     if(chef){ chef.classList.remove('munch'); void chef.offsetWidth; chef.classList.add('munch'); }
+    bbqShowMunch();
     const plate = $id('bbq-plate');
     const panel = $id('yard-bbq');
     if(plate && panel){
       const r = plate.getBoundingClientRect();
       PH.spawnSparks(panel, r.left + r.width / 2, r.top, 10, ['💕', '😋', '✨', '💖'], 90);
     }
+    PH.host.say(`냠냠~ ${PH.displayName()}아, 같이 먹으니 더 맛있다!`, 2300);
+    PH.host.react();
     PH.toast(`냠냠냠! 맛있어! 😋 (지금까지 ${BBQ.eaten}개 냠냠)`);
   }
 
   /* =====================================================
-     🌷 정원 가꾸기 — 씨앗 → 물 → 햇살 → 꽃 활짝!
+     🌸 정원 꾸미기 — 꽃을 고르고 잔디를 콕! 찍으면 꽃밭이 통통!
      ===================================================== */
-  const FLOWERS = [
-    { petals: '#ff9fc4', center: '#ffe08a' },
-    { petals: '#ffd75e', center: '#ff9d3c' },
-    { petals: '#c3a8ff', center: '#fff3b0' },
-    { petals: '#ff8f6b', center: '#ffe08a' }
-  ];
-  const GD = { tool: 'seed', stages: [0, 0, 0, 0], blooms: 0, complete: false, pourTimer: 0 };
-  const GD_DEFAULT = '화단을 톡! 씨앗 → 물 → 햇살 순서로 꽃을 피워요 🌷';
+  const FLOWERS = {
+    tulip:     { glyph: '🌷', name: '튤립',    kind: 'flower' },
+    cherry:    { glyph: '🌸', name: '벚꽃',    kind: 'flower' },
+    sunflower: { glyph: '🌻', name: '해바라기', kind: 'flower' },
+    daisy:     { glyph: '🌼', name: '데이지',  kind: 'flower' },
+    lavender:  { glyph: '🪻', name: '라벤더',  kind: 'flower' },
+    rose:      { glyph: '🌹', name: '장미',    kind: 'flower' },
+    butterfly: { glyph: '🦋', name: '나비',    kind: 'butterfly' },
+    mushroom:  { glyph: '🍄', name: '버섯',    kind: 'mushroom' }
+  };
+  const GD_MAX = 120;
+  const GD_SIGN_DEFAULT = { x: 0.14, y: 0.95 };
+  const GD_DEFAULT = '꽃을 고르고 잔디를 콕! 찍으면 그 자리에 꽃이 통통 피어요 🌷';
+  const GD = { pick: 'tulip', items: [], sign: null, seq: 0 };
+  (function gdLoad(){
+    const saved = PH.store.get('garden', null);
+    if(saved && typeof saved === 'object'){
+      if(Array.isArray(saved.items)){
+        GD.items = saved.items.filter(it => it && FLOWERS[it.k] && isFinite(it.x) && isFinite(it.y)).map(it => ({
+          id: it.id || ++GD.seq, k: it.k, x: Math.min(0.97, Math.max(0.03, it.x)), y: Math.min(0.96, Math.max(0.06, it.y)),
+          s: it.s || 1, r: it.r || 0
+        }));
+        GD.seq = GD.items.reduce((m, it) => Math.max(m, Number(it.id) || 0), GD.seq);
+      }
+      if(saved.sign && isFinite(saved.sign.x) && isFinite(saved.sign.y)){
+        GD.sign = { x: saved.sign.x, y: saved.sign.y };
+      }
+    }
+  })();
+
+  function gdSave(){
+    PH.store.set('garden', {
+      items: GD.items.map(it => ({ id: it.id, k: it.k, x: +it.x.toFixed(4), y: +it.y.toFixed(4), s: it.s, r: it.r })),
+      sign: GD.sign ? { x: +GD.sign.x.toFixed(4), y: +GD.sign.y.toFixed(4) } : null
+    });
+  }
 
   function gdInfo(text){
     const el = $id('garden-info');
     if(el) el.textContent = text || GD_DEFAULT;
   }
 
-  function plantSVG(stage, color, center){
-    const soil = `<ellipse cx="50" cy="120" rx="36" ry="10" fill="#8a5f3a"/><ellipse cx="50" cy="117" rx="29" ry="7" fill="#a5714a"/>`;
-    if(stage <= 0){
-      return `<svg viewBox="0 0 100 130" aria-hidden="true">${soil}</svg>`;
-    }
-    if(stage === 1){
-      return `<svg viewBox="0 0 100 130" aria-hidden="true">${soil}
-        <ellipse cx="50" cy="109" rx="6.5" ry="5" fill="#e8c17a" stroke="#a87c3a" stroke-width="2"/>
-        <path d="M50 105 q-2 -5 0 -8" stroke="#7cbf6a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
-    }
-    const stemLeaf = `
-      <path d="M50 114 C50 96 49 82 50 68" stroke="#4e9c55" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <path d="M50 100 C38 98 30 90 29 82 C40 82 48 88 50 96 Z" fill="#79c76a"/>
-      <path d="M50 90 C62 88 70 80 71 72 C60 72 52 78 50 86 Z" fill="#8fd47b"/>`;
-    if(stage === 2){
-      return `<svg viewBox="0 0 100 130" aria-hidden="true">${soil}${stemLeaf}
-        <circle cx="50" cy="66" r="4.5" fill="#9be08a"/></svg>`;
-    }
-    if(stage === 3){
-      return `<svg viewBox="0 0 100 130" aria-hidden="true">${soil}${stemLeaf}
-        <path d="M50 66 C39 60 38 44 50 30 C62 44 61 60 50 66 Z" fill="${color}" stroke="rgba(120,60,80,.25)" stroke-width="2"/>
-        <path d="M42 60 C46 67 54 67 58 60 C55 71 45 71 42 60 Z" fill="#5da55c"/></svg>`;
-    }
-    const petals = [0, 60, 120, 180, 240, 300]
-      .map(a => `<ellipse cx="50" cy="24" rx="10" ry="15" fill="${color}" transform="rotate(${a} 50 43)" opacity=".96"/>`)
-      .join('');
-    return `<svg viewBox="0 0 100 130" aria-hidden="true">${soil}${stemLeaf}
-      ${petals}
-      <circle cx="50" cy="43" r="8" fill="${center}"/>
-      <circle cx="47" cy="41" r="1.5" fill="rgba(140,90,30,.55)"/>
-      <circle cx="53" cy="44" r="1.5" fill="rgba(140,90,30,.55)"/></svg>`;
+  // 받침에 맞는 조사 (을/를) 골라요 — "튤립을", "해바라기를"
+  function josaEul(word){
+    const ch = String(word || '').charCodeAt(String(word || '').length - 1);
+    if(ch >= 0xAC00 && ch <= 0xD7A3) return ((ch - 0xAC00) % 28 === 0) ? '를' : '을';
+    return '을';
   }
 
-  function gdPaint(i, animate){
-    const slot = document.querySelector(`#garden-slots .garden-slot[data-slot="${i}"]`);
-    if(!slot) return;
-    const fl = FLOWERS[i] || FLOWERS[0];
-    const plant = slot.querySelector('.gs-plant');
-    if(plant){
-      plant.innerHTML = plantSVG(GD.stages[i], fl.petals, fl.center);
-      if(animate){ plant.classList.remove('grow'); void plant.offsetWidth; plant.classList.add('grow'); }
-    }
-    slot.classList.toggle('bloomed', GD.stages[i] >= 4);
-    GD.blooms = GD.stages.filter(s => s >= 4).length;
+  function gdItemEl(it){
+    const f = FLOWERS[it.k];
+    const el = document.createElement('span');
+    el.className = 'lawn-item ' + f.kind;
+    el.dataset.id = it.id;
+    el.dataset.kind = it.k;
+    el.setAttribute('aria-hidden', 'true');
+    el.textContent = f.glyph;
+    el.style.left = (it.x * 100).toFixed(2) + '%';
+    el.style.top = (it.y * 100).toFixed(2) + '%';
+    el.style.setProperty('--s', it.s);
+    el.style.setProperty('--r', it.r + 'deg');
+    return el;
   }
 
-  function gdSetTool(name){
-    if(!['seed', 'water', 'sun'].includes(name)) return;
-    GD.tool = name;
-    document.querySelectorAll('#garden-tools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === name));
-    const slots = $id('garden-slots');
-    if(slots) slots.dataset.tool = name;
-    if(name === 'seed') gdInfo('🌱 씨앗을 골랐어요! 빈 화단을 톡 누르면 씨앗을 심어요');
-    else if(name === 'water') gdInfo('💧 물뿌리개를 골랐어요! 씨앗을 심은 칸을 톡 누르면 주르륵~');
-    else gdInfo('☀️ 햇살을 골랐어요! 싹이 난 칸을 톡 누르면 쑥쑥 자라요');
+  function gdRenderAll(){
+    const wrap = $id('garden-items');
+    if(!wrap) return;
+    wrap.innerHTML = '';
+    GD.items.forEach(it => wrap.appendChild(gdItemEl(it)));
+    gdRenderSign();
+  }
+
+  function gdSignText(){
+    return `${PH.displayName()}의 꽃밭`;
+  }
+  function gdRenderSign(){
+    const el = $id('garden-sign');
+    const txt = $id('garden-sign-text');
+    if(!el || !txt) return;
+    if(!GD.sign){ el.hidden = true; return; }
+    txt.textContent = gdSignText();
+    el.hidden = false;
+    el.style.left = (GD.sign.x * 100).toFixed(2) + '%';
+    el.style.top = (GD.sign.y * 100).toFixed(2) + '%';
+  }
+
+  function gdSetPick(kind){
+    if(!FLOWERS[kind]) return;
+    GD.pick = kind;
+    document.querySelectorAll('#garden-palette [data-flower]').forEach(b => b.classList.toggle('on', b.dataset.flower === kind));
+    gdInfo(`${FLOWERS[kind].glyph} ${FLOWERS[kind].name} 골랐어요! 잔디를 콕! 찍어 보세요`);
     PH.sfx.tick();
   }
 
-  function gdPour(slot){
-    const scene = document.querySelector('.garden-scene');
-    const water = $id('garden-water');
-    if(!scene || !water) return;
-    const sr = scene.getBoundingClientRect(), r = slot.getBoundingClientRect();
-    water.style.left = (r.left - sr.left + r.width / 2) + 'px';
-    water.style.top = (r.top - sr.top - 4) + 'px';
-    water.classList.remove('pour'); void water.offsetWidth; water.classList.add('pour');
-    clearTimeout(GD.pourTimer);
-    GD.pourTimer = setTimeout(() => water.classList.remove('pour'), 950);
+  function gdMinY(){
+    // 잔디밭(초록 풀) 위에만 심어요 — 세로 화면에서는 맨 위 울타리 아래부터
+    const lawn = $id('garden-lawn');
+    if(!lawn || !lawn.clientHeight) return 0.06;
+    const aspect = lawn.clientWidth / lawn.clientHeight;
+    return aspect < 1.33 ? 0.27 : 0.05;
   }
 
-  function gdCheckComplete(){
-    if(GD.complete) {
-      gdInfo(`꽃 ${GD.blooms}/4 활짝! 정원이 예뻐요 🌸`);
-      return;
+  function gdAddAt(x, y, kind, quiet){
+    kind = kind || GD.pick;
+    const f = FLOWERS[kind];
+    if(!f) return null;
+    if(GD.items.length >= GD_MAX){
+      PH.toast('꽃밭이 가득 찼어요! 🧹 새로 꾸며 보세요');
+      return null;
     }
-    if(GD.stages.every(s => s >= 4)){
-      GD.complete = true;
-      const bf = $id('garden-butterfly');
-      if(bf) bf.classList.add('show');
-      PH.sfx.sparkle(); PH.sfx.clap(0.8);
-      PH.toast('정원 완성! 꽃밭이 활짝 피었어요 🌷🌸🌼🌻');
-      gdInfo('정원 완성! 꽃밭이 활짝 피었어요 🌷🌸🌼🌻');
-    }
-  }
-
-  function gdTap(slot){
-    const i = Number(slot.dataset.slot);
-    if(!(i >= 0 && i < GD.stages.length)) return;
-    const st = GD.stages[i];
-    const tool = GD.tool;
-    if(tool === 'seed'){
-      if(st === 0){
-        GD.stages[i] = 1; gdPaint(i, true);
+    x = Math.min(0.97, Math.max(0.03, x));
+    y = Math.min(0.95, Math.max(gdMinY(), y));
+    const it = {
+      id: ++GD.seq, k: kind, x, y,
+      s: +(0.86 + Math.random() * 0.32).toFixed(2),
+      r: Math.round((Math.random() * 16) - 8)
+    };
+    GD.items.push(it);
+    const wrap = $id('garden-items');
+    if(wrap) wrap.appendChild(gdItemEl(it));
+    gdSave();
+    if(!quiet){
+      if(f.kind === 'flower'){
         PH.sfx.plink(); PH.sfx.popSoft();
-        const r = slot.getBoundingClientRect(), panel = $id('yard-garden');
-        if(panel) PH.spawnSparks(panel, r.left + r.width / 2, r.top + r.height * 0.78, 5, ['🌰', '✨'], 40);
-        gdInfo('씨앗을 심었어요! 이제 💧 물뿌리개로 물을 줘요');
+      } else if(f.kind === 'butterfly'){
+        PH.sfx.chime(); PH.sfx.swoosh();
       } else {
-        PH.toast(st >= 4 ? '이미 꽃이 활짝 폈어요! 🌸' : '이미 씨앗을 심었어요 🌱');
+        PH.sfx.bubble(); PH.sfx.popSoft();
       }
+      const lawn = $id('garden-lawn');
+      if(lawn){
+        const r = lawn.getBoundingClientRect();
+        PH.spawnSparks(lawn, r.left + r.width * x, r.top + r.height * y, 5, f.kind === 'butterfly' ? ['✨', '🦋', '💫'] : ['✨', '🌼', '💛'], 40);
+      }
+      if(lawn) lawn.classList.add('pulse'), setTimeout(() => lawn.classList.remove('pulse'), 300);
+    }
+    if(f.kind === 'butterfly') gdInfo(`${f.glyph} 나비가 날아와 앉았어요! 꽃밭에 ${GD.items.length}개 🌸`);
+    else gdInfo(`${f.glyph} ${f.name}${josaEul(f.name)} 심었어요! 꽃밭에 ${GD.items.length}개 🌸`);
+    return it;
+  }
+
+  function gdUndo(){
+    if(!GD.items.length){
+      PH.toast('뺄 꽃이 없어요 🌱');
       return;
     }
-    if(tool === 'water'){
-      if(st === 0){ PH.toast('먼저 🌱 씨앗을 심어 주세요!'); return; }
-      if(st === 1){
-        gdPour(slot);
-        PH.sfx.pour();
-        gdInfo('주르륵~ 물을 줬어요!');
-        slot.classList.add('watering');
-        setTimeout(() => {
-          slot.classList.remove('watering');
-          if(GD.stages[i] === 1){
-            GD.stages[i] = 2; gdPaint(i, true);
-            PH.sfx.sparkle();
-            gdInfo('새싹이 쏙! 이제 ☀️ 햇살을 줘요');
-          }
-        }, 650);
-      } else if(st === 2){ PH.toast('싹이 났어요! 이제 ☀️ 햇살을 줘요'); }
-      else { PH.toast('물은 충분해요 💧'); }
+    const it = GD.items.pop();
+    const wrap = $id('garden-items');
+    if(wrap){
+      const el = wrap.querySelector(`.lawn-item[data-id="${it.id}"]`);
+      if(el) el.remove();
+    }
+    gdSave();
+    PH.sfx.popSoft();
+    gdInfo(GD.items.length ? `${FLOWERS[it.k].name}${josaEul(FLOWERS[it.k].name)} 하나 뺐어요 · 꽃밭에 ${GD.items.length}개` : GD_DEFAULT);
+  }
+
+  function gdClear(){
+    if(!GD.items.length && !GD.sign){
+      PH.toast('지울 꽃밭이 없어요 🌱');
       return;
     }
-    if(tool === 'sun'){
-      if(st < 2){
-        PH.toast(st === 0 ? '먼저 🌱 씨앗을 심어 주세요!' : '먼저 💧 물을 줘서 싹을 틔워요');
-        return;
-      }
-      const r = slot.getBoundingClientRect(), panel = $id('yard-garden');
-      if(st === 2){
-        GD.stages[i] = 3; gdPaint(i, true);
-        PH.sfx.chime();
-        if(panel) PH.spawnSparks(panel, r.left + r.width / 2, r.top + r.height * 0.36, 6, ['✨', '🌼', '💛'], 50);
-        gdInfo('꽃봉오리가 생겼어요! ☀️ 한 번 더 햇살을 줘요');
-      } else if(st === 3){
-        GD.stages[i] = 4; gdPaint(i, true);
-        PH.sfx.sparkle(); PH.sfx.bell(1318.51, 0.2, 0.9);
-        if(panel) PH.spawnSparks(panel, r.left + r.width / 2, r.top + r.height * 0.30, 12, ['🌸', '🌷', '✨', '💗'], 90);
-        gdInfo(`꽃이 활짝 폈어요! 🌸 (꽃 ${GD.stages.filter(s => s >= 4).length}/4)`);
-        gdCheckComplete();
-      } else {
-        if(panel) PH.spawnSparks(panel, r.left + r.width / 2, r.top + r.height * 0.30, 5, ['✨', '💛'], 40);
-        PH.sfx.plink();
-        gdInfo(`꽃 ${GD.stages.filter(s => s >= 4).length}/4 활짝! 정원이 예뻐요 🌸`);
+    GD.items = [];
+    GD.sign = null;
+    gdRenderAll();
+    gdSave();
+    PH.sfx.swoosh();
+    PH.toast('꽃밭을 새로 준비했어요 🧹✨');
+    gdInfo(GD_DEFAULT);
+  }
+
+  function gdSignPop(){
+    const el = $id('garden-sign');
+    if(!el) return;
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  }
+
+  function gdPlaceSign(){
+    if(!GD.sign){
+      GD.sign = { x: GD_SIGN_DEFAULT.x, y: GD_SIGN_DEFAULT.y };
+    }
+    gdRenderSign();
+    gdSignPop();
+    gdSave();
+    PH.sfx.chime(); PH.sfx.popSoft();
+    if(GD.sign){
+      const el = $id('garden-sign');
+      if(el){
+        const lawn = $id('garden-lawn');
+        if(lawn){
+          const r = lawn.getBoundingClientRect();
+          PH.spawnSparks(lawn, r.left + r.width * GD.sign.x, r.top + r.height * GD.sign.y - 40, 8, ['✨', '🪧', '💛'], 60);
+        }
       }
     }
+    PH.toast(`🪧 '${gdSignText()}' 팻말을 꽂았어요!`);
+    gdInfo(`🪧 '${gdSignText()}' 팻말이 꽃밭 한켠에 꽂혔어요`);
+  }
+
+  function gdTap(e){
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    const lawn = $id('garden-lawn');
+    if(!lawn) return;
+    if(e.cancelable) e.preventDefault();
+    const r = lawn.getBoundingClientRect();
+    if(r.width < 10 || r.height < 10) return;
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    gdAddAt(x, y, GD.pick);
   }
 
   /* =====================================================
@@ -480,6 +555,7 @@
     });
     if(name === 'trampoline'){ trStart(); } else { trStop(); }
     if(name === 'bbq'){ bbqLoop(true); } else { bbqLoop(false); }
+    if(name === 'garden'){ gdRenderSign(); }
     if(!silent) PH.sfx.tick();
   }
 
@@ -504,13 +580,13 @@
     trSetH();
     trUpdateHud();
 
-    // 🌭 바베큐
+    // 🔥 모닥불 캠핑장
     document.querySelectorAll('#bbq-foods [data-food]').forEach(b => {
       PH.tap(b, () => {
         BBQ.pick = b.dataset.food;
         document.querySelectorAll('#bbq-foods [data-food]').forEach(x => x.classList.toggle('on', x === b));
         PH.sfx.popSoft();
-        if(BBQ.items.length < 6) bbqInfo(`${FOODS[BBQ.pick].emoji} ${FOODS[BBQ.pick].name} 골랐어요! 이제 그릴을 톡 눌러 올려요`);
+        if(BBQ.items.length < BBQ_MAX) bbqInfo(`${FOODS[BBQ.pick].emoji} ${FOODS[BBQ.pick].name} 골랐어요! 이제 모닥불을 톡 눌러 올려요`);
       });
     });
     const grate = $id('bbq-grate');
@@ -525,22 +601,26 @@
     PH.tap($id('bbq-eat'), bbqEat);
     bbqRender();
 
-    // 🌷 정원 가꾸기
-    document.querySelectorAll('#garden-tools [data-tool]').forEach(b => {
-      PH.tap(b, () => gdSetTool(b.dataset.tool));
-    });
-    document.querySelectorAll('#garden-slots .garden-slot').forEach(slot => {
-      slot.addEventListener('pointerdown', e => {
-        if(e.pointerType === 'mouse' && e.button !== 0) return;
-        if(e.cancelable) e.preventDefault();
-        gdTap(slot);
+    // 🌸 정원 꾸미기
+    if($id('garden-palette')){
+      document.querySelectorAll('#garden-palette [data-flower]').forEach(b => {
+        PH.tap(b, () => gdSetPick(b.dataset.flower));
       });
-    });
-    const sun = $id('garden-sun');
-    if(sun) PH.tap(sun, () => { gdSetTool('sun'); PH.sfx.sparkle(); });
-    for(let i = 0; i < GD.stages.length; i++) gdPaint(i, false);
-    const slots = $id('garden-slots');
-    if(slots) slots.dataset.tool = GD.tool;
+    }
+    const lawn = $id('garden-lawn');
+    if(lawn){
+      lawn.addEventListener('pointerdown', gdTap);
+      lawn.addEventListener('contextmenu', e => e.preventDefault());
+    }
+    PH.tap($id('garden-sign-btn'), gdPlaceSign);
+    PH.tap($id('garden-undo'), gdUndo);
+    PH.tap($id('garden-clear'), gdClear);
+    gdRenderAll();
+    gdInfo(GD_DEFAULT);
+
+    // 이름·친구가 바뀌면 팻말 글씨도 새로 써요
+    document.addEventListener('ph:name', () => { if(GD.sign) gdRenderSign(); });
+    PH.onChar(() => { if(GD.sign) gdRenderSign(); });
   });
 
   PH.rooms.backyard = {
@@ -548,6 +628,7 @@
       trSetH();
       trUpdateHud();
       setTab(YARD.tab, true);
+      gdRenderAll();
     },
     onLeave(){
       trReset();
@@ -569,22 +650,27 @@
       get peak(){ return TR.peakCur || TR.peakRef; }
     },
     bbq: {
-      get items(){ return BBQ.items.map(it => ({ kind: it.kind, d: it.d, flips: it.flips })); },
+      get items(){ return BBQ.items.map(it => ({ id: it.id, kind: it.kind, d: it.d, flips: it.flips })); },
       get plate(){ return BBQ.plate.slice(); },
       get eaten(){ return BBQ.eaten; },
       get pick(){ return BBQ.pick; },
+      get max(){ return BBQ_MAX; },
       place(kind){ if(kind && FOODS[kind]) BBQ.pick = kind; bbqPlace(BBQ.pick); },
       tapItem: bbqTapItem,
       eat: bbqEat
     },
     garden: {
-      get stages(){ return GD.stages.slice(); },
-      get tool(){ return GD.tool; },
-      get blooms(){ return GD.blooms; },
-      get complete(){ return GD.complete; },
-      setTool: gdSetTool,
-      tapSlot(i){ const s = document.querySelector(`#garden-slots .garden-slot[data-slot="${i}"]`); if(s) gdTap(s); },
-      paintAll(){ for(let i = 0; i < GD.stages.length; i++) gdPaint(i, false); }
+      get pick(){ return GD.pick; },
+      get items(){ return GD.items.map(it => ({ id: it.id, k: it.k, x: it.x, y: it.y })); },
+      get count(){ return GD.items.length; },
+      get sign(){ return GD.sign ? Object.assign({}, GD.sign) : null; },
+      get signText(){ return gdSignText(); },
+      choose: gdSetPick,
+      addAt(x, y, kind){ return gdAddAt(x, y, kind || GD.pick); },
+      placeSign: gdPlaceSign,
+      undo: gdUndo,
+      clear: gdClear,
+      reload(){ gdRenderAll(); }
     }
   };
 })();

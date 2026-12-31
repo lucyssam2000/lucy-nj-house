@@ -1,91 +1,56 @@
 /* =========================================================
    🏡 루시의 플레이하우스 — main.js
-   입장 화면 · 코디(옷) 선택 · 캐릭터 전환 · 문 열고 들어가기
+   입장 화면 · 놀러 오기(이름 쓰고 게스트 선택) · 맵 환영 배지 · 문 열고 들어가기
    ========================================================= */
 (function(){
   'use strict';
   const PH = window.PH;
 
-  function $(sel){ return document.querySelector(sel); }
   function $id(id){ return document.getElementById(id); }
 
-  function buildMapMe(){
-    const head = $('.map-head');
-    if(!head || head.querySelector('.map-me')) return;
-    const me = document.createElement('div');
-    me.className = 'map-me';
-    me.id = 'map-me';
-    me.innerHTML = `<div class="char-look" data-current-look></div>
-      <div class="map-me-text"><b data-current-name></b><span data-current-label></span></div>`;
-    head.appendChild(me);
+  function updateWelcome(){
+    const title = $id('map-welcome-title');
+    const sub = $id('map-welcome-sub');
+    if(title) title.textContent = `${PH.displayName()}님, 루시네 집에 어서 와요!`;
+    if(sub) sub.textContent = `같이 노는 친구 ${PH.chars[PH.state.char].name} · 호스트 루시`;
   }
 
-  function renderOutfitUI(){
+  function updateVisitUI(){
     const id = PH.state.char;
-    const info = PH.chars[id];
-    const styleWrap = $id('outfit-styles');
-    const colorWrap = $id('outfit-colors');
-    if(!styleWrap || !colorWrap) return;
-    const cur = PH.outfitOf(id);
-    const styles = PH.styles[info.gender];
-
-    styleWrap.innerHTML = '';
-    styles.forEach(st => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'ochip' + (cur.style === st.id ? ' on' : '');
-      b.dataset.ostyle = st.id;
-      b.textContent = `${st.emoji} ${st.name}`;
-      PH.tap(b, () => {
-        PH.saveOutfit(id, { style: st.id });
-        renderOutfitUI();
-        PH.sfx.plink();
-      });
-      styleWrap.appendChild(b);
-    });
-
-    colorWrap.innerHTML = '';
-    Object.values(PH.outfitColors).forEach(col => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'ocolor' + (cur.color === col.id ? ' on' : '');
-      b.dataset.ocolor = col.id;
-      b.title = col.name;
-      b.setAttribute('aria-label', '옷 색 ' + col.name);
-      b.style.background = col.hex;
-      PH.tap(b, () => {
-        PH.saveOutfit(id, { color: col.id });
-        renderOutfitUI();
-        PH.sfx.bubble();
-      });
-      colorWrap.appendChild(b);
-    });
+    const tag = $id('visit-guest-tag');
+    if(tag) tag.innerHTML = `${PH.chars[id].name} <small>놀러 온 친구</small>`;
+    const hello = $id('visit-hello');
+    if(hello){
+      const n = PH.getEnteredName();
+      hello.textContent = n ? `${n}님, 반가워요! 같이 놀자~` : '어서 와요! 같이 놀자~';
+    }
   }
 
   document.addEventListener('DOMContentLoaded', function(){
-    buildMapMe();
-
-    // 입구 캐릭터 선택
-    document.querySelectorAll('#entry-who-row .who-card').forEach(card => {
+    // ---- 놀러 오기 화면: 게스트 친구 선택 ----
+    document.querySelectorAll('#visit-who-row .who-card').forEach(card => {
       PH.tap(card, () => {
         const id = card.getAttribute('data-char');
         PH.sound.ensure();
         PH.setChar(id);
-        renderOutfitUI();
+        updateVisitUI();
+        updateWelcome();
         PH.sfx.popSoft();
       });
     });
 
-    // 맵 캐릭터 전환 (스크롤 영역이므로 click 전용 → 오터치 방지)
+    // ---- 맵: 같이 노는 친구 전환 ----
     document.querySelectorAll('#map-chars .char-chip').forEach(chip => {
       PH.clickTap(chip, () => {
         const id = chip.getAttribute('data-char');
         if(id === PH.state.char) return;
         PH.setChar(id);
+        updateWelcome();
         PH.sfx.popSoft();
       });
     });
-    // 드레스방 무대 캐릭터 전환
+
+    // ---- 드레스방: 무대 친구 전환 ----
     document.querySelectorAll('#dress-chars .char-chip').forEach(chip => {
       PH.clickTap(chip, () => {
         const id = chip.getAttribute('data-char');
@@ -95,39 +60,61 @@
       });
     });
 
-    // 첫 화면(하얀 집 외관) → 옷 고르기(드레스룸) 화면
-    const startBtn = $id('start-btn');
-    PH.tap(startBtn, () => {
+    // ---- 내 이름 입력 (localStorage 저장) ----
+    const nameInput = $id('visit-name-input');
+    if(nameInput){
+      nameInput.value = PH.getEnteredName();
+      nameInput.addEventListener('input', () => {
+        // 조합 중인 한글은 건드리지 않고, 입력된 글자 그대로 최대 10자까지 저장해요
+        const v = nameInput.value.slice(0, 10);
+        PH.setName(v);
+        updateVisitUI();
+        updateWelcome();
+      });
+      nameInput.addEventListener('keydown', e => {
+        if(e.key === 'Enter'){
+          e.preventDefault();
+          PH.setName(nameInput.value);
+          nameInput.blur();
+          const btn = $id('enter-btn');
+          if(btn) btn.click();
+        }
+      });
+    }
+
+    // ---- 첫 화면(하얀 집 외관) → 놀러 오기(현관) 화면 ----
+    PH.tap($id('start-btn'), () => {
       PH.sound.ensure();
       PH.sound.playBgm();
       PH.sfx.sparkle();
-      PH.go('outfit');
+      PH.go('visit');
     });
 
-    // 옷 고르기 → 다시 집 앞으로
-    const outfitBack = $id('outfit-back');
-    PH.tap(outfitBack, () => {
+    // ---- 놀러 오기 → 다시 집 앞으로 ----
+    PH.tap($id('visit-back'), () => {
       PH.sfx.popSoft();
       PH.go('entry');
     });
 
-    // 문 열고 들어가기 (옷 고르기 화면의 최종 버튼)
-    const enterBtn = $id('enter-btn');
-    PH.tap(enterBtn, () => {
+    // ---- 이름 쓰고 놀러 가기! ----
+    PH.tap($id('enter-btn'), () => {
+      if(nameInput) PH.setName(nameInput.value);
       PH.sound.ensure();
       PH.sound.playBgm();
       PH.sfx.sparkle();
+      updateVisitUI();
+      updateWelcome();
       PH.go('map');
     });
 
     // 초기 상태 반영
     PH.setChar(PH.state.char);
-    renderOutfitUI();
-    document.addEventListener('ph:outfit', () => {
-      if(PH.current === 'entry') renderOutfitUI();
-    });
+    updateVisitUI();
+    updateWelcome();
+    PH.onChar(() => { updateVisitUI(); updateWelcome(); });
+    document.addEventListener('ph:name', () => { updateVisitUI(); updateWelcome(); });
   });
 
   // 디버그/검증 도우미
-  PH.version = '2.0.0';
+  PH.version = '5.0.0';
 })();
