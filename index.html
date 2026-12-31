@@ -42,15 +42,39 @@
     <div class="entry-scene">
       <div class="entry-art-frame" id="entry-frame">
         <img src="assets/house-nj.webp" alt="봄 햇살이 비치는 뉴저지 하얀 집과 초록 지붕, 앞마당의 올드 비틀 자동차" draggable="false">
-        <button id="beetle-hit" class="beetle-hit" aria-label="주차장의 올드 비틀 자동차 톡톡">
-          <span id="beetle-badge" class="beetle-badge">💛 노란 비틀</span>
-        </button>
+        <span class="entry-weather" aria-hidden="true"></span>
+        <span class="entry-life" aria-hidden="true">
+          <span class="win-glow" style="--x:34.46%;--y:27.5%;--w:2.36%;--h:7.2%;--d:-0.0s"></span>
+          <span class="win-glow" style="--x:26.64%;--y:43.9%;--w:2.65%;--h:8.4%;--d:-0.7s"></span>
+          <span class="win-glow" style="--x:33.90%;--y:43.9%;--w:2.87%;--h:8.6%;--d:-1.4s"></span>
+          <span class="win-glow" style="--x:41.67%;--y:42.9%;--w:2.81%;--h:9.5%;--d:-2.1s"></span>
+          <span class="win-glow" style="--x:55.39%;--y:44.7%;--w:1.75%;--h:9.5%;--d:-2.8s"></span>
+          <span class="win-glow" style="--x:53.19%;--y:30.9%;--w:1.18%;--h:9.3%;--d:-3.5s"></span>
+          <span class="win-glow" style="--x:20.74%;--y:61.1%;--w:3.55%;--h:8.2%;--d:-4.2s"></span>
+          <span class="win-glow" style="--x:25.46%;--y:61.3%;--w:1.01%;--h:8%;--d:-4.9s"></span>
+          <span class="win-glow" style="--x:41.55%;--y:60.3%;--w:1.80%;--h:8%;--d:-0.1s"></span>
+          <span class="win-glow" style="--x:55.39%;--y:62.9%;--w:1.46%;--h:10.2%;--d:-0.8s"></span>
+          <span class="house-star" style="--x:14.77%;--y:4.5%;--s:0.56%;--t:2.4s;--d:-0.0s"></span>
+          <span class="house-star" style="--x:18.43%;--y:9.5%;--s:0.40%;--t:2.83s;--d:-0.61s"></span>
+          <span class="house-star" style="--x:22.37%;--y:4.0%;--s:0.45%;--t:3.26s;--d:-1.22s"></span>
+          <span class="house-star" style="--x:26.87%;--y:11%;--s:0.34%;--t:3.69s;--d:-1.83s"></span>
+          <span class="house-star" style="--x:30.24%;--y:3.5%;--s:0.50%;--t:4.12s;--d:-2.44s"></span>
+          <span class="house-star" style="--x:34.74%;--y:8.5%;--s:0.37%;--t:4.55s;--d:-3.05s"></span>
+          <span class="house-star" style="--x:38.68%;--y:3.8%;--s:0.45%;--t:2.78s;--d:-0.16s"></span>
+          <span class="house-star" style="--x:42.62%;--y:10.5%;--s:0.34%;--t:3.21s;--d:-0.77s"></span>
+          <span class="house-star" style="--x:46.27%;--y:4.5%;--s:0.56%;--t:3.64s;--d:-1.38s"></span>
+          <span class="house-star" style="--x:48.80%;--y:14%;--s:0.40%;--t:4.07s;--d:-1.99s"></span>
+          <span class="house-star" style="--x:16.18%;--y:15.5%;--s:0.37%;--t:4.5s;--d:-2.6s"></span>
+          <span class="house-star" style="--x:32.49%;--y:16.5%;--s:0.31%;--t:2.73s;--d:-3.21s"></span>
+        </span>
+        <span class="entry-wash" aria-hidden="true"></span>
         <div id="entry-sparks" class="entry-sparks" aria-hidden="true"></div>
       </div>
     </div>
 
     <footer class="entry-foot entry-start">
-      <button id="start-btn" class="enter-btn" type="button">🚪 놀러 가기!</button>
+      <button id="start-btn" class="enter-btn" type="button">🏠 루시네 집 놀러 가기!</button>
+      <div class="foot-credit">유료 강의·기관 사용은 인스타 DM 문의 · <span>© 2026 루시쌤 (@lucy_ssam_2000)</span></div>
     </footer>
   </div>
 </section>
@@ -97,9 +121,10 @@
       </div>
       <label class="name-row" for="visit-name-input">
         <span class="name-label">✏️ 내 이름 입력</span>
-        <input id="visit-name-input" class="name-input" type="text" maxlength="10" placeholder="예: 민지, 스미스, 별님" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+        <input id="visit-name-input" class="name-input" type="text" maxlength="10" value="" placeholder="예: 루미" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
       </label>
       <button id="enter-btn" class="enter-btn" type="button">🏡 이름 쓰고 놀러 가기!</button>
+      <div class="foot-credit">유료 강의·기관 사용은 인스타 DM 문의 · <span>© 2026 루시쌤 (@lucy_ssam_2000)</span></div>
     </footer>
   </div>
 </section>
@@ -134,6 +159,8 @@
 
     <div class="dollhouse map-scene" id="dollhouse">
       <img class="map-art" src="assets/interior-wood.webp" alt="월넛 원목과 촛불 샹들리에, 곡선 계단, 아치형 원목 문이 있는 따뜻한 수채화 집 내부" draggable="false">
+      <span class="map-weather" aria-hidden="true"></span>
+      <span class="map-glow" aria-hidden="true"></span>
       <div class="map-art-vignette" aria-hidden="true"></div>
 
       <span class="map-floor-chip mfc3">3층</span>
@@ -203,7 +230,7 @@
       <div class="host-corner host-panel" data-host="slime">
         <div class="host-bubble" role="status" aria-live="polite"></div>
         <div class="host-card">
-          <img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false">
+          <span class="host-face"><img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false"></span>
           <span class="host-tag">루시</span>
         </div>
       </div>
@@ -246,7 +273,7 @@
       <div class="host-corner host-tl" data-host="keycap">
         <div class="host-bubble" role="status" aria-live="polite"></div>
         <div class="host-card">
-          <img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false">
+          <span class="host-face"><img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false"></span>
           <span class="host-tag">루시</span>
         </div>
       </div>
@@ -255,6 +282,12 @@
     </div>
     <aside class="room-panel keycap-panel">
       <div class="kc-panel-head">지금 꾸미는 키캡: <b id="kc-selected-label">1번 키캡</b></div>
+      <div class="panel-title">🔲 키캡 판 크기</div>
+      <div class="chip-row" id="kc-grids">
+        <button class="chip on" data-kc-grid="4x1" type="button">4×1</button>
+        <button class="chip" data-kc-grid="2x2" type="button">2×2</button>
+        <button class="chip" data-kc-grid="3x3" type="button">3×3</button>
+      </div>
       <div class="panel-title">① 파스텔 색</div>
       <div class="chip-row" id="kc-colors">
         <button class="swatch-btn" data-kc-color="pink" type="button"><i style="background:#ffb7d0"></i>핑크</button>
@@ -275,12 +308,16 @@
         <button class="chip" data-kc-topper="flower" type="button">🌸 꽃</button>
         <button class="chip" data-kc-topper="cloud" type="button">☁️ 구름</button>
       </div>
-      <div class="panel-title">③ 스위치 소리</div>
+      <div class="panel-title">③ 스위치 소리 <small>(8가지 · 눌러서 미리 듣기)</small></div>
       <div class="chip-row" id="kc-sounds">
-        <button class="chip" data-kc-sound="blue" type="button">💙 청축 딸깍</button>
-        <button class="chip" data-kc-sound="thock" type="button">🤎 도각도각</button>
-        <button class="chip" data-kc-sound="silent" type="button">🤍 저소음 톡톡</button>
-        <button class="chip" data-kc-sound="bubble" type="button">🫧 뽀용 버블</button>
+        <button class="chip" data-kc-sound="pudding" type="button">🍮 쫀득 푸딩</button>
+        <button class="chip" data-kc-sound="drop" type="button">💧 물방울</button>
+        <button class="chip" data-kc-sound="marimba" type="button">🪵 맑은 마림바</button>
+        <button class="chip" data-kc-sound="wood" type="button">🥢 나무 탁탁</button>
+        <button class="chip" data-kc-sound="chime" type="button">🔔 유리 차임</button>
+        <button class="chip" data-kc-sound="jelly" type="button">🍬 통통 젤리</button>
+        <button class="chip" data-kc-sound="click" type="button">⚡ 경쾌한 클릭</button>
+        <button class="chip" data-kc-sound="bell" type="button">🎐 부드러운 벨</button>
       </div>
     </aside>
   </div>
@@ -308,7 +345,7 @@
       <div class="host-corner host-bl" data-host="dress">
         <div class="host-bubble" role="status" aria-live="polite"></div>
         <div class="host-card">
-          <img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false">
+          <span class="host-face"><img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false"></span>
           <span class="host-tag">루시</span>
         </div>
       </div>
@@ -336,6 +373,7 @@
         <button class="chip" data-brush="thick" type="button">굵은</button>
         <button class="chip" data-brush="glitter" type="button">반짝이 ✨</button>
         <button class="chip" data-brush="eraser" type="button">지우개</button>
+        <button class="chip bucket" data-brush="fill" type="button">🪣 페인트 붓기</button>
       </div>
       <div class="panel-title">🎁 스탬프 <small>(고른 뒤 캔버스를 톡)</small></div>
       <div class="chip-row" id="dress-stamps">
@@ -378,8 +416,8 @@
   </header>
   <div class="room-body tea-body kitchen-body">
     <div class="kitchen-scene" id="kitchen-scene">
-      <div class="kitchen-wall" aria-hidden="true"></div>
-      <div class="kitchen-counter" aria-hidden="true"></div>
+      <div class="kitchen-art" aria-hidden="true"></div>
+      <div class="kitchen-soft" aria-hidden="true"></div>
       <div class="kitchen-steps" id="kitchen-steps">
         <span class="kstep on" data-step="1">① 🥣 휘핑크림</span>
         <span class="kstep" data-step="2">② 🍓 과일 꾸미기</span>
@@ -387,41 +425,102 @@
         <span class="kstep" data-step="4">④ ☕ 커피</span>
       </div>
       <div class="cake-tip" id="cake-tip">케이크 위를 손가락으로 문지르면 하얀 크림이 보들보들 발려요 🥣</div>
+
+      <!-- 🥦 스토브 위 브로콜리 수프 냄비: 김 · 보글보글 -->
+      <div class="soup-pot on" id="soup-pot" aria-hidden="true">
+        <span class="soup-steam"><i></i><i></i><i></i></span>
+        <span class="pot-bubble b1"></span><span class="pot-bubble b2"></span><span class="pot-bubble b3"></span>
+      </div>
+      <!-- 🔥 오븐 창: 따뜻한 불빛 -->
+      <div class="kitchen-oven on" id="kitchen-oven" aria-hidden="true">
+        <i class="oven-glow"></i>
+      </div>
+
       <div class="kitchen-main">
         <div class="cake-wrap" id="cake-wrap">
           <canvas id="cake-canvas"></canvas>
         </div>
-        <div class="plate-wrap" id="plate-wrap" hidden>
-          <canvas id="slice-canvas"></canvas>
-        </div>
-        <div class="coffee-corner" id="coffee-corner">
-          <button class="coffee-pot" id="coffee-pot" type="button" aria-label="커피 따르기">
-            <span class="pot-emoji">🫖</span>
-            <span class="pot-label">톡! 커피 따르기</span>
-          </button>
-          <div class="mug" id="coffee-mug">
-            <span class="mug-steam" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="mug-stream" aria-hidden="true"></span>
-            <span class="mug-body"><span class="mug-fill"></span></span>
-            <span class="mug-handle" aria-hidden="true"></span>
-            <span class="mug-saucer" aria-hidden="true"></span>
-            <span class="mug-name">☕ 따뜻한 커피</span>
-          </div>
-        </div>
       </div>
-      <div class="soup-pot on" id="soup-pot" aria-hidden="true">
-        <span class="soup-steam"><i></i><i></i><i></i></span>
-        <span class="pot-body">
-          <span class="pot-broth"></span>
-          <span class="pot-bubble b1"></span><span class="pot-bubble b2"></span><span class="pot-bubble b3"></span>
-        </span>
-        <span class="pot-handle l"></span><span class="pot-handle r"></span>
-        <span class="pot-tag">🥦 수프</span>
+      <div class="plate-wrap" id="plate-wrap" hidden>
+        <canvas id="slice-canvas"></canvas>
       </div>
-      <div class="kitchen-oven on" id="kitchen-oven" aria-hidden="true">
-        <span class="oven-knobs"><i></i><i></i></span>
-        <span class="oven-window"><i class="oven-glow"></i></span>
-        <span class="oven-tag">🔥 오븐</span>
+
+      <!-- 🫖 앨리스풍 꽃무늬 도자기 티팟 · 고풍 찻잔 -->
+      <div class="tea-set" id="tea-set">
+        <svg class="tea-svg" viewBox="0 0 240 176" role="img" aria-label="꽃무늬 도자기 티팟과 찻잔">
+          <defs>
+            <radialGradient id="porcBody" cx="36%" cy="26%" r="82%">
+              <stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#fdf6ea"/><stop offset="100%" stop-color="#e7d8c2"/>
+            </radialGradient>
+            <linearGradient id="porcCup" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#f3e7d4"/><stop offset="28%" stop-color="#ffffff"/><stop offset="72%" stop-color="#fffaf1"/><stop offset="100%" stop-color="#e2d2b8"/>
+            </linearGradient>
+            <linearGradient id="goldBand" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fff0b8"/><stop offset="45%" stop-color="#e7b866"/><stop offset="100%" stop-color="#b8862f"/>
+            </linearGradient>
+            <linearGradient id="coffeeGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#d79a62"/><stop offset="45%" stop-color="#a9683a"/><stop offset="100%" stop-color="#6f3d1e"/>
+            </linearGradient>
+            <linearGradient id="streamGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#c98a52"/><stop offset="100%" stop-color="#6f3d1e"/>
+            </linearGradient>
+            <clipPath id="cupClip"><path d="M154,95 Q182,102 210,95 L199,124 Q182,131 165,124 Z"/></clipPath>
+          </defs>
+          <!-- 받침 접시 -->
+          <ellipse cx="182" cy="141" rx="46" ry="10" fill="rgba(80,50,20,.22)"/>
+          <ellipse cx="182" cy="135" rx="45" ry="9.5" fill="url(#porcCup)" stroke="#c9975f" stroke-width="1.6"/>
+          <ellipse cx="182" cy="133.5" rx="30" ry="6.2" fill="none" stroke="url(#goldBand)" stroke-width="1.6"/>
+          <!-- 찻잔 손잡이 -->
+          <path d="M208,102 C226,100 230,118 210,122" fill="none" stroke="#f8f1e4" stroke-width="6" stroke-linecap="round"/>
+          <path d="M208,102 C226,100 230,118 210,122" fill="none" stroke="#c9975f" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
+          <!-- 찻잔 몸통 -->
+          <path d="M152,93 Q182,101 212,93 L200,125 Q182,132 164,125 Z" fill="url(#porcCup)" stroke="#c9975f" stroke-width="1.6"/>
+          <!-- 커피 (clip 안에서 높이 차오름) -->
+          <g clip-path="url(#cupClip)">
+            <rect class="cup-fill" x="150" y="96" width="66" height="37" fill="url(#coffeeGrad)"/>
+            <ellipse class="cup-fill" cx="182" cy="96" rx="26" ry="5" fill="#d79a62" opacity=".92"/>
+          </g>
+          <path d="M154,95 Q182,102 210,95" fill="none" stroke="url(#goldBand)" stroke-width="2.2"/>
+          <!-- 찻잔 꽃 장식 -->
+          <g class="tea-flower">
+            <circle cx="176" cy="113" r="4.2" fill="#f7a8c4"/><circle cx="172" cy="110" r="3" fill="#ffc6da"/><circle cx="181" cy="110" r="3" fill="#ffc6da"/><circle cx="176" cy="108.5" r="2.6" fill="#fff0f6"/>
+            <circle cx="190" cy="117" r="3.2" fill="#f49ab8"/><path d="M184,117 q4,-2 7,1" stroke="#7ba05b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+            <path d="M170,116 q-3,2 -4,4" stroke="#7ba05b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+            <circle cx="163" cy="117" r="2.4" fill="#9cc2e8"/>
+          </g>
+          <!-- 커피 줄기 -->
+          <path class="tea-stream" d="M140,90 Q148,106 174,98" fill="none" stroke="url(#streamGrad)" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="70" stroke-dashoffset="70"/>
+          <!-- 티팟 -->
+          <g class="teapot">
+            <path d="M26,86 C4,80 2,112 26,112" fill="none" stroke="#f6efe1" stroke-width="7" stroke-linecap="round"/>
+            <path d="M26,86 C4,80 2,112 26,112" fill="none" stroke="#c9975f" stroke-width="1.4" stroke-linecap="round" opacity=".65"/>
+            <ellipse cx="62" cy="98" rx="42" ry="36" fill="url(#porcBody)" stroke="#c9975f" stroke-width="1.8"/>
+            <path d="M36,74 Q62,52 88,74 Q62,82 36,74 Z" fill="url(#porcCup)" stroke="#c9975f" stroke-width="1.6"/>
+            <circle cx="62" cy="60" r="5" fill="url(#goldBand)" stroke="#b8862f" stroke-width="1"/>
+            <path d="M98,90 Q116,72 132,66 Q128,76 120,84 Q112,94 100,106 Z" fill="url(#porcCup)" stroke="#c9975f" stroke-width="1.7"/>
+            <path d="M128,67 L134,65" stroke="url(#goldBand)" stroke-width="3" stroke-linecap="round"/>
+            <path d="M22,100 Q62,114 102,100" fill="none" stroke="url(#goldBand)" stroke-width="2.4"/>
+            <path d="M28,70 Q62,84 96,70" fill="none" stroke="url(#goldBand)" stroke-width="2.2"/>
+            <g class="tea-flower">
+              <circle cx="46" cy="106" r="6" fill="#f7a8c4"/><circle cx="40" cy="102" r="4" fill="#ffc6da"/><circle cx="52" cy="102" r="4.4" fill="#ffd2e1"/><circle cx="46" cy="100" r="3.6" fill="#fff3f8"/><circle cx="46" cy="106" r="2" fill="#f080a8"/>
+              <circle cx="66" cy="112" r="4.4" fill="#f49ab8"/><circle cx="63" cy="109" r="2.6" fill="#ffd2e1"/><circle cx="66" cy="108.6" r="2" fill="#fff3f8"/>
+              <circle cx="76" cy="104" r="3.2" fill="#9cc2e8"/><circle cx="34" cy="112" r="3" fill="#9cc2e8"/>
+              <path d="M52,112 q6,2 9,-2" stroke="#7ba05b" stroke-width="2" fill="none" stroke-linecap="round"/>
+              <path d="M56,98 q4,-3 8,-1" stroke="#7ba05b" stroke-width="2" fill="none" stroke-linecap="round"/>
+              <path d="M70,114 q5,1 8,-2" stroke="#7ba05b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+              <path d="M28,104 q-4,-2 -7,0 q4,2 7,0" fill="#8bb56a"/>
+              <path d="M84,108 q4,-3 7,-1 q-3,3 -7,1" fill="#8bb56a"/>
+            </g>
+            <ellipse cx="46" cy="80" rx="12" ry="7" fill="#ffffff" opacity=".55" transform="rotate(-24 46 80)"/>
+          </g>
+        </svg>
+        <button class="coffee-pot" id="coffee-pot" type="button" aria-label="커피 따르기">
+          <span class="pot-label">톡! 커피 따르기</span>
+        </button>
+        <div class="mug" id="coffee-mug">
+          <span class="mug-steam" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="mug-name">☕ 따뜻한 커피</span>
+        </div>
       </div>
     </div>
 
@@ -429,7 +528,7 @@
       <div class="host-corner host-panel" data-host="tea">
         <div class="host-bubble" role="status" aria-live="polite"></div>
         <div class="host-card">
-          <img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false">
+          <span class="host-face"><img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false"></span>
           <span class="host-tag">루시</span>
         </div>
       </div>
@@ -510,7 +609,7 @@
       <div class="host-corner host-panel" data-host="art">
         <div class="host-bubble" role="status" aria-live="polite"></div>
         <div class="host-card">
-          <img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false">
+          <span class="host-face"><img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false"></span>
           <span class="host-tag">루시</span>
         </div>
       </div>
@@ -545,6 +644,16 @@
     <div class="drawer-body" id="gallery-list"></div>
   </div>
 
+  <div class="modal" id="art-prompt-modal" hidden>
+    <div class="modal-card prompt-modal-card" role="dialog" aria-modal="true" aria-labelledby="art-prompt-modal-word">
+      <div class="pm-kicker">🎲 오늘의 제시어</div>
+      <div class="pm-emoji" id="art-prompt-modal-emoji">🐱</div>
+      <div class="pm-word" id="art-prompt-modal-word">고양이</div>
+      <div class="pm-sub">이걸 그려 보아요!</div>
+      <button class="primary-btn pm-go" id="art-prompt-go" type="button">그리기 시작! 🎨</button>
+    </div>
+  </div>
+
   <div class="modal" id="art-view-modal" hidden>
     <div class="modal-card">
       <button class="modal-close" id="art-view-close" type="button">✕</button>
@@ -574,7 +683,7 @@
       <div class="host-corner host-bl" data-host="music">
         <div class="host-bubble" role="status" aria-live="polite"></div>
         <div class="host-card">
-          <img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false">
+          <span class="host-face"><img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false"></span>
           <span class="host-tag">루시</span>
         </div>
       </div>
@@ -684,9 +793,9 @@
     <div class="host-corner host-tl" data-host="stars">
         <div class="host-bubble" role="status" aria-live="polite"></div>
         <div class="host-card">
-          <img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false">
+          <span class="host-face"><img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false"></span>
           <span class="host-tag">루시</span>
-      </div>
+        </div>
     </div>
     <div class="attic-art-wrap" aria-hidden="true">
       <img class="attic-art-img" src="assets/attic-wood.webp" alt="따뜻한 월넛 원목 서까래와 아치형 지붕 창문이 있는 수채화 다락방, 창가 촛불과 화분" draggable="false">
@@ -725,13 +834,14 @@
       <div class="host-corner host-tab" data-host="backyard">
         <div class="host-bubble" role="status" aria-live="polite"></div>
         <div class="host-card">
-          <img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false">
+          <span class="host-face"><img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false"></span>
           <span class="host-tag">루시</span>
         </div>
       </div>
       <button class="chip big on" data-yard="trampoline" type="button">🤸 트램펄린</button>
-      <button class="chip big" data-yard="bbq" type="button">🔥 모닥불 캠핑장</button>
-      <button class="chip big" data-yard="garden" type="button">🌸 정원 꾸미기</button>
+      <button class="chip big" data-yard="bbq" type="button">🔥 모닥불</button>
+      <button class="chip big" data-yard="garden" type="button">🌸 정원</button>
+      <button class="chip big" data-yard="nature" type="button">🪨 암석·식물</button>
     </div>
 
     <!-- 🤸 트램펄린 -->
@@ -780,29 +890,29 @@
         <div class="camp-bg" aria-hidden="true"></div>
         <div class="camp-veil" aria-hidden="true"></div>
         <div class="camp-stage" id="camp-stage">
-          <div class="camp-munch" id="camp-munch" hidden aria-hidden="true">
-            <div class="cm-char"><div class="char-look" data-current-look></div></div>
-            <div class="cm-char cm-lucy"><img src="assets/char-lucy.webp" alt="" draggable="false"></div>
-            <div class="cm-text">😋 냠냠~ 같이 먹자!</div>
-          </div>
+          <!-- 🔥 모닥불: 장작 + 활활 타오르는 불꽃 -->
           <div class="camp-fire" id="camp-fire" aria-hidden="true">
             <span class="cf-glow"></span>
             <span class="cf-logs"><i></i><i></i></span>
             <span class="cf-flame f1"></span><span class="cf-flame f2"></span><span class="cf-flame f3"></span>
             <span class="cf-embers" id="camp-sparks"></span>
           </div>
+          <!-- 🪑 캠핑의자에 나란히 앉은 친구와 루시 -->
+          <div class="diner diner-left" id="diner-friend">
+            <div class="diner-body"><div class="char-look" data-current-look></div></div>
+            <span class="diner-lap" aria-hidden="true"></span>
+            <span class="diner-say" id="diner-friend-say" aria-hidden="true">😋</span>
+          </div>
+          <div class="diner diner-right" id="diner-lucy">
+            <div class="diner-body"><img src="assets/char-lucy.webp" alt="" draggable="false"></div>
+            <span class="diner-lap" aria-hidden="true"></span>
+            <span class="diner-say" id="diner-lucy-say" aria-hidden="true">😋</span>
+          </div>
+          <!-- 🍢 음식 굽는 자리 (불꽃 위) -->
           <div class="camp-cook" id="bbq-grate" role="button" aria-label="모닥불에 음식 올리기">
             <div class="camp-items" id="bbq-items"></div>
             <span class="cook-empty" id="cook-empty">🔥 모닥불을 톡! 불 위에 올려요</span>
           </div>
-        </div>
-        <div class="bbq-plate-row">
-          <div class="bbq-chef"><div class="char-look" data-current-look></div></div>
-          <div class="bbq-plate" id="bbq-plate">
-            <span class="bbq-plate-label">🍽️ 접시</span>
-            <div class="bbq-plate-items" id="bbq-plate-items"></div>
-          </div>
-          <button class="primary-btn bbq-eat" id="bbq-eat" type="button" disabled>😋 냠냠!</button>
         </div>
       </div>
       <div class="yard-bar">
@@ -822,6 +932,7 @@
       <div class="garden-scene">
         <div class="garden-lawn" id="garden-lawn" role="button" aria-label="잔디 정원에 꽃 심기">
           <div class="lawn-bg" aria-hidden="true"></div>
+          <div class="lawn-sky" id="garden-sky" aria-hidden="true"></div>
           <div class="lawn-items" id="garden-items"></div>
           <div class="garden-sign" id="garden-sign" hidden>
             <span class="gs-board" id="garden-sign-text">루미의 꽃밭</span>
@@ -846,9 +957,12 @@
           <button class="mini-btn" id="garden-undo" type="button">↩ 하나 빼기</button>
           <button class="mini-btn clear-strong" id="garden-clear" type="button">🧹 새로 꾸미기</button>
         </div>
-        <div class="yard-info" id="garden-info">꽃을 고르고 잔디를 콕! 찍으면 그 자리에 꽃이 통통 피어요 🌷</div>
+        <div class="yard-info" id="garden-info">꽃을 고르고 잔디를 콕! 찍으면 그 자리에 꽃이 통통 피어요 🌷 울타리 위 하늘을 톡! 하면 나비·새·꽃잎이 날아와요 🦋</div>
       </div>
     </div>
+
+    <!-- 🪨 암석·식물 도감 (nature.js가 내용을 채워요) -->
+    <div class="yard-panel nature-panel" data-yard-panel="nature" id="yard-nature" hidden></div>
   </div>
 </section>
 
@@ -871,6 +985,22 @@
     </div>
   </div>
 </div>
+
+<!-- 🔒 사용 약속 (기기마다 처음 한 번) -->
+<div class="modal agree-modal" id="agree-modal" hidden>
+  <div class="modal-card agree-card" role="dialog" aria-modal="true" aria-labelledby="agree-title">
+    <div class="agree-heart" aria-hidden="true">💜</div>
+    <h2 class="agree-title" id="agree-title">사용 약속</h2>
+    <div class="agree-rule free">학교·유치원·가정 무료</div>
+    <div class="agree-rule paid">유료 강의·학원·재배포 금지</div>
+    <button class="agree-go" id="agree-go" type="button">확인하고 시작</button>
+    <div class="agree-note">유료 강의·기관 사용은 인스타 DM 문의</div>
+    <div class="agree-copy">© 2026 루시쌤 (@lucy_ssam_2000)</div>
+  </div>
+</div>
+
+<!-- 💧 은은한 워터마크 -->
+<div class="wm-layer" aria-hidden="true"></div>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 

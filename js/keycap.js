@@ -1,5 +1,5 @@
 /* =========================================================
-   ⌨️ 키캡 클리커방 — 수제 키캡 4개 꾸미기 + 투닥투닥 ASMR
+   ⌨️ 키캡 클리커방 — 수제 키캡 꾸미기(4×1 · 2×2 · 3×3) + 투닥투닥 8가지 ASMR
    ========================================================= */
 (function(){
   'use strict';
@@ -16,31 +16,65 @@
     cat:'🐱', ribbon:'🎀', heart:'💖', star:'⭐',
     croissant:'🥐', cherry:'🍒', flower:'🌸', cloud:'☁️'
   };
+  // 🎵 8가지 서로 다른 귀여운 스위치 소리
   const SOUNDS = {
-    blue:   { name:'청축 딸깍', fn(){ PH.sfx.keyBlue(); } },
-    thock:  { name:'도각도각',  fn(){ PH.sfx.keyThock(); } },
-    silent: { name:'저소음 톡톡', fn(){ PH.sfx.keySilent(); } },
-    bubble: { name:'뽀용 버블', fn(){ PH.sfx.keyBubble(); } }
+    pudding: { name:'쫀득 푸딩',   fn(){ PH.sfx.keyPudding(); } },
+    drop:    { name:'물방울',     fn(){ PH.sfx.keyDrop(); } },
+    marimba: { name:'맑은 마림바', fn(){ PH.sfx.keyMarimba(); } },
+    wood:    { name:'나무 탁탁',   fn(){ PH.sfx.keyWood(); } },
+    chime:   { name:'유리 차임',   fn(){ PH.sfx.keyChime(); } },
+    jelly:   { name:'통통 젤리',   fn(){ PH.sfx.keyJelly(); } },
+    click:   { name:'경쾌한 클릭', fn(){ PH.sfx.keyCrisp(); } },
+    bell:    { name:'부드러운 벨', fn(){ PH.sfx.keyBell(); } }
   };
-  const DEFAULTS = [
-    { color:'pink',     topper:'cat',       sound:'blue' },
-    { color:'mint',     topper:'ribbon',    sound:'thock' },
-    { color:'sky',      topper:'heart',     sound:'bubble' },
-    { color:'lemon',    topper:'star',      sound:'silent' }
-  ];
+  // 예전 4가지 소리 이름 → 새 소리로 이어 주기
+  const SOUND_ALIAS = { blue:'click', thock:'wood', silent:'pudding', bubble:'drop' };
 
+  const PICK_COLORS = ['pink','mint','sky','lemon','lavender','peach'];
+  const PICK_TOP = ['cat','ribbon','heart','star','croissant','cherry','flower','cloud'];
+  const PICK_SND = ['pudding','drop','marimba','wood','chime','jelly','click','bell'];
+  function defaultKey(i){
+    return { color: PICK_COLORS[i % PICK_COLORS.length], topper: PICK_TOP[i % PICK_TOP.length], sound: PICK_SND[i % PICK_SND.length] };
+  }
+  function makeState(){
+    const arr = [];
+    for(let i = 0; i < 9; i++) arr.push(defaultKey(i));
+    arr[0] = { color:'pink', topper:'cat', sound:'click' };
+    arr[1] = { color:'mint', topper:'ribbon', sound:'wood' };
+    arr[2] = { color:'sky', topper:'heart', sound:'drop' };
+    arr[3] = { color:'lemon', topper:'star', sound:'pudding' };
+    arr[4] = { color:'lavender', topper:'croissant', sound:'marimba' };
+    arr[5] = { color:'peach', topper:'cherry', sound:'jelly' };
+    arr[6] = { color:'mint', topper:'flower', sound:'chime' };
+    arr[7] = { color:'pink', topper:'cloud', sound:'bell' };
+    arr[8] = { color:'sky', topper:'star', sound:'pudding' };
+    return arr;
+  }
+  const GRIDS = ['4x1', '2x2', '3x3'];
   let state = PH.store.get('keycaps', null);
-  if(!Array.isArray(state) || state.length !== 4) state = JSON.parse(JSON.stringify(DEFAULTS));
-  state.forEach(k => {
-    if(!COLORS[k.color]) k.color = 'pink';
-    if(!TOPPERS[k.topper]) k.topper = 'cat';
-    if(!SOUNDS[k.sound]) k.sound = 'blue';
-  });
+  if(!Array.isArray(state) || state.length < 4){
+    state = makeState();
+  } else {
+    // 예전 4칸 저장 → 9칸으로 늘리고, 없어진 소리 이름은 새 소리로 바꿔요
+    while(state.length < 9) state.push(defaultKey(state.length));
+    state = state.slice(0, 9);
+    state.forEach(k => {
+      if(!COLORS[k.color]) k.color = 'pink';
+      if(!TOPPERS[k.topper]) k.topper = 'cat';
+      if(!SOUNDS[k.sound]) k.sound = SOUND_ALIAS[k.sound] || 'pudding';
+      if(!SOUNDS[k.sound]) k.sound = 'pudding';
+    });
+  }
+  let grid = PH.store.get('keycapGrid', '4x1');
+  if(GRIDS.indexOf(grid) < 0) grid = '4x1';
   let selected = 0;
   let board, stage, els = [];
   const activePointers = new Map();
 
-  function save(){ PH.store.set('keycaps', state); }
+  function keyCount(){ return grid === '3x3' ? 9 : 4; }
+  function gridCols(){ return grid === '4x1' ? 4 : grid === '2x2' ? 2 : 3; }
+
+  function save(){ PH.store.set('keycaps', state); PH.store.set('keycapGrid', grid); }
 
   function renderKey(i){
     const el = els[i], k = state[i], c = COLORS[k.color];
@@ -62,6 +96,9 @@
     document.querySelectorAll('#kc-sounds [data-kc-sound]').forEach(b => {
       b.classList.toggle('on', b.getAttribute('data-kc-sound') === state[selected].sound);
     });
+    document.querySelectorAll('#kc-grids [data-kc-grid]').forEach(b => {
+      b.classList.toggle('on', b.getAttribute('data-kc-grid') === grid);
+    });
     els.forEach((el, i) => el.classList.toggle('selected', i === selected));
     const lbl = document.getElementById('kc-selected-label');
     if(lbl) lbl.textContent = `${selected + 1}번 키캡 (${TOPPERS[state[selected].topper]} ${COLORS[state[selected].color].name})`;
@@ -71,7 +108,10 @@
     if(!board) return;
     board.innerHTML = '';
     els = [];
-    for(let i = 0; i < 4; i++){
+    const n = keyCount();
+    board.dataset.grid = grid;
+    board.style.setProperty('--cols', gridCols());
+    for(let i = 0; i < n; i++){
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'keycap';
@@ -82,7 +122,17 @@
       els.push(b);
       renderKey(i);
     }
+    if(selected >= n) selected = 0;
     updatePanel();
+  }
+
+  function setGrid(g){
+    if(GRIDS.indexOf(g) < 0 || g === grid) return;
+    grid = g;
+    if(selected >= keyCount()) selected = 0;
+    buildKeys();
+    save();
+    PH.sfx.popSoft();
   }
 
   function fxAt(keyEl){
@@ -181,15 +231,15 @@
     board.addEventListener('lostpointercapture', end);
     board.addEventListener('touchmove', e => e.preventDefault(), { passive:false });
     board.addEventListener('contextmenu', e => e.preventDefault());
-    // 키보드 접근성
-    els.forEach((el, i) => {
-      el.addEventListener('keydown', e => {
-        if(e.key === 'Enter' || e.key === ' '){
-          e.preventDefault();
-          press(i, 'kb' + Math.random());
-          setTimeout(() => release(Array.from(activePointers.keys()).pop()), 120);
-        }
-      });
+    board.addEventListener('keydown', e => {
+      if(e.key === 'Enter' || e.key === ' '){
+        const keyEl = e.target.closest && e.target.closest('.keycap');
+        if(!keyEl) return;
+        e.preventDefault();
+        const id = 'kb' + Math.random();
+        press(Number(keyEl.dataset.keycap), id);
+        setTimeout(() => release(id), 120);
+      }
     });
   }
 
@@ -213,6 +263,9 @@
         SOUNDS[state[selected].sound].fn();   // 소리 미리 듣기
       });
     });
+    document.querySelectorAll('#kc-grids [data-kc-grid]').forEach(b => {
+      PH.tap(b, () => setGrid(b.getAttribute('data-kc-grid')));
+    });
   }
 
   document.addEventListener('DOMContentLoaded', function(){
@@ -230,7 +283,11 @@
   PH.keycap = {
     get state(){ return state; },
     get selected(){ return selected; },
-    select(i){ selected = i; updatePanel(); },
+    get grid(){ return grid; },
+    get count(){ return keyCount(); },
+    get soundIds(){ return Object.keys(SOUNDS); },
+    setGrid,
+    select(i){ selected = Math.max(0, Math.min(keyCount() - 1, i)); updatePanel(); },
     press(i){ press(i, 'api' + Math.random()); setTimeout(() => release(Array.from(activePointers.keys()).pop()), 140); }
   };
 })();

@@ -14,8 +14,11 @@
   const G = 2400; // px/s²
   const TR = {
     h: 0, vy: 0, air: false, streak: 0, best: 0, spins: 0, lastTap: 0,
-    rot: 0, spinStart: 0, spinning: false, spunThisJump: false,
-    raf: 0, lastT: 0, peakCur: 260, peakRef: 260, matTimer: 0
+    phase: 'idle',                 // idle → crouch(무릎 굽히기) → rise(쭉 펴며 점프) → tuck(공중 한 바퀴 오므리기) → fall → land(착지 굽힘)
+    rot: 0, tuck: 1, sx: 1, sy: 1, tilt: 0, org: 100,
+    crouchStart: 0, crouchDur: 115, launchVy: 0,
+    tuckStart: 0, tuckDur: 450, landAt: 0,
+    raf: 0, lastT: 0, peakCur: 260, peakRef: 260, matTimer: 0, spunThisJump: false
   };
 
   function trPeak(){
@@ -27,27 +30,48 @@
     return TR.peakRef;
   }
 
-  function trSetH(){
+  function trSetH(now){
+    now = now == null ? performance.now() : now;
     const ch = $id('tramp-char');
     if(ch) ch.style.setProperty('--h', TR.h.toFixed(1) + 'px');
     const sp = $id('tramp-spin');
     if(!sp) return;
-    sp.style.setProperty('--rot', TR.rot.toFixed(1) + 'deg');
-    const now = performance.now();
-    const sinceLand = now - (TR.landAt || 0);
-    let sx = 1, sy = 1, tilt = 0;
-    if(sinceLand < 180){
-      const p = sinceLand / 180;
-      const squash = Math.sin(p * Math.PI) * 0.16;
-      sy = 1 - squash; sx = 1 + squash * 0.7;
-    } else if(TR.air){
-      const v = Math.max(-1, Math.min(1, -TR.vy / 1400));
-      sy = 1 + v * 0.07; sx = 1 - v * 0.045; if(TR.spinning){ const curl = 1 - 0.25 * Math.sin(Math.min(1, TR.rot / 360) * Math.PI); sx *= curl; sy *= curl; }
-      tilt = Math.sin(now / 260) * 3.5;
+    let sx = 1, sy = 1, rot = 0, tuck = 1, tilt = 0, org = 100;
+    if(TR.phase === 'crouch'){
+      // 1) 무릎 굽혀 웅크리기 — 발은 매트에 붙고 몸이 납작-
+      const p = Math.min(1, (now - TR.crouchStart) / TR.crouchDur);
+      const e = Math.sin(p * Math.PI * 0.5);
+      sy = 1 - 0.30 * e; sx = 1 + 0.22 * e; org = 100;
+    } else if(TR.phase === 'rise'){
+      // 2) 쭉- 펴며 솟구치기 (늘어난 몸)
+      const v = Math.max(-1, Math.min(1, -TR.vy / 1100));
+      sy = 1.04 + 0.17 * v; sx = 1.0 - 0.13 * v; tilt = -3 * Math.sin(now / 240); org = 55;
+    } else if(TR.phase === 'tuck'){
+      // 3) 공중에서 몸을 동그랗게 오므리며 통통 한 바퀴! (몸 가운데가 중심 → 나침반처럼 안 돌아요)
+      const q = Math.min(1, (now - TR.tuckStart) / TR.tuckDur);
+      const es = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
+      rot = es * 360;
+      const curl = Math.sin(q * Math.PI);
+      tuck = 1 - 0.30 * curl;
+      sy = 1 - 0.10 * curl; sx = 1 + 0.06 * curl;
+      tilt = 2.5 * Math.sin(now / 200); org = 55;
+    } else if(TR.phase === 'fall'){
+      // 4) 내려오기
+      const v = Math.max(0, Math.min(1, TR.vy / 1100));
+      sy = 1.03 - 0.06 * v; sx = 1.0 + 0.05 * v; tilt = 2.5 * Math.sin(now / 220); org = 55;
+    } else if(TR.phase === 'land'){
+      // 5) 착지! 무릎 굽히며 폴짝 눌렀다 일어나기
+      const p = Math.min(1, (now - TR.landAt) / 240);
+      const dip = Math.sin(p * Math.PI) * (1 - p * 0.25);
+      sy = 1 - 0.30 * dip; sx = 1 + 0.22 * dip; org = 100;
     }
+    TR.rot = rot; TR.tuck = tuck; TR.sx = sx; TR.sy = sy; TR.tilt = tilt;
+    sp.style.setProperty('--rot', rot.toFixed(1) + 'deg');
+    sp.style.setProperty('--tuck', tuck.toFixed(3));
     sp.style.setProperty('--sx', sx.toFixed(3));
     sp.style.setProperty('--sy', sy.toFixed(3));
     sp.style.setProperty('--tilt', tilt.toFixed(2) + 'deg');
+    sp.style.setProperty('--org', org + '%');
   }
 
   function trUpdateHud(){
@@ -77,15 +101,19 @@
     // 연타할수록 더 높이! (연속 점프 1 → 42%, 8 이상 → 100%)
     const frac = Math.min(1, 0.34 + TR.streak * 0.08);
     const targetH = TR.peakCur * frac;
-    if(!TR.air || TR.h <= 0.5){
+    if(!TR.air){
+      // 무릎 굽혀 웅크렸다가(115ms) 쭉 펴며 점프 준비!
       TR.air = true; TR.spunThisJump = false;
-      TR.vy = -Math.sqrt(2 * G * targetH);
-    } else {
+      TR.phase = 'crouch'; TR.crouchStart = now; TR.crouchDur = 115;
+      TR.launchVy = -Math.sqrt(2 * G * targetH);
+      TR.vy = 0; TR.h = 0;
+    } else if(TR.phase !== 'crouch'){
       // 공중에서 한 번 더 톡! → 이번 점프의 목표 높이까지만 밀어 올려요 (화면 밖으로 안 날아가게)
       const target = Math.min(TR.peakCur * 0.98, Math.max(targetH, TR.h + 10));
       const curApex = TR.h + (TR.vy * TR.vy) / (2 * G);
       if(target > curApex + 4 && TR.h < target){
         TR.vy = -Math.sqrt(2 * G * (target - TR.h));
+        if(TR.phase === 'fall') TR.phase = 'rise';
       }
     }
     PH.sfx.boing(Math.min(1.4, 0.7 + TR.streak * 0.06));
@@ -99,17 +127,24 @@
     if(!TR.lastT) TR.lastT = t;
     const dt = Math.min(0.05, (t - TR.lastT) / 1000);
     TR.lastT = t;
-    if(TR.air){
+    const now = performance.now();
+    if(TR.air && TR.phase === 'crouch'){
+      if(now - TR.crouchStart >= TR.crouchDur){
+        TR.phase = 'rise';
+        TR.vy = TR.launchVy;
+      }
+    }
+    if(TR.air && TR.phase !== 'crouch'){
       TR.vy += G * dt;
       TR.h -= TR.vy * dt;
       if(TR.h < 0) TR.h = 0;
       // 아무리 연타해도 무대 위(천장) 밖으로는 날아가지 않게 꼭대기를 막아요
       if(TR.h > TR.peakCur){ TR.h = TR.peakCur; if(TR.vy < 0) TR.vy = 0; }
       if(TR.h > TR.best) TR.best = TR.h;
-      // 정점: 올라가다 멈추는 순간 → 공중 한 바퀴 + 별/하트 팡팡
+      // 정점: 올라가다 멈추는 순간 → 공중에서 몸을 오므려 한 바퀴 + 별/하트 팡팡
       if(!TR.spunThisJump && TR.vy >= 0 && TR.h > TR.peakCur * 0.32){
         TR.spunThisJump = true;
-        TR.spinning = true; TR.spinStart = t; TR.spins += 1;
+        TR.phase = 'tuck'; TR.tuckStart = now; TR.spins += 1;
         const c = $id('tramp-char'), box = $id('tramp-sparks');
         if(c && box){
           const r = c.getBoundingClientRect();
@@ -117,21 +152,20 @@
         }
         PH.sfx.chime();
       }
-      if(TR.spinning){
-        const p = Math.min(1, (t - TR.spinStart) / 520);
-        TR.rot = p * 360;
-        if(p >= 1){ TR.spinning = false; TR.rot = 0; }
+      if(TR.phase === 'tuck' && now - TR.tuckStart >= TR.tuckDur){
+        TR.phase = 'fall'; TR.rot = 0;
+      } else if(TR.phase === 'rise' && TR.vy >= 0 && !TR.spunThisJump){
+        TR.phase = 'fall';
       }
       if(TR.h <= 0 && TR.vy > 0){
-        TR.h = 0; TR.vy = 0; TR.air = false; TR.rot = 0; TR.spinning = false;
-        TR.landAt = t;
+        TR.h = 0; TR.vy = 0; TR.air = false; TR.phase = 'land'; TR.landAt = now; TR.rot = 0;
         trMatBounce();
       }
-      trSetH();
       trUpdateHud();
-    } else if(t - (TR.landAt || 0) < 220){
-      trSetH();
+    } else if(TR.phase === 'land' && now - TR.landAt >= 250){
+      TR.phase = 'idle';
     }
+    trSetH(now);
     TR.raf = requestAnimationFrame(trTick);
   }
 
@@ -145,7 +179,7 @@
   }
   function trReset(){
     trStop();
-    TR.h = 0; TR.vy = 0; TR.air = false; TR.rot = 0; TR.spinning = false; TR.spunThisJump = false;
+    TR.h = 0; TR.vy = 0; TR.air = false; TR.rot = 0; TR.spunThisJump = false; TR.phase = 'idle'; TR.tuck = 1; TR.sx = 1; TR.sy = 1; TR.tilt = 0;
     trSetH();
   }
 
@@ -159,22 +193,22 @@
     meat:        { emoji: '🥩', name: '고기' },
     sweetpotato: { emoji: '🍠', name: '고구마' }
   };
-  const BBQ_MAX = 5;
+  const BBQ_MAX = 4;
   const BBQ = { pick: 'sausage', items: [], plate: [], eaten: 0, timer: 0, sizzleTimer: 0, crackleTimer: 0, munchTimer: 0, seq: 0, last: 0 };
-  const BBQ_DEFAULT = '음식을 고르고 모닥불을 톡! 타닥타닥 굽고, 톡 눌러 뒤집어요';
+  const BBQ_DEFAULT = '음식을 고르고 모닥불을 톡! 타닥타닥 구워지면 캠핑의자 친구들이 냠냠 먹어요';
 
   function bbqInfo(text){
     const el = $id('bbq-info');
     if(el) el.textContent = text || BBQ_DEFAULT;
   }
   function bbqStatus(){
-    if(BBQ.plate.length){
-      bbqInfo(`접시에 ${BBQ.plate.length}개! 😋 냠냠을 눌러 먹어요 (지금까지 ${BBQ.eaten}개 냠냠)`);
-    } else if(BBQ.items.length){
+    if(BBQ.items.length){
       const done = BBQ.items.filter(it => it.d >= 1).length;
-      bbqInfo(done ? `노릇노릇 ${done}개 완성! 톡 눌러 접시에 담아요 ✨` : `모닥불 위에서 ${BBQ.items.length}개 굽는 중 · 톡 눌러 뒤집어요!`);
+      const cooking = BBQ.items.length - done;
+      bbqInfo(done ? `노릇노릇 ${done}개 완성! 🪑 의자에 앉은 친구들이 냠냠 먹어요~ ${cooking ? `(굽는 중 ${cooking}개)` : ''}`.trim()
+                    : `모닥불 위에서 ${BBQ.items.length}개 굽는 중 · 톡 눌러 뒤집어 더 빨리 구워요!`);
     } else {
-      bbqInfo(BBQ_DEFAULT);
+      bbqInfo(BBQ.eaten ? `지금까지 ${BBQ.eaten}개 냠냠! 다음 음식을 골라 모닥불을 톡 눌러요 😋` : BBQ_DEFAULT);
     }
   }
 
@@ -188,7 +222,7 @@
         b.type = 'button';
         b.className = 'bbq-item' + (it.d >= 1 ? ' cooked' : '');
         b.dataset.id = it.id;
-        b.setAttribute('aria-label', `${f.name} 뒤집기`);
+        b.setAttribute('aria-label', it.d >= 1 ? `${f.name} 냠냠 먹기` : `${f.name} 뒤집기`);
         b.innerHTML = `<span class="bi-emoji">${f.emoji}</span><span class="bi-prog"><i style="width:${Math.min(100, Math.round(it.d * 100))}%"></i></span><span class="bi-stick" aria-hidden="true"></span>`;
         b.addEventListener('pointerdown', e => {
           if(e.pointerType === 'mouse' && e.button !== 0) return;
@@ -201,10 +235,6 @@
     }
     const empty = $id('cook-empty');
     if(empty) empty.hidden = BBQ.items.length > 0;
-    const pl = $id('bbq-plate-items');
-    if(pl) pl.innerHTML = BBQ.plate.map(k => `<span>${FOODS[k].emoji}</span>`).join('');
-    const eat = $id('bbq-eat');
-    if(eat) eat.disabled = BBQ.plate.length === 0;
     bbqPaint();
     bbqStatus();
   }
@@ -225,10 +255,10 @@
     kind = kind || BBQ.pick;
     if(!FOODS[kind]) kind = 'sausage';
     if(BBQ.items.length >= BBQ_MAX){
-      PH.toast('모닥불 자리가 꽉 찼어요! 접시에 담아 주세요 🍽️');
+      PH.toast('모닥불 자리가 꽉 찼어요! 친구들이 먹고 나면 또 올려요 🍽️');
       return;
     }
-    const it = { id: ++BBQ.seq, kind, d: 0, flips: 0 };
+    const it = { id: ++BBQ.seq, kind, d: 0, flips: 0, served: false, serving: false };
     BBQ.items.push(it);
     bbqRender();
     PH.sfx.sizzle(0.8);
@@ -241,12 +271,7 @@
     const it = BBQ.items.find(x => x.id === id);
     if(!it) return;
     if(it.d >= 1){
-      // 다 구운 건 접시로 쏙!
-      BBQ.items = BBQ.items.filter(x => x.id !== id);
-      BBQ.plate.push(it.kind);
-      PH.sfx.sparkle(); PH.sfx.popSoft();
-      PH.toast('접시에 담았어요! 😋 냠냠 준비 완료');
-      bbqRender();
+      bbqServe(it.id);       // 다 구운 건 톡 누르면 바로 냠냠!
       return;
     }
     // 뒤집기! 한 번 뒤집을 때마다 노릇노릇 더 빨리 익어요
@@ -262,9 +287,56 @@
       }
     }
     PH.sfx.sizzle(1); PH.sfx.popSoft();
-    if(it.d >= 1) PH.toast(`${FOODS[it.kind].emoji} 노릇노릇 다 구웠어요! 톡 눌러 접시에 담아요 ✨`);
+    if(it.d >= 1 && !it.served){
+      it.served = true;
+      PH.sfx.chime();
+      PH.toast(`${FOODS[it.kind].emoji} 노릇노릇 완성! 친구들이 냠냠 먹으러 가요 ✨`);
+      setTimeout(() => { if(BBQ.items.some(x => x.id === it.id)) bbqServe(it.id); }, 520);
+    }
     bbqPaint();
     bbqStatus();
+  }
+
+  // 🪑 앉아 있는 친구 입으로 음식이 통통 날아가 → 냠냠! (반짝반짝)
+  function bbqServe(id){
+    const it = BBQ.items.find(x => x.id === id);
+    if(!it || it.serving) return;
+    it.serving = true;
+    const el = document.querySelector(`#bbq-items .bbq-item[data-id="${id}"]`);
+    const stage = $id('camp-stage');
+    const friend = $id('diner-friend'), lucy = $id('diner-lucy');
+    const target = (BBQ.eaten % 2 === 0) ? (friend || lucy) : (lucy || friend);
+    if(el && stage && target){
+      const er = el.getBoundingClientRect(), tr = target.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+      const dx = (tr.left + tr.width / 2) - (er.left + er.width / 2);
+      const dy = (tr.top + tr.height * 0.36) - (er.top + er.height / 2);
+      el.style.setProperty('--fx', dx.toFixed(0) + 'px');
+      el.style.setProperty('--fy', dy.toFixed(0) + 'px');
+      el.classList.add('serving');
+      PH.sfx.swoosh();
+      setTimeout(() => bbqFinishServe(it, target), 700);
+    } else {
+      bbqFinishServe(it, target);
+    }
+  }
+  function bbqFinishServe(it, target){
+    const kind = it.kind;
+    BBQ.items = BBQ.items.filter(x => x.id !== it.id);
+    BBQ.eaten += 1;
+    if(target){
+      target.classList.remove('eating'); void target.offsetWidth; target.classList.add('eating');
+      setTimeout(() => target.classList.remove('eating'), 1150);
+    }
+    const stage = $id('camp-stage');
+    if(stage && target){
+      const tr = target.getBoundingClientRect();
+      PH.spawnSparks(stage, tr.left + tr.width / 2, tr.top + tr.height * 0.4, 10, ['😋', '💕', '✨', '💖'], 80);
+    }
+    PH.sfx.yum();
+    PH.host.say(`냠냠~ ${PH.displayName()}아, 같이 먹으니 더 맛있다!`, 2300);
+    PH.host.react();
+    PH.toast(`냠냠냠! ${FOODS[kind].emoji} 맛있어! 😋 (지금까지 ${BBQ.eaten}개 냠냠)`);
+    bbqRender();
   }
 
   function bbqSizzle(){
@@ -289,9 +361,11 @@
       if(it.d < 1){
         it.d = Math.min(1, it.d + dt * 0.11 * (1 + it.flips * 0.04));
         changed = true;
-        if(it.d >= 1){
+        if(it.d >= 1 && !it.served){
+          it.served = true;
           PH.sfx.chime();
-          PH.toast(`${FOODS[it.kind].emoji} 노릇노릇! 톡 눌러 접시에 담아요 ✨`);
+          PH.toast(`${FOODS[it.kind].emoji} 노릇노릇! 친구들이 냠냠 먹으러 가요 ✨`);
+          setTimeout(() => { if(BBQ.items.some(x => x.id === it.id)) bbqServe(it.id); }, 650);
         }
       }
     });
@@ -313,34 +387,11 @@
     }
   }
 
-  function bbqShowMunch(){
-    const m = $id('camp-munch');
-    if(!m) return;
-    m.hidden = false;
-    m.classList.remove('show'); void m.offsetWidth; m.classList.add('show');
-    clearTimeout(BBQ.munchTimer);
-    BBQ.munchTimer = setTimeout(() => { m.classList.remove('show'); m.hidden = true; }, 1750);
-  }
-
   function bbqEat(){
-    if(!BBQ.plate.length) return;
-    const n = BBQ.plate.length;
-    BBQ.plate = [];
-    BBQ.eaten += n;
-    bbqRender();
-    PH.sfx.yum();
-    const chef = document.querySelector('#yard-bbq .bbq-chef');
-    if(chef){ chef.classList.remove('munch'); void chef.offsetWidth; chef.classList.add('munch'); }
-    bbqShowMunch();
-    const plate = $id('bbq-plate');
-    const panel = $id('yard-bbq');
-    if(plate && panel){
-      const r = plate.getBoundingClientRect();
-      PH.spawnSparks(panel, r.left + r.width / 2, r.top, 10, ['💕', '😋', '✨', '💖'], 90);
-    }
-    PH.host.say(`냠냠~ ${PH.displayName()}아, 같이 먹으니 더 맛있다!`, 2300);
-    PH.host.react();
-    PH.toast(`냠냠냠! 맛있어! 😋 (지금까지 ${BBQ.eaten}개 냠냠)`);
+    // (예전 접시 냠냠 버튼 대신) 다 구운 음식을 모두 냠냠!
+    const cooked = BBQ.items.filter(it => it.d >= 1);
+    if(!cooked.length){ PH.toast('다 구운 음식을 기다려 주세요~ 🔥'); return; }
+    cooked.forEach((it, i) => setTimeout(() => bbqServe(it.id), i * 300));
   }
 
   /* =====================================================
@@ -364,8 +415,8 @@
     const saved = PH.store.get('garden', null);
     if(saved && typeof saved === 'object'){
       if(Array.isArray(saved.items)){
-        GD.items = saved.items.filter(it => it && FLOWERS[it.k] && isFinite(it.x) && isFinite(it.y)).map(it => ({
-          id: it.id || ++GD.seq, k: it.k, x: Math.min(0.97, Math.max(0.03, it.x)), y: Math.min(0.96, Math.max(0.06, it.y)),
+        GD.items = saved.items.filter(it => it && (FLOWERS[it.k] || it.k === 'climber') && isFinite(it.x) && isFinite(it.y)).map(it => ({
+          id: it.id || ++GD.seq, k: it.k, glyph: it.glyph || null, x: Math.min(0.97, Math.max(0.03, it.x)), y: Math.min(0.96, Math.max(0.06, it.y)),
           s: it.s || 1, r: it.r || 0
         }));
         GD.seq = GD.items.reduce((m, it) => Math.max(m, Number(it.id) || 0), GD.seq);
@@ -378,7 +429,7 @@
 
   function gdSave(){
     PH.store.set('garden', {
-      items: GD.items.map(it => ({ id: it.id, k: it.k, x: +it.x.toFixed(4), y: +it.y.toFixed(4), s: it.s, r: it.r })),
+      items: GD.items.map(it => ({ id: it.id, k: it.k, glyph: it.glyph || undefined, x: +it.x.toFixed(4), y: +it.y.toFixed(4), s: it.s, r: it.r })),
       sign: GD.sign ? { x: +GD.sign.x.toFixed(4), y: +GD.sign.y.toFixed(4) } : null
     });
   }
@@ -398,11 +449,11 @@
   function gdItemEl(it){
     const f = FLOWERS[it.k];
     const el = document.createElement('span');
-    el.className = 'lawn-item ' + f.kind;
+    el.className = 'lawn-item ' + (f ? f.kind : 'flower') + (it.k === 'climber' ? ' climber' : '');
     el.dataset.id = it.id;
     el.dataset.kind = it.k;
     el.setAttribute('aria-hidden', 'true');
-    el.textContent = f.glyph;
+    el.textContent = it.k === 'climber' ? (it.glyph || '🌺') : f.glyph;
     el.style.left = (it.x * 100).toFixed(2) + '%';
     el.style.top = (it.y * 100).toFixed(2) + '%';
     el.style.setProperty('--s', it.s);
@@ -440,18 +491,107 @@
     PH.sfx.tick();
   }
 
-  function gdMinY(){
-    // 잔디밭(초록 풀) 위에만 심어요 — 세로 화면에서는 맨 위 울타리 아래부터
+  // 🪵 울타리 아래 라인(배경 그림 기준)을 화면 비율에 맞춰 계산해요 — 그 위는 '하늘 놀이' 구역!
+  const GARDEN_IMG_ASPECT = 1024 / 768;
+  function gdFenceY(){
     const lawn = $id('garden-lawn');
-    if(!lawn || !lawn.clientHeight) return 0.06;
+    if(!lawn || !lawn.clientHeight) return 0.26;
     const aspect = lawn.clientWidth / lawn.clientHeight;
-    return aspect < 1.33 ? 0.27 : 0.05;
+    let topSrc = 0;
+    if(aspect > GARDEN_IMG_ASPECT) topSrc = 1 - GARDEN_IMG_ASPECT / aspect;   // cover: 위쪽이 잘려 나감
+    const fenceSrc = 0.265;
+    return Math.max(0.04, Math.min(0.5, (fenceSrc - topSrc) / (1 - topSrc)));
+  }
+  function gdMinY(){ return gdFenceY(); }
+
+  /* ---------- 🦋 울타리 위 하늘 놀이: 나비·새·꽃잎·구름·별가루가 통통 날아와요 ---------- */
+  const SKY_KINDS = [
+    { g:'🦋', cls:'butterfly', w:26, msg:'🦋 나비가 훨훨 날아왔어요!' },
+    { g:'🐦',  cls:'bird',      w:17, msg:'🐦 새가 파닥파닥 날아가요!' },
+    { g:'🌸',  cls:'petal',     w:16, msg:'🌸 꽃잎이 살랑살랑 흩날려요!' },
+    { g:'🌼',  cls:'petal',     w:10, msg:'🌼 꽃잎이 살랑살랑 흩날려요!' },
+    { g:'☁️',  cls:'cloud',     w:11, msg:'☁️ 폭신한 구름이 둥실둥실~' },
+    { g:'✨',  cls:'sparkle',   w:12, msg:'✨ 반짝반짝 별가루가 내려와요!' },
+    { g:'🪁',  cls:'kite',      w:8,  msg:'🪁 연이 하늘을 둥실둥실 날아요!' }
+  ];
+  function gdPickSky(){
+    const total = SKY_KINDS.reduce((a, k) => a + k.w, 0);
+    let r = Math.random() * total;
+    for(const k of SKY_KINDS){ r -= k.w; if(r <= 0) return k; }
+    return SKY_KINDS[0];
+  }
+  function gdReleaseSky(x, y, quiet){
+    const lawn = $id('garden-lawn');
+    let sky = $id('garden-sky');
+    if(!sky && lawn){
+      sky = document.createElement('div');
+      sky.id = 'garden-sky'; sky.className = 'lawn-sky'; sky.setAttribute('aria-hidden', 'true');
+      lawn.insertBefore(sky, $id('garden-items') || null);
+    }
+    if(!sky) return null;
+    const k = gdPickSky();
+    x = Math.min(0.97, Math.max(0.03, x));
+    y = Math.min(0.98, Math.max(0.02, y));
+    const el = document.createElement('span');
+    el.className = 'sky-item ' + k.cls;
+    el.textContent = k.g;
+    el.style.left = (x * 100).toFixed(2) + '%';
+    el.style.top = (y * 100).toFixed(2) + '%';
+    el.style.setProperty('--dx', ((Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * 90)).toFixed(0) + 'px');
+    el.style.setProperty('--dy', (-(18 + Math.random() * 30)).toFixed(0) + '%');
+    el.style.setProperty('--rot', ((Math.random() * 26) - 13).toFixed(0) + 'deg');
+    el.style.setProperty('--s', (0.82 + Math.random() * 0.4).toFixed(2));
+    sky.appendChild(el);
+    setTimeout(() => { try{ el.remove(); }catch(e){} }, 4200);
+    if(!quiet){
+      if(k.cls === 'bird' || k.cls === 'kite'){ PH.sfx.chime(); PH.sfx.swoosh(); }
+      else if(k.cls === 'cloud'){ PH.sfx.popSoft(); PH.sfx.bubble(); }
+      else { PH.sfx.plink(); PH.sfx.bubble(); }
+      if(lawn){
+        const r = lawn.getBoundingClientRect();
+        PH.spawnSparks(lawn, r.left + r.width * x, r.top + r.height * y, 5, ['✨', k.g, '💫'], 46);
+      }
+      gdInfo(k.msg + ' 울타리 위를 톡톡 눌러 보아요!');
+    }
+    return k;
+  }
+  // 울타리 위(하늘 구역) 톡! → 반은 하늘 친구, 반은 울타리에 타고 오르는 꽃
+  const CLIMBERS = [
+    { g:'🌺', name:'부겐빌레아' }, { g:'🌸', name:'등나무꽃' }, { g:'🌼', name:'클레마티스' },
+    { g:'🌹', name:'장미넝쿨' }, { g:'🌷', name:'튤립' }, { g:'💐', name:'꽃다발' }
+  ];
+  function gdFenceTap(x, y){
+    const lawn = $id('garden-lawn');
+    if(!lawn) return;
+    if(Math.random() < 0.5){
+      // 울타리에 타고 오르는 꽃 한 송이 (꽃밭 목록에 저장)
+      const c = CLIMBERS[Math.floor(Math.random() * CLIMBERS.length)];
+      const fenceY = gdMinY();
+      const it = gdAddAt(x, Math.max(fenceY - 0.06, Math.min(fenceY + 0.02, y)), 'tulip', true);
+      if(it){
+        it.k = 'climber'; it.glyph = c.g;      // 특별 꽃 (울타리 위에 피어요)
+        const wrap = $id('garden-items');
+        const el = wrap ? wrap.querySelector(`.lawn-item[data-id="${it.id}"]`) : null;
+        if(el){ el.textContent = c.g; el.classList.add('climber'); }
+        gdSave();
+      }
+      PH.sfx.plink(); PH.sfx.chime();
+      if(lawn){
+        const r = lawn.getBoundingClientRect();
+        PH.spawnSparks(lawn, r.left + r.width * x, r.top + r.height * y, 6, ['✨', c.g, '💛'], 50);
+      }
+      gdInfo(`${c.g} ${c.name}이(가) 울타리에 폴짝 피었어요!`);
+      if(Math.random() < 0.55) gdReleaseSky(x, Math.max(0.03, y - 0.05), true);
+    } else {
+      gdReleaseSky(x, y);
+    }
   }
 
   function gdAddAt(x, y, kind, quiet){
     kind = kind || GD.pick;
     const f = FLOWERS[kind];
     if(!f) return null;
+    y = Math.max(y, 0.06);
     if(GD.items.length >= GD_MAX){
       PH.toast('꽃밭이 가득 찼어요! 🧹 새로 꾸며 보세요');
       return null;
@@ -500,7 +640,8 @@
     }
     gdSave();
     PH.sfx.popSoft();
-    gdInfo(GD.items.length ? `${FLOWERS[it.k].name}${josaEul(FLOWERS[it.k].name)} 하나 뺐어요 · 꽃밭에 ${GD.items.length}개` : GD_DEFAULT);
+    const nm = FLOWERS[it.k] ? FLOWERS[it.k].name : '울타리 꽃';
+    gdInfo(GD.items.length ? `${nm}${josaEul(nm)} 하나 뺐어요 · 꽃밭에 ${GD.items.length}개` : GD_DEFAULT);
   }
 
   function gdClear(){
@@ -554,6 +695,13 @@
     if(r.width < 10 || r.height < 10) return;
     const x = (e.clientX - r.left) / r.width;
     const y = (e.clientY - r.top) / r.height;
+    if(y < 0) return;
+    const fenceY = gdMinY();
+    if(y < fenceY){
+      // 🪵 울타리 위(하늘 구역)는 이제 심심하지 않아요 — 나비·새·꽃잎·구름이 날아오고 꽃이 피어요!
+      gdFenceTap(Math.min(0.97, Math.max(0.03, x)), y);
+      return;
+    }
     gdAddAt(x, y, GD.pick);
   }
 
@@ -561,7 +709,7 @@
      탭 전환 · 방 진입/이탈
      ===================================================== */
   function setTab(name, silent){
-    if(!['trampoline', 'bbq', 'garden'].includes(name)) return;
+    if(!['trampoline', 'bbq', 'garden', 'nature'].includes(name)) return;
     YARD.tab = name;
     document.querySelectorAll('#yard-tabs [data-yard]').forEach(b => {
       b.classList.toggle('on', b.dataset.yard === name);
@@ -660,6 +808,9 @@
     get tab(){ return YARD.tab; },
     tramp: {
       bounce: trBounce,
+      get phase(){ return TR.phase; },
+      get tuck(){ return TR.tuck; },
+      get scaleY(){ return TR.sy; },
       get height(){ return TR.h; },
       get air(){ return TR.air; },
       get streak(){ return TR.streak; },
@@ -687,6 +838,8 @@
       choose: gdSetPick,
       addAt(x, y, kind){ return gdAddAt(x, y, kind || GD.pick); },
       placeSign: gdPlaceSign,
+      releaseSky(x, y){ return gdReleaseSky(x, y, true); },
+      get fenceY(){ return gdFenceY(); },
       undo: gdUndo,
       clear: gdClear,
       reload(){ gdRenderAll(); }

@@ -172,7 +172,8 @@
     stars:      ['별이 반짝반짝!', '{name}, 별자리 예뻐!', '우와 잘한다!', '같이 놀자~'],
     trampoline: ['우와 잘한다! 높이 뛰어!', '{name}, 통통!', '같이 놀자~', '더 높이!'],
     bbq:        ['지글지글 맛있겠다!', '{name}, 잘 굽는다!', '우와 잘한다!', '같이 먹자~'],
-    garden:     ['{name}, 꽃밭 너무 예뻐!', '꽃이 활짝!', '우와 잘한다!', '같이 놀자~']
+    garden:     ['{name}, 꽃밭 너무 예뻐!', '꽃이 활짝!', '우와 잘한다!', '같이 놀자~'],
+    nature:     ['{name}, 반짝이는 보물 찾았네!', '우와 잘한다!', '돌멩이가 예뻐~', '같이 찾아보자~']
   };
   PH.host = (function(){
     let hideTimer = 0, lastPick = 0, lastText = '';
@@ -328,11 +329,12 @@
   PH.sfx = {
     tone, noise,
     squish(power){
+      // 쫀득~ 말랑: 둥글고 부드러운 저-중역 소리만 (거친 노이즈 없이)
       power = power || 1;
-      const base = 170 + Math.random() * 70;
-      tone({ f: base, f2: 62 + Math.random()*20, type:'sine', dur: .17, vol: Math.min(.4, .3 * power) });
-      noise({ dur: .13, vol: .15 * power, type:'lowpass', f: 900, f2: 260, q: .8 });
-      tone({ f: 420 + Math.random()*120, f2: 230, type:'triangle', dur: .06, vol: .09 * power });
+      const base = 150 + Math.random() * 50;
+      tone({ f: base, f2: 76 + Math.random()*16, type:'sine', dur: .17, vol: Math.min(.34, .27 * power), attack: .012 });
+      tone({ f: base * 2.05, f2: base * 0.92, type:'triangle', dur: .12, vol: Math.min(.13, .1 * power), attack: .01, delay: .012, lp: 900 });
+      noise({ dur: .09, vol: .045 * power, type:'lowpass', f: 520, f2: 190, q: .5, attack: .012 });
     },
     bubble(){
       const f = 380 + Math.random() * 480;
@@ -362,33 +364,90 @@
       tone({ f: 270 + Math.random()*40, f2: 840, type:'sine', dur: .095, vol: .33 });
       noise({ dur: .04, vol: .08, type:'bandpass', f: 950, q: 2 });
     },
+    keyPudding(){
+      // 🍮 쫀득 푸딩 — 몽글몽글 올라갔다 내려오는 젤리 소리
+      const f = 235 + Math.random()*30;
+      tone({ f, f2: f * 1.72, type:'sine', dur: .13, vol: .3, attack: .008 });
+      tone({ f: f * 0.55, f2: f * 0.86, type:'triangle', dur: .15, vol: .13, attack: .012, delay: .01, lp: 900 });
+      noise({ dur: .05, vol: .045, type:'lowpass', f: 620, f2: 240, q: .5, attack: .01 });
+    },
+    keyDrop(){
+      // 💧 물방울 — 동글동글 방울 톡
+      const f = 540 + Math.random()*150;
+      tone({ f, f2: f * 2.0, type:'sine', dur: .095, vol: .3, attack: .004 });
+      tone({ f: f * 1.5, type:'sine', dur: .055, vol: .06, delay: .022 });
+    },
+    keyMarimba(){
+      // 🪵 맑은 마림바 — 나무 건반의 따뜻한 또롱
+      const f = PH.pick([523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51]);
+      tone({ f, type:'sine', dur: .36, vol: .3, attack: .004 });
+      tone({ f: f * 4, type:'sine', dur: .09, vol: .08, attack: .003 });
+      tone({ f: f * 2, type:'triangle', dur: .14, vol: .06, attack: .004, delay: .004, lp: 2600 });
+      noise({ dur: .025, vol: .05, type:'lowpass', f: 1400, q: .8 });
+    },
+    keyWood(){
+      // 🥢 나무 탁탁 — 통나무 탁 하는 둥근 소리
+      const f = 315 + Math.random()*60;
+      tone({ f, f2: f * 0.55, type:'sine', dur: .1, vol: .32, attack: .003 });
+      tone({ f: f * 1.9, f2: f * 0.9, type:'triangle', dur: .045, vol: .1, attack: .002 });
+      noise({ dur: .04, vol: .08, type:'bandpass', f: 900, q: 1.3 });
+    },
+    keyChime(){
+      // 🔔 유리 차임 — 반짝이는 유리 방울
+      const f = PH.pick([1318.51, 1567.98, 1760, 2093, 2349.32]);
+      tone({ f, type:'sine', dur: .58, vol: .21, attack: .003 });
+      tone({ f: f * 2.76, type:'sine', dur: .3, vol: .055, attack: .003 });
+      tone({ f: f * 0.5, type:'sine', dur: .2, vol: .04 });
+    },
+    keyJelly(){
+      // 🍬 통통 젤리 — 말랑하게 튀어 오르는 소리
+      const base = 175 + Math.random()*30;
+      tone({ f: base, f2: base * 2.85, type:'sine', dur: .17, vol: .3, attack: .008 });
+      tone({ f: base * 2, f2: base * 1.2, type:'triangle', dur: .14, vol: .09, attack: .006, delay: .02, lp: 1100 });
+      noise({ dur: .05, vol: .04, type:'lowpass', f: 700, f2: 260, q: .5 });
+    },
+    keyCrisp(){
+      // ⚡ 경쾌한 클릭 — 맑고 또렷한 한 방
+      tone({ f: 1250 + Math.random()*120, f2: 700, type:'triangle', dur: .038, vol: .22, attack: .002 });
+      noise({ dur: .02, vol: .16, type:'bandpass', f: 2400, q: 1.8 });
+      tone({ f: 220, f2: 150, type:'sine', dur: .055, vol: .2, delay: .018 });
+    },
+    keyBell(){
+      // 🎐 부드러운 벨 — 포근한 종소리
+      const f = PH.pick([659.25, 783.99, 880]);
+      tone({ f, type:'sine', dur: .64, vol: .23, attack: .01 });
+      tone({ f: f * 2.01, type:'sine', dur: .38, vol: .065, attack: .008 });
+      tone({ f: f * 3.0, type:'sine', dur: .18, vol: .028, attack: .005 });
+    },
     plink(){
       tone({ f: 620 + Math.random()*120, f2: 900, type:'sine', dur: .12, vol: .2 });
       tone({ f: 1240, type:'sine', dur: .07, vol: .05 });
     },
     clack(power){
-      // 또도독! 비즈·글리터를 슬라임에 툭툭 넣을 때 떨어지는 귀여운 소리
+      // 톡! 동그랗게 톡톡 — 비즈·파츠를 슬라임에 넣을 때: 동글동글한 통통 소리
       power = power == null ? 1 : power;
-      const base = 1450 + Math.random() * 550;
-      for(let i = 0; i < 3; i++){
-        const f = base * (0.82 + Math.random() * 0.32) * (1 - i * 0.05);
-        const d = i * 0.052 + Math.random() * 0.012;
-        tone({ f, f2: f * 0.6, type:'sine', dur: .034, vol: .17 * power, delay: d });
-        noise({ dur: .016, vol: .11 * power, type:'bandpass', f: f, q: 6, delay: d });
+      const base = 205 + Math.random() * 55;
+      tone({ f: base, f2: base * 0.56, type:'sine', dur: .11, vol: .2 * power, attack: .006 });
+      tone({ f: base * 2.2, f2: base * 1.15, type:'triangle', dur: .06, vol: .055 * power, attack: .005, delay: .008, lp: 1200 });
+      noise({ dur: .055, vol: .04 * power, type:'lowpass', f: 520, f2: 180, q: .5, attack: .008 });
+    },
+    dough(power){
+      // 🥟 반죽 통통통! 탁자에 동글동글 쫀득쫀득 두드리는 소리 (부드러운 사인/트라이앵글 + 아주 낮은 노이즈)
+      power = power == null ? 1 : power;
+      const n = 2 + Math.floor(Math.random() * 2);
+      for(let i = 0; i < n; i++){
+        const d = i * (0.088 + Math.random() * 0.03);
+        const f = 140 + Math.random() * 55;
+        tone({ f, f2: f * 0.5, type:'sine', dur: .14, vol: .19 * power, attack: .01, delay: d });
+        tone({ f: f * 2.35, f2: f * 1.12, type:'triangle', dur: .075, vol: .065 * power, attack: .006, delay: d + .006, lp: 950 });
+        noise({ dur: .08, vol: .042 * power, type:'lowpass', f: 420, f2: 150, q: .45, attack: .014, delay: d });
       }
-      tone({ f: 300, f2: 170, type:'sine', dur: .05, vol: .08 * power, delay: .012 });
+      // 쫀득 늘어나는 꼬리 (아주 낮은 울림)
+      tone({ f: 104, f2: 66, type:'sine', dur: .26, vol: .12 * power, attack: .035, delay: .04 });
     },
     crunch(power){
-      // 자르르~ 또도독: 파츠가 많은 슬라임을 주무를 때 나는 은은하고 경쾌한 크런치
-      power = power == null ? 1 : power;
-      const n = 2 + Math.floor(Math.random() * 3);
-      for(let i = 0; i < n; i++){
-        const f = 1700 + Math.random() * 1800;
-        const d = i * 0.03 + Math.random() * 0.01;
-        noise({ dur: .022, vol: .07 * power, type:'bandpass', f, q: 3.5, delay: d });
-        tone({ f, f2: f * 0.52, type:'sine', dur: .022, vol: .05 * power, delay: d });
-      }
-      noise({ dur: .12, vol: .04 * power, type:'highpass', f: 3800, attack: .02 });
+      // (예전 '칭칭이/찡찡이' 거친 소리를 없애고 반죽 두드리는 쫀득 소리로 바꿨어요)
+      this.dough(power);
     },
     clap(power){
       // 짝짝짝! 응원 박수 소리
@@ -641,4 +700,34 @@
     document.querySelectorAll('[data-sfx]').forEach(b => PH.tap(b, ()=> PH.sound.toggleSfx()));
     PH.sound.syncButtons();
   });
+
+  /* ---------- 🕒 시간대(낮/노을/밤) — 폰 시계에 맞춰 입장 화면·집 단면도가 은은하게 바뀌어요 ----------
+     07~16 낮 · 17~18 노을 · 19~06 밤 (lucy-play와 같은 규칙) */
+  PH.tod = (function(){
+    const KEY = 'playhouse.tod.v1';
+    const MODES = ['auto', 'day', 'sunset', 'night'];
+    let mode = 'auto';
+    try{ const m = localStorage.getItem(KEY); if(MODES.indexOf(m) >= 0) mode = m; }catch(e){}
+    function auto(){
+      const h = new Date().getHours();
+      if(h >= 7 && h < 17) return 'day';
+      if(h >= 17 && h < 19) return 'sunset';
+      return 'night';
+    }
+    function eff(){ return mode === 'auto' ? auto() : mode; }
+    function apply(){
+      const t = eff();
+      document.body.dataset.theme = t;
+      document.body.dataset.todMode = mode;
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if(meta) meta.setAttribute('content', t === 'night' ? '#1c2448' : t === 'sunset' ? '#e9a86e' : '#f3e3c3');
+      return t;
+    }
+    function set(m){ if(MODES.indexOf(m) < 0) return; mode = m; try{ localStorage.setItem(KEY, m); }catch(e){} apply(); }
+    function update(){ if(mode === 'auto') apply(); }
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply);
+    else apply();
+    setInterval(update, 30000);
+    return { get theme(){ return eff(); }, get mode(){ return mode; }, auto, set, update, MODES };
+  })();
 })();

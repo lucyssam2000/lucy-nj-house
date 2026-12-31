@@ -361,7 +361,7 @@
     'C4':261.63,'D4':293.66,'E4':329.63,'F4':349.23,'G4':392.00,'A4':440.00,'B4':493.88,
     'C5':523.25,'D5':587.33,'E5':659.25,'F5':698.46,'G5':783.99,'A5':880.00,'B5':987.77,'C6':1046.50 };
   const SONGS = {
-    star: { name:'반짝반짝 작은 별', emoji:'⭐', bpm:106, lines:[
+    star: { name:'반짝반짝 작은 별', emoji:'⭐', bpm:126, lines:[
       { text:'반짝반짝 작은 별', notes:[['C4',1],['C4',1],['G4',1],['G4',1],['A4',1],['A4',1],['G4',2]] },
       { text:'아름답게 비치네', notes:[['F4',1],['F4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',2]] },
       { text:'동쪽 하늘에서도', notes:[['G4',1],['G4',1],['F4',1],['F4',1],['E4',1],['E4',1],['D4',2]] },
@@ -369,13 +369,13 @@
       { text:'반짝반짝 작은 별', notes:[['C4',1],['C4',1],['G4',1],['G4',1],['A4',1],['A4',1],['G4',2]] },
       { text:'아름답게 비치네', notes:[['F4',1],['F4',1],['E4',1],['E4',1],['D4',1],['D4',1],['C4',2]] }
     ]},
-    butterfly: { name:'나비야', emoji:'🦋', bpm:112, lines:[
+    butterfly: { name:'나비야', emoji:'🦋', bpm:134, lines:[
       { text:'나비야 나비야', notes:[['C4',1],['D4',1],['E4',1],['C4',1],['C4',1],['D4',1],['E4',1],['C4',1]] },
       { text:'이리 날아오너라', notes:[['E4',1],['F4',1],['G4',2],['E4',1],['F4',1],['G4',2]] },
       { text:'노랑나비 흰나비', notes:[['G4',1],['A4',1],['G4',1],['F4',1],['E4',1],['C4',1],[null,2]] },
       { text:'춤을 추며 오너라', notes:[['C4',1],['G4',1],['C4',2],['C4',1],['G4',1],['C4',2]] }
     ]},
-    bear: { name:'곰 세 마리', emoji:'🐻', bpm:110, lines:[
+    bear: { name:'곰 세 마리', emoji:'🐻', bpm:128, lines:[
       { text:'곰 세 마리가 한집에 있어', notes:[['G4',1],['E4',1],['G4',1],['E4',1],['G4',1],['G4',1],['E4',2],['D4',1],['E4',1],['D4',1],['E4',1],['C4',2]] },
       { text:'아빠 곰 엄마 곰 애기 곰', notes:[['E4',1],['G4',1],['G4',1],['E4',1],['D4',1],['C4',1],['D4',1],['C4',1],['D4',1],['E4',1],['C4',1],['C4',1]] },
       { text:'아빠 곰은 뚱뚱해', notes:[['E4',1],['G4',1],['G4',1],['E4',1],['D4',1],['C4',1],['D4',2]] },
@@ -383,7 +383,7 @@
       { text:'애기 곰은 너무 귀여워', notes:[['C5',1],['C5',1],['A4',1],['G4',1],['A4',1],['G4',1],['E4',1],['G4',1]] },
       { text:'으쓱으쓱 잘한다', notes:[['G4',1],['G4',1],['A4',1],['G4',1],['E4',1],['D4',1],['C4',2]] }
     ]},
-    birthday: { name:'생일 축하합니다', emoji:'🎂', bpm:98, lines:[
+    birthday: { name:'생일 축하합니다', emoji:'🎂', bpm:118, lines:[
       { text:'생일 축하합니다', notes:[['G4',1],['G4',1],['A4',1],['G4',1],['C5',1],['B4',1]] },
       { text:'생일 축하합니다', notes:[['G4',1],['G4',1],['A4',1],['G4',1],['D5',1],['C5',1]] },
       { text:'생일 축하합니다', notes:[['G4',1],['G4',1],['G5',1],['E5',1],['C5',1],['B4',1],['A4',1]] },
@@ -392,40 +392,115 @@
   };
   const K = {
     songId:'star', playing:false, finished:false, score:null, t0:0, totalDur:0,
-    lines:[], notes:[], nextNote:0, timer:0, raf:0, lineIdx:-1, charEls:[], activeChar:-1,
+    lines:[], notes:[], nextNote:0, timer:0, raf:0, lineIdx:-1, charEls:[], charTimes:[], activeChar:-1,
     ctx:null, bus:null, oscs:[],
     micOn:false, micState:'off', stream:null, src:null, analyser:null, buf:null, echoNodes:[],
     energy:0, energySum:0, energyN:0, cheer:0, claps:0
   };
 
-  function kNow(){ return K.ctx ? K.ctx.currentTime : performance.now() / 1000; }
+  // ⏱️ 반주와 가사가 모두 이 한 시계(AudioContext.currentTime)만 보고 움직여요
+  function kNow(){
+    if(K.ctx && typeof K.ctx.currentTime === 'number') return K.ctx.currentTime;
+    if(window.PH && PH.sound && PH.sound.ctx) return PH.sound.ctx.currentTime;
+    return performance.now() / 1000;
+  }
   function kEl(id){ return document.getElementById(id); }
+
+  /* 반주 자동 편곡: 밝고 신나는 템포 + 코드(반주 화음) + 걷는 베이스 + 은은한 셰이커·브러시 리듬 */
+  const CHORD_DEFS = { C:[60,64,67], F:[65,69,72], G:[67,71,74], Am:[69,72,76], Dm:[62,65,69], Em:[64,67,71] };
+  const ROOT_BASS = { C:36, D:38, E:40, F:41, G:43, A:45, B:47 };
+  function m2f(m){ return 440 * Math.pow(2, (m - 69) / 12); }
   function buildSong(id){
     const song = SONGS[id] || SONGS.star;
     const beat = 60 / song.bpm;
-    const lines = []; const notes = [];
+    const lines = []; const melody = [];
     let t = 0;
     song.lines.forEach(line => {
       let beats = 0;
+      const noteTimes = [];
       line.notes.forEach(([n, b]) => {
-        if(n && KNOTE[n]) notes.push({ f: KNOTE[n], t: t + beats * beat, dur: b * beat * 0.92, vol: 0.2 });
+        const ns = t + beats * beat, nd = b * beat;
+        noteTimes.push({ n, start: ns, dur: nd });
+        if(n && KNOTE[n]) melody.push({ kind:'lead', f: KNOTE[n], t: ns, dur: nd * 0.92, vol: 0.25 });
         beats += b;
       });
-      const start = t;
-      lines.push({ text: line.text, start, dur: beats * beat, end: t + beats * beat });
-      // 줄 시작마다 은은한 낮은 베이스 한 방
-      const first = line.notes.find(x => x[0]);
-      if(first && KNOTE[first[0]]) notes.push({ f: KNOTE[first[0]] / 2, t: start, dur: Math.min(1.6, beats * beat * 0.8), vol: 0.075, bass: true });
-      t += beats * beat;
+      const start = t, dur = beats * beat;
+      lines.push({ text: line.text, start, dur, end: start + dur, noteTimes });
+      t += dur;
     });
-    notes.sort((a, b) => a.t - b.t);
-    return { song, beat, lines, notes, totalDur: t + 0.35 };
+    const total = t;
+    const bars = Math.ceil(Math.round(total / beat) / 4);
+    // 한 마디(4박)마다 멜로디와 가장 잘 어울리는 코드 고르기
+    const chords = [];
+    for(let b = 0; b < bars; b++){
+      const bs = b * 4 * beat, be = bs + 4 * beat;
+      const pcs = melody.filter(n => n.t >= bs - 0.001 && n.t < be).map(n => {
+        const m = Math.round(69 + 12 * Math.log2(n.f / 440));
+        return ((m % 12) + 12) % 12;
+      });
+      let best = 'C', bestScore = -1;
+      Object.keys(CHORD_DEFS).forEach(name => {
+        const tonePcs = CHORD_DEFS[name].map(m => m % 12);
+        let sc = 0;
+        pcs.forEach(pc => { if(tonePcs.indexOf(pc) >= 0) sc += 1; });
+        if(name === 'C') sc += 0.18;
+        if(name === 'F' || name === 'G') sc += 0.06;
+        if(sc > bestScore){ bestScore = sc; best = name; }
+      });
+      chords.push(best);
+    }
+    const acc = [];
+    // 코드 스탭: 1박(쫀득) · 3박(가볍게) · 2.5박 살짝 콤핑
+    for(let b = 0; b < bars; b++){
+      const tones = CHORD_DEFS[chords[b]].map(m => m2f(m - 12));   // 도레미파솔 한 옥타브 아래
+      const bs = b * 4 * beat;
+      [0, 2].forEach((ob, k) => {
+        if(bs + ob * beat >= total) return;
+        tones.forEach(f => acc.push({ kind:'chord', f, t: bs + ob * beat, dur: beat * 1.25, vol: k === 0 ? 0.075 : 0.045 }));
+      });
+      if(bs + 2.5 * beat < total) tones.slice(0, 2).forEach(f => acc.push({ kind:'chord', f, t: bs + 2.5 * beat, dur: beat * 0.5, vol: 0.032 }));
+    }
+    // 걷는 베이스: 매 박 root → fifth → third → 다음 마디 root로 살랑 걷기
+    for(let bar = 0; bar < bars; bar++){
+      const name = chords[bar];
+      const root = ROOT_BASS[name[0]] + 12;                        // C3~B3 근처
+      const tones = CHORD_DEFS[name].map(m => m - 12);
+      const third = tones[1], fifth = tones[2];
+      const nextName = chords[(bar + 1) % bars];
+      const nextRoot = ROOT_BASS[nextName[0]] + 12;
+      const approach = nextRoot >= root ? nextRoot - 1 : nextRoot + 1;
+      const seq = [root, fifth, third, approach];
+      for(let q = 0; q < 4; q++){
+        const bt = bar * 4 + q;
+        if(bt * beat >= total - 0.04) break;
+        acc.push({ kind:'bass', f: m2f(seq[q]), t: bt * beat, dur: beat * 0.82, vol: 0.15 });
+      }
+    }
+    // 은은한 리듬: 셰이커 8분음표 · 부드러운 킥(1·3박) · 브러시(2·4박) — 스네어/거친 소리 없이 포근하게
+    const n8 = Math.ceil(total / (beat / 2));
+    for(let i = 0; i < n8; i++){
+      const tt = i * (beat / 2), pos = i % 8;
+      if(tt >= total - 0.02) break;
+      acc.push({ kind:'hat', t: tt, dur: 0.04, vol: pos % 2 === 0 ? 0.042 : 0.026 });
+      if(pos === 0 || pos === 4) acc.push({ kind:'kick', t: tt, dur: 0.16, vol: 0.16 });
+      if(pos === 2 || pos === 6) acc.push({ kind:'brush', t: tt, dur: 0.09, vol: 0.042 });
+    }
+    const notes = melody.concat(acc).sort((a, b) => a.t - b.t);
+    return { song, beat, lines, notes, chords, totalDur: total + 0.45 };
   }
 
+  // 글자마다 '노래 시작 시각'을 멜로디 음 길이에 맞춰 배정 (글자 수가 음 수와 같으면 음 박자 그대로!)
+  function buildCharTimes(line, count){
+    const nt = (line.noteTimes || []).filter(x => x.n);
+    if(count > 0 && nt.length === count){
+      return nt.map(n => ({ s: n.start - line.start, e: n.start + n.dur - line.start }));
+    }
+    return Array.from({ length: count }, (_, i) => ({ s: line.dur * i / count, e: line.dur * (i + 1) / count }));
+  }
   function kRenderLine(idx){
     const lineEl = kEl('karaoke-line'), nextEl = kEl('karaoke-next');
     if(!lineEl) return;
-    K.charEls = []; K.activeChar = -1;
+    K.charEls = []; K.charTimes = []; K.activeChar = -1;
     lineEl.innerHTML = '';
     const line = K.lines[idx];
     if(!line){ if(nextEl) nextEl.textContent = ''; return; }
@@ -435,6 +510,7 @@
       s.className = 'kchar'; s.textContent = ch; s.style.setProperty('--p', '0');
       lineEl.appendChild(s); K.charEls.push(s);
     });
+    K.charTimes = buildCharTimes(line, K.charEls.length);
     if(nextEl){
       const nx = K.lines[idx + 1];
       nextEl.textContent = nx ? ('다음  ' + nx.text) : (K.finished ? '정말 멋져요! 👏' : '마지막 줄이에요!');
@@ -446,13 +522,15 @@
     if(idx < 0) idx = t < K.lines[0].start ? 0 : K.lines.length - 1;
     if(idx !== K.lineIdx){ K.lineIdx = idx; kRenderLine(idx); }
     const line = K.lines[idx];
-    const prog = Math.max(0, Math.min(1, (t - line.start) / Math.max(0.01, line.dur)));
-    const L = K.charEls.length || 1;
+    const lt = t - line.start;                 // 줄 시작부터 흐른 시간(초) — 반주 시계와 같은 시계예요
+    const times = K.charTimes;
+    let active = 0;
     for(let i = 0; i < K.charEls.length; i++){
-      const p = Math.max(0, Math.min(1, prog * L - i));
+      const sp = times[i] || { s: line.dur * i / Math.max(1, K.charEls.length), e: line.dur * (i + 1) / Math.max(1, K.charEls.length) };
+      const p = Math.max(0, Math.min(1, (lt - sp.s) / Math.max(0.02, sp.e - sp.s)));
       K.charEls[i].style.setProperty('--p', p.toFixed(3));
+      if(lt >= sp.s) active = i;
     }
-    const active = Math.min(L - 1, Math.floor(prog * L));
     if(active !== K.activeChar){
       if(K.activeChar >= 0 && K.charEls[K.activeChar]) K.charEls[K.activeChar].classList.remove('hit');
       const cur = K.charEls[active];
@@ -464,24 +542,56 @@
   function kBus(){
     const c = K.ctx;
     if(!c) return null;
-    if(!K.bus){ K.bus = c.createGain(); K.bus.gain.value = 0.55; K.bus.connect(c.destination); }
+    if(!K.bus){ K.bus = c.createGain(); K.bus.gain.value = 0.62; K.bus.connect(c.destination); }
     return K.bus;
   }
-  function kPlayNote(c, bus, f, t, dur, vol, bass){
+  function kPlayNote(c, bus, f, t, dur, vol, kind){
     const g = c.createGain();
+    const atk = kind === 'chord' ? 0.03 : kind === 'bass' ? 0.016 : 0.012;
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0003, vol), t + 0.014);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.45, dur * 1.7));
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0003, vol), t + atk);
+    const rel = kind === 'chord' ? Math.max(0.5, dur * 1.5) : kind === 'bass' ? Math.max(0.32, dur * 1.25) : Math.max(0.42, dur * 1.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + rel);
     g.connect(bus);
-    const partials = bass ? [[1, 1, 'sine']] : [[1, 1, 'triangle'], [2, 0.28, 'sine'], [3, 0.09, 'sine']];
+    const partials = kind === 'bass'
+      ? [[1, 1, 'sine'], [2, 0.14, 'triangle']]
+      : kind === 'chord'
+        ? [[1, 1, 'triangle'], [2, 0.22, 'sine'], [3, 0.05, 'sine']]
+        : [[1, 1, 'triangle'], [2, 0.36, 'sine'], [3, 0.13, 'sine'], [4, 0.05, 'sine']];   // 반짝이는 리드(오르골 느낌)
     partials.forEach(([m, a, type]) => {
       const o = c.createOscillator();
       o.type = type; o.frequency.setValueAtTime(f * m, t);
       const og = c.createGain(); og.gain.value = a;
       o.connect(og); og.connect(g);
-      o.start(t); o.stop(t + Math.max(0.5, dur * 1.85));
+      o.start(t); o.stop(t + rel + 0.06);
       K.oscs.push(o);
     });
+  }
+  function kPlayPerc(c, bus, kind, t, vol){
+    if(kind === 'kick'){
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(145, t);
+      o.frequency.exponentialRampToValueAtTime(52, t + 0.12);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0003, vol), t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.22);
+      K.oscs.push(o);
+      return;
+    }
+    const src = c.createBufferSource();
+    src.buffer = PH.sound.noiseBuffer(); src.loop = true;
+    const flt = c.createBiquadFilter();
+    flt.type = 'bandpass';
+    if(kind === 'hat'){ flt.frequency.value = 6200; flt.Q.value = 0.9; }
+    else { flt.frequency.value = 1700; flt.Q.value = 0.7; }    // 부드러운 브러시
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0003, vol), t + (kind === 'hat' ? 0.006 : 0.02));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === 'hat' ? 0.05 : 0.12));
+    src.connect(flt); flt.connect(g); g.connect(bus);
+    src.start(t, Math.random() * 0.8); src.stop(t + 0.16);
   }
   function scheduleKaraokeNotes(){
     if(!K.ctx) return;
@@ -489,7 +599,10 @@
     while(K.nextNote < K.notes.length && K.t0 + K.notes[K.nextNote].t <= t + 0.24){
       const n = K.notes[K.nextNote++];
       const bus = kBus();
-      if(bus) kPlayNote(K.ctx, bus, n.f, K.t0 + n.t, n.dur, n.vol, !!n.bass);
+      if(!bus) continue;
+      const when = K.t0 + n.t;
+      if(n.kind === 'hat' || n.kind === 'kick' || n.kind === 'brush') kPlayPerc(K.ctx, bus, n.kind, when, n.vol);
+      else kPlayNote(K.ctx, bus, n.f, when, n.dur, n.vol, n.kind || 'lead');
     }
   }
 
@@ -768,7 +881,7 @@
     get radioOn(){ return radioOn; },
     get seasonInfo(){ return SEASONS[season]; },
     get seasonCount(){ return Object.keys(SEASONS).length; },
-    get karaoke(){ return { song:K.songId, songName:(SONGS[K.songId] || {}).name, playing:K.playing, finished:K.finished, score:K.score, lineIdx:K.lineIdx, lineText:(K.lines[K.lineIdx] || {}).text || '', totalDur:K.totalDur, songCount:Object.keys(SONGS).length, micOn:K.micOn, micState:K.micState, claps:K.claps, energy:K.energy }; },
+    get karaoke(){ const ln = K.lines[K.lineIdx] || {}; return { song:K.songId, songName:(SONGS[K.songId] || {}).name, playing:K.playing, finished:K.finished, score:K.score, lineIdx:K.lineIdx, lineText:ln.text || '', lineStart:ln.start == null ? -1 : ln.start, lineDur:ln.dur || 0, clock: K.playing ? Math.max(0, kNow() - K.t0) : -1, totalDur:K.totalDur, songCount:Object.keys(SONGS).length, micOn:K.micOn, micState:K.micState, claps:K.claps, energy:K.energy }; },
     setInstrument, setSeason, toggleRadio, startRadio, stopRadio,
     startKaraoke, stopKaraoke, selectSong, toggleMic, stopMic, karaokeClap,
     get karaokeSongs(){ return Object.keys(SONGS).map(id => ({ id, name: SONGS[id].name, emoji: SONGS[id].emoji })); },

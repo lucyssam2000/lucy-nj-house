@@ -307,6 +307,7 @@
   const PROMPT_CATS = [...new Set(EXTRA_PROMPTS.map(p => p.cat))];
 
   let wrap, bgCanvas, drawCanvas, work, topline, reactRow, reactEl, promptEl, sparksLayer, nextRow;
+  let pmModal = null, pmEmoji = null, pmWord = null;
   let metaEl = null;
   let board = null;
   let color = '#5b8def';
@@ -457,15 +458,32 @@
     return scored;
   }
 
-  function speakGuess(){
+  // 🖍️ 너무 심심한 그림(한 줄 긋기 같은 것)은 정답이 아니에요 — 여러 획·넓이·촘촘함을 함께 봐요
+  function isTooSimple(f){
+    if(!f) return true;
+    if(f.n < 2) return true;                    // 획이 한 개뿐
+    if(f.len < 240) return true;                // 너무 짧음
+    if(Math.min(f.w, f.h) < 100) return true;   // 가로·세로 한쪽이 거의 선
+    if((f.w * f.h) < 36000) return true;        // 그림이 차지한 넓이가 너무 작음
+    if(f.ptCount < 36) return true;             // 점이 너무 적음
+    return false;
+  }
+  const TOO_SIMPLE_MSG = '음~ 조금만 더 그려 볼까? 😊';
+
+  function speakGuess(fromButton){
     if(!board || !board.hasContent()){
       reactEl.textContent = '먼저 그림을 그려 보세요! ✏️';
       reactEl.classList.add('pop');
       return null;
     }
     const f = computeFeatures(board.strokes);
-    if(!f || f.len < 25){
-      reactEl.textContent = '음… 아직은 신비로운 낙서 같아요 ㅎㅎ 조금 더 그려 볼까요? 🖍️';
+    if(!f || isTooSimple(f)){
+      if(fromButton === true){
+        reactEl.classList.remove('thinking');
+        reactEl.textContent = TOO_SIMPLE_MSG;
+        reactEl.classList.remove('pop'); void reactEl.offsetWidth; reactEl.classList.add('pop');
+        PH.sfx.popSoft();
+      }
       return null;
     }
     const ranked = guessPrompt(f);
@@ -526,8 +544,25 @@
   function scheduleGuess(){
     clearTimeout(guessTimer);
     guessTimer = setTimeout(() => {
-      if(PH.current === 'art' && board && board.hasContent()) speakGuess();
+      if(PH.current !== 'art' || !board || !board.hasContent()) return;
+      const f = computeFeatures(board.strokes);
+      if(f && !isTooSimple(f)) speakGuess(false);
     }, 700);
+  }
+
+  /* ---------- 🎲 제시어를 크게! 가운데 팝업 ---------- */
+  function openPromptModal(p){
+    if(!pmModal || !p) return;
+    if(pmEmoji) pmEmoji.textContent = p.emoji || '🎨';
+    if(pmWord) pmWord.textContent = p.word || '';
+    pmModal.hidden = false;
+    PH.sfx.sparkle();
+    PH.sfx.bell(1046.5, .18, .7);
+  }
+  function closePromptModal(){
+    if(!pmModal || pmModal.hidden) return;
+    pmModal.hidden = true;
+    PH.sfx.popSoft();
   }
 
   /* ---------- 제시어 덱: 500개를 섞어서 500개를 다 뽑기 전에는 같은 단어가 다시 나오지 않아요 ---------- */
@@ -558,7 +593,8 @@
     PH.sfx.sparkle();
     reactEl.textContent = `제시어는 ${next.emoji} ${next.word}! 천천히 편하게 그려 보세요 🖍️`;
     reactEl.classList.remove('thinking');
-    reactEl.classList.add('pop');
+    reactEl.classList.remove('pop'); void reactEl.offsetWidth; reactEl.classList.add('pop');
+    openPromptModal(next);
   }
   function setFreeDraw(){
     currentPrompt = null;
@@ -830,7 +866,14 @@
     PH.tap($('art-roll'), rollPrompt);
     const freeBtn = $('art-free');
     if(freeBtn) PH.tap(freeBtn, setFreeDraw);
-    PH.tap($('art-guess'), speakGuess);
+    PH.tap($('art-guess'), () => speakGuess(true));
+    pmModal = $('art-prompt-modal');
+    pmEmoji = $('art-prompt-modal-emoji');
+    pmWord = $('art-prompt-modal-word');
+    if(pmModal){
+      PH.tap($('art-prompt-go'), closePromptModal);
+      pmModal.addEventListener('pointerdown', e => { if(e.target === pmModal) closePromptModal(); });
+    }
     PH.tap($('art-save-gallery'), saveToGallery);
     PH.tap($('art-save-png'), savePng);
     PH.tap($('art-hang'), hangCurrent);
@@ -907,6 +950,8 @@
   };
 
   PH.art = {
+    openPromptModal, closePromptModal, isTooSimple,
+    get promptModalOpen(){ return !!(pmModal && !pmModal.hidden); },
     get board(){ return board; },
     get prompt(){ return currentPrompt; },
     get deckLeft(){ return Math.max(0, promptDeck.length - deckPos); },

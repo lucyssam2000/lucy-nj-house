@@ -17,13 +17,17 @@
 
   function updateVisitUI(){
     const id = PH.state.char;
+    const guest = PH.chars[id].name;
+    const entered = PH.getEnteredName();
     const tag = $id('visit-guest-tag');
-    if(tag) tag.innerHTML = `${PH.chars[id].name} <small>놀러 온 친구</small>`;
+    // 이름을 쓰는 동안 그 글자 그대로 배지에 살아 움직여요 (빈칸이면 루미/루이)
+    if(tag) tag.innerHTML = `${entered || guest} <small>놀러 온 친구</small>`;
     const hello = $id('visit-hello');
     if(hello){
-      const n = PH.getEnteredName();
-      hello.textContent = n ? `${n}님, 반가워요! 같이 놀자~` : '어서 와요! 같이 놀자~';
+      hello.textContent = entered ? `${entered}님, 반가워요! 같이 놀자~` : '어서 와요! 같이 놀자~';
     }
+    const nameInput = $id('visit-name-input');
+    if(nameInput) nameInput.placeholder = id === 'rui' ? '예: 루이' : '예: 루미';
   }
 
   document.addEventListener('DOMContentLoaded', function(){
@@ -63,9 +67,17 @@
     // ---- 내 이름 입력 (localStorage 저장) ----
     const nameInput = $id('visit-name-input');
     if(nameInput){
-      nameInput.value = PH.getEnteredName();
+      // 이름 칸은 늘 빈칸에서 시작해요 (예시 글씨로 무엇을 쓰면 되는지 알려 줘요)
+      PH.state.name = '';
+      nameInput.value = '';
       nameInput.addEventListener('input', () => {
-        // 조합 중인 한글은 건드리지 않고, 입력된 글자 그대로 최대 10자까지 저장해요
+        // 조합 중인 한글은 건드리지 않고, 입력된 글자 그대로 최대 10자까지 반영해요
+        const v = nameInput.value.slice(0, 10);
+        PH.setName(v);
+        updateVisitUI();
+        updateWelcome();
+      });
+      nameInput.addEventListener('compositionend', () => {
         const v = nameInput.value.slice(0, 10);
         PH.setName(v);
         updateVisitUI();
@@ -115,6 +127,85 @@
     document.addEventListener('ph:name', () => { updateVisitUI(); updateWelcome(); });
   });
 
+  /* ---------- 🔒 사용 약속 · 저작권 · 은은한 워터마크 ---------- */
+  const AGREE_KEY = 'playhouse.agree.v1';
+  function agreeAccepted(){
+    try{ return localStorage.getItem(AGREE_KEY) === '1'; }catch(e){ return false; }
+  }
+  PH.agree = {
+    get accepted(){ return agreeAccepted(); },
+    get open(){ const m = $id('agree-modal'); return !!(m && !m.hidden); },
+    show(){ const m = $id('agree-modal'); if(m) m.hidden = false; },
+    accept(){
+      try{ localStorage.setItem(AGREE_KEY, '1'); }catch(e){}
+      const m = $id('agree-modal'); if(m) m.hidden = true;
+    }
+  };
+
+  function injectCredits(){
+    const line = '유료 강의·기관 사용은 인스타 DM 문의 · <span>© 2026 루시쌤 (@lucy_ssam_2000)</span>';
+    // 집 단면도 맨 아래
+    const mapScroll = $id('map-scroll');
+    if(mapScroll && !mapScroll.querySelector('.map-credit')){
+      const d = document.createElement('div');
+      d.className = 'foot-credit map-credit';
+      d.innerHTML = line;
+      mapScroll.appendChild(d);
+    }
+    // 방 오른쪽 패널 맨 아래
+    document.querySelectorAll('.room-panel').forEach(p => {
+      if(p.querySelector('.panel-credit')) return;
+      const d = document.createElement('div');
+      d.className = 'panel-credit';
+      d.innerHTML = line;
+      p.appendChild(d);
+    });
+    // 뒷뜰 도구 바 맨 아래 (탭마다 하나씩)
+    document.querySelectorAll('.yard-bar').forEach(p => {
+      if(p.querySelector('.panel-credit')) return;
+      const d = document.createElement('div');
+      d.className = 'panel-credit yard-credit';
+      d.innerHTML = line;
+      p.appendChild(d);
+    });
+    // 트램펄린 · 암석 패널 맨 아래
+    ['yard-trampoline', 'yard-nature'].forEach(id => {
+      const p = $id(id);
+      if(p && !p.querySelector('.yard-credit')){
+        const d = document.createElement('div');
+        d.className = 'panel-credit yard-credit';
+        d.innerHTML = line;
+        p.appendChild(d);
+      }
+    });
+    // 별빛 다락방 아래
+    const starsUi = document.querySelector('#attic-stage .stars-ui');
+    if(starsUi && !starsUi.querySelector('.stars-credit')){
+      const d = document.createElement('div');
+      d.className = 'foot-credit stars-credit';
+      d.innerHTML = line;
+      starsUi.appendChild(d);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function(){
+    const modal = $id('agree-modal');
+    const go = $id('agree-go');
+    if(!agreeAccepted()){ if(modal) modal.hidden = false; }
+    if(go) go.addEventListener('click', () => {
+      PH.sound.ensure();
+      PH.agree.accept();
+      try{ PH.sfx.sparkle(); }catch(e){}
+    });
+    // 키보드(Enter/Space)로도 동의할 수 있게
+    document.addEventListener('keydown', e => {
+      if(!PH.agree.open) return;
+      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); PH.agree.accept(); }
+    });
+    injectCredits();
+    setTimeout(injectCredits, 0);   // nature.js 등 다른 스크립트가 패널을 그린 뒤에도 꼬리말이 남도록
+  });
+
   // 디버그/검증 도우미
-  PH.version = '5.0.0';
+  PH.version = '6.0.0';
 })();

@@ -52,12 +52,24 @@
   }
 
   DrawBoard.prototype.snapshot = function(){
-    const snap = this.strokes.map(s => s.type === 'stamp' ? Object.assign({}, s) : Object.assign({}, s, { points: s.points.map(p => [p[0], p[1]]) }));
+    const snap = this.strokes.map(s => (s.type === 'stamp' || s.type === 'image') ? Object.assign({}, s) : Object.assign({}, s, { points: s.points.map(p => [p[0], p[1]]) }));
     this.undoStack.push(snap);
     if(this.undoStack.length > this.maxUndo) this.undoStack.shift();
   };
   DrawBoard.prototype.hasContent = function(){
-    return this.strokes.some(s => s.type === 'stamp' || s.b !== 'eraser');
+    return this.strokes.some(s => s.type === 'stamp' || s.type === 'image' || s.b !== 'eraser');
+  };
+  // 🪣 페인트 붓기: 이미 색이 칠해진 레이어(캔버스)를 한 겹 통째로 올려요
+  DrawBoard.prototype.addLayer = function(layerCanvas, w, h){
+    this.snapshot();
+    const st = { type:'image', canvas: layerCanvas, w: w || this.w, h: h || this.h };
+    this.strokes.push(st);
+    this.ctx.save();
+    this.ctx.setTransform(this.S, 0, 0, this.S, 0, 0);
+    this.ctx.globalCompositeOperation = 'source-over';
+    this.ctx.globalAlpha = 1;
+    this.ctx.drawImage(layerCanvas, 0, 0, layerCanvas.width, layerCanvas.height, 0, 0, st.w, st.h);
+    this.ctx.restore();
   };
   DrawBoard.prototype.begin = function(x, y, brush){
     this.snapshot();
@@ -189,6 +201,15 @@
     for(let k = 0; k < this.strokes.length; k++){
       const st = this.strokes[k];
       if(st.type === 'stamp'){ this.drawStamp(st); continue; }
+      if(st.type === 'image'){
+        ctx.save();
+        ctx.setTransform(this.S, 0, 0, this.S, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ctx.drawImage(st.canvas, 0, 0, st.canvas.width, st.canvas.height, 0, 0, st.w, st.h);
+        ctx.restore();
+        continue;
+      }
       this.drawDot(st, st.points[0][0], st.points[0][1]);
       for(let i = 1; i < st.points.length; i++){
         const a = st.points[i-1], b = st.points[i];

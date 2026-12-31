@@ -15,7 +15,8 @@
     med:     { type:'pen',     size:10 },
     thick:   { type:'pen',     size:20 },
     glitter: { type:'glitter', size:13 },
-    eraser:  { type:'eraser',  size:22 }
+    eraser:  { type:'eraser',  size:22 },
+    fill:    { type:'fill',    size:0 }
   };
   const STAMPS = {
     heart:  { size:30 },
@@ -431,6 +432,79 @@
     }
   }
 
+  /* ---------- 🪣 페인트 붓기 (드레스 안을 한 번에 콕! 채우기) ---------- */
+  let fillMask = null;
+  function getFillMask(Wc, Hc){
+    if(fillMask && fillMask.width === Wc && fillMask.height === Hc) return fillMask;
+    const mc = document.createElement('canvas'); mc.width = Wc; mc.height = Hc;
+    const mg = mc.getContext('2d');
+    mg.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    dressPath(mg);
+    mg.fillStyle = '#000';
+    mg.fill();
+    fillMask = mc;
+    return mc;
+  }
+  function floodFillAt(lx, ly){
+    if(!drawCanvas) return false;
+    const Wc = drawCanvas.width, Hc = drawCanvas.height;
+    const px = Math.round(lx * SCALE), py = Math.round(ly * SCALE);
+    if(px < 0 || py < 0 || px >= Wc || py >= Hc) return false;
+    const maskCv = getFillMask(Wc, Hc);
+    const md = maskCv.getContext('2d').getImageData(0, 0, Wc, Hc).data;     // 드레스 안쪽 마스크
+    const dd = drawCanvas.getContext('2d').getImageData(0, 0, Wc, Hc).data; // 지금까지 그린 것
+    const inDress = (x, y) => x >= 0 && y >= 0 && x < Wc && y < Hc && md[(y * Wc + x) * 4 + 3] > 128;
+    const isEmpty = (x, y) => dd[(y * Wc + x) * 4 + 3] < 24;
+    let sx = -1, sy = -1;
+    if(inDress(px, py) && isEmpty(px, py)){ sx = px; sy = py; }
+    else {
+      const maxR = Math.round(80 * SCALE), step = Math.round(3 * SCALE);
+      outer: for(let r = step; r <= maxR; r += step){
+        for(let a = 0; a < 20; a++){
+          const ang = (a / 20) * Math.PI * 2;
+          const x = Math.round(px + Math.cos(ang) * r), y = Math.round(py + Math.sin(ang) * r);
+          if(inDress(x, y) && isEmpty(x, y)){ sx = x; sy = y; break outer; }
+        }
+      }
+    }
+    if(sx < 0) return false;
+    const rgb = PH.hexToRgb(color);
+    const out = new ImageData(Wc, Hc);
+    const od = out.data;
+    const visited = new Uint8Array(Wc * Hc);
+    const stack = new Int32Array(Wc * Hc);
+    let sp = 0;
+    const start = sy * Wc + sx;
+    visited[start] = 1; stack[sp++] = start;
+    let count = 0;
+    while(sp > 0){
+      const idx = stack[--sp];
+      const x = idx % Wc, y = (idx / Wc) | 0;
+      od[idx * 4] = rgb[0]; od[idx * 4 + 1] = rgb[1]; od[idx * 4 + 2] = rgb[2]; od[idx * 4 + 3] = 255;
+      count++;
+      if(x > 0){ const n = idx - 1; if(!visited[n] && md[n * 4 + 3] > 128 && dd[n * 4 + 3] < 24){ visited[n] = 1; stack[sp++] = n; } }
+      if(x < Wc - 1){ const n = idx + 1; if(!visited[n] && md[n * 4 + 3] > 128 && dd[n * 4 + 3] < 24){ visited[n] = 1; stack[sp++] = n; } }
+      if(y > 0){ const n = idx - Wc; if(!visited[n] && md[n * 4 + 3] > 128 && dd[n * 4 + 3] < 24){ visited[n] = 1; stack[sp++] = n; } }
+      if(y < Hc - 1){ const n = idx + Wc; if(!visited[n] && md[n * 4 + 3] > 128 && dd[n * 4 + 3] < 24){ visited[n] = 1; stack[sp++] = n; } }
+    }
+    if(count < 30) return false;
+    const layer = document.createElement('canvas'); layer.width = Wc; layer.height = Hc;
+    const lg = layer.getContext('2d');
+    lg.putImageData(out, 0, 0);
+    // 실크처럼 은은한 광택 한 겹 (칠한 부분에만)
+    lg.save();
+    lg.globalCompositeOperation = 'source-atop';
+    const g = lg.createLinearGradient(0, 0, Wc * 0.35, Hc);
+    g.addColorStop(0, 'rgba(255,255,255,.22)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0)');
+    g.addColorStop(1, 'rgba(70,40,90,.10)');
+    lg.fillStyle = g;
+    lg.fillRect(0, 0, Wc, Hc);
+    lg.restore();
+    board.addLayer(layer, DW, DH);
+    return true;
+  }
+
   /* ---------- 캔버스 그리기 이벤트 ---------- */
   function logicalPos(e){
     const r = drawCanvas.getBoundingClientRect();
@@ -453,6 +527,18 @@
       PH.sfx.plink();
       hideWorn();
       setBubble('스탬프를 톡 찍었어요! 또 찍어도 좋아요 🎀');
+      return;
+    }
+    if(brushKey === 'fill'){
+      if(wornCanvas && wornCanvas.classList.contains('show')) hideWorn();
+      const ok = floodFillAt(p.x, p.y);
+      if(ok){
+        PH.sfx.bubble(); PH.sfx.plink();
+        setBubble('페인트가 보들보들! 다른 빈 곳도 톡 눌러 칠해 보아요 🪣');
+      } else {
+        PH.sfx.popSoft();
+        PH.toast('드레스 안의 빈 곳을 톡 눌러 주세요 🪣');
+      }
       return;
     }
     if(!board.hasContent()) hideWorn();
