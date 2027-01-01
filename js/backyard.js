@@ -463,6 +463,8 @@
   const GD_SIGN_RIGHT_EXTRA = 44;     // 오른쪽 새싹(🌱)이 기울어진 판 밖으로 뻗는 만큼을 더해 줄 여유
   const GD_DEFAULT = '꽃을 고르고 잔디를 콕! 찍으면 그 자리에 꽃이 통통 피어요 🌷';
   const GD = { pick: 'tulip', items: [], sign: null, seq: 0 };
+  /* v7.3: 정원 탭을 떠났다가 다시 들어오면(다른 탭·다른 방으로 갔다가) 빈 잔디로 자동 새로고침 */
+  let gdLeaveDirty = false;
   (function gdLoad(){
     const saved = PH.store.get('garden', null);
     if(saved && typeof saved === 'object'){
@@ -712,6 +714,18 @@
     gdInfo(GD_DEFAULT);
   }
 
+  /* v7.3: 정원을 떠났다 돌아오면 소리·토스트 없이 조용히 빈 잔디로 */
+  function gdClearAuto(){
+    gdLeaveDirty = false;
+    if(!GD.items.length && !GD.sign){ gdInfo(GD_DEFAULT); return false; }
+    GD.items = [];
+    GD.sign = null;
+    gdRenderAll();
+    gdSave();
+    gdInfo(GD_DEFAULT);
+    return true;
+  }
+
   function gdSignPop(){
     const el = $id('garden-sign');
     if(!el) return;
@@ -764,6 +778,8 @@
      ===================================================== */
   function setTab(name, silent){
     if(!['trampoline', 'bbq', 'garden', 'nature'].includes(name)) return;
+    const prevTab = YARD.tab;
+    if(prevTab === 'garden' && name !== 'garden') gdLeaveDirty = true;
     YARD.tab = name;
     document.querySelectorAll('#yard-tabs [data-yard]').forEach(b => {
       b.classList.toggle('on', b.dataset.yard === name);
@@ -776,7 +792,12 @@
     });
     if(name === 'trampoline'){ trStart(); } else { trStop(); }
     if(name === 'bbq'){ bbqLoop(true); campLayout(); requestAnimationFrame(campLayout); setTimeout(campLayout, 120); } else { bbqLoop(false); }
-    if(name === 'garden'){ gdRenderSign(); }
+    if(name === 'garden'){
+      // v7.3: 다른 탭·다른 방에서 막 돌아왔으면 빈 잔디로 자동으로 새로! (수동 버튼은 그대로)
+      if(gdLeaveDirty || prevTab !== 'garden') gdClearAuto();
+      gdLeaveDirty = false;
+      gdRenderSign();
+    }
     if(!silent) PH.sfx.tick();
   }
 
@@ -860,6 +881,8 @@
     onLeave(){
       trReset();
       bbqLoop(false);
+      // v7.3: 정원 탭을 켜 둔 채 뒷뜰을 나가면, 다시 들어왔을 때 빈 잔디로 새로고침
+      if(YARD.tab === 'garden') gdLeaveDirty = true;
     }
   };
 
@@ -905,6 +928,8 @@
       get fenceY(){ return gdFenceY(); },
       undo: gdUndo,
       clear: gdClear,
+      clearAuto: gdClearAuto,
+      get dirty(){ return gdLeaveDirty; },
       reload(){ gdRenderAll(); }
     }
   };

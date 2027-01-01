@@ -16,8 +16,8 @@
   const STORE_KEY = 'playhouse.snapShot.v1';
   const AVATARS = {
     lucy: 'assets/char-lucy.webp',
-    rui:  'assets/char-rui.webp',
-    lumi: 'assets/char-lumi.webp'
+    rui:  'assets/char-rui.webp?v=7.3',
+    lumi: 'assets/char-lumi.webp?v=7.3'
   };
   const BGS = {
     sofa:      { src: 'assets/bg-living-sofa.webp',      name: '포근한 소파',   pos: 0.50 },

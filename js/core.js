@@ -108,8 +108,8 @@
   /* ---------- 캐릭터 · 방문자 이름 ---------- */
   PH.chars = {
     lucy: { id:'lucy', name:'루시', tag:'집 주인 · 호스트', gender:'girl', img:'assets/char-lucy.webp', host:true },
-    lumi: { id:'lumi', name:'루미', tag:'놀러 온 친구', gender:'girl', img:'assets/char-lumi.webp' },
-    rui:  { id:'rui',  name:'루이', tag:'놀러 온 친구', gender:'boy',  img:'assets/char-rui.webp' }
+    lumi: { id:'lumi', name:'루미', tag:'놀러 온 친구', gender:'girl', img:'assets/char-lumi.webp?v=7.3' },
+    rui:  { id:'rui',  name:'루이', tag:'놀러 온 친구', gender:'boy',  img:'assets/char-rui.webp?v=7.3' }
   };
   PH.guests = ['lumi', 'rui'];
 
