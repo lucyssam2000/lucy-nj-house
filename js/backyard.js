@@ -140,7 +140,7 @@
           const r = c.getBoundingClientRect();
           PH.spawnSparks(box, r.left + r.width / 2, r.top + r.height * 0.42, 8, ['⭐', '💖', '✨', '💫'], 95);
         }
-        PH.sfx.chime();
+        // (v7.0) 공중 피아노 차임 없음 — 트램펄린은 뿅! 뿅! 통통 소리만
       }
       if(TR.phase === 'rise' && TR.vy >= 0) TR.phase = 'fall';
       if(TR.h <= 0 && TR.vy > 0){
@@ -617,9 +617,9 @@
     sky.appendChild(el);
     setTimeout(() => { try{ el.remove(); }catch(e){} }, 4200);
     if(!quiet){
-      if(k.cls === 'bird' || k.cls === 'kite'){ PH.sfx.chime(); PH.sfx.swoosh(); }
-      else if(k.cls === 'cloud'){ PH.sfx.popSoft(); PH.sfx.bubble(); }
-      else { PH.sfx.plink(); PH.sfx.bubble(); }
+      if(k.cls === 'bird' || k.cls === 'kite'){ PH.sfx.wood(); PH.sfx.swoosh(); }
+      else if(k.cls === 'cloud'){ PH.sfx.popSoft(); PH.sfx.water(.8); }
+      else { PH.sfx.water(1); }
       if(lawn){
         const r = lawn.getBoundingClientRect();
         PH.spawnSparks(lawn, r.left + r.width * x, r.top + r.height * y, 5, ['✨', k.g, '💫'], 46);
@@ -636,28 +636,9 @@
   function gdFenceTap(x, y){
     const lawn = $id('garden-lawn');
     if(!lawn) return;
-    if(Math.random() < 0.5){
-      // 울타리에 타고 오르는 꽃 한 송이 (꽃밭 목록에 저장)
-      const c = CLIMBERS[Math.floor(Math.random() * CLIMBERS.length)];
-      const fenceY = gdMinY();
-      const it = gdAddAt(x, Math.max(fenceY - 0.06, Math.min(fenceY + 0.02, y)), 'tulip', true);
-      if(it){
-        it.k = 'climber'; it.glyph = c.g;      // 특별 꽃 (울타리 위에 피어요)
-        const wrap = $id('garden-items');
-        const el = wrap ? wrap.querySelector(`.lawn-item[data-id="${it.id}"]`) : null;
-        if(el){ el.textContent = c.g; el.classList.add('climber'); }
-        gdSave();
-      }
-      PH.sfx.plink(); PH.sfx.chime();
-      if(lawn){
-        const r = lawn.getBoundingClientRect();
-        PH.spawnSparks(lawn, r.left + r.width * x, r.top + r.height * y, 6, ['✨', c.g, '💛'], 50);
-      }
-      gdInfo(`${c.g} ${c.name}이(가) 울타리에 폴짝 피었어요!`);
-      if(Math.random() < 0.55) gdReleaseSky(x, Math.max(0.03, y - 0.05), true);
-    } else {
-      gdReleaseSky(x, y);
-    }
+    // (v7.0) 울타리 위를 톡! 하면 하늘 친구(나비·새·꽃잎·구름·연)만 살짝 지나가요.
+    // 꽃은 아이가 고른 그 꽃만, 톡 찍은 그 자리에 — 저절로 피어나지 않아요.
+    gdReleaseSky(x, y);
   }
 
   function gdAddAt(x, y, kind, quiet){

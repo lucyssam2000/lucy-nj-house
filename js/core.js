@@ -413,10 +413,10 @@
       noise({ dur: .04, vol: .08, type:'bandpass', f: 900, q: 1.3 });
     },
     keyChime(){
-      // 🔔 유리 차임 — 반짝이는 유리 방울
-      const f = PH.pick([1318.51, 1567.98, 1760, 2093, 2349.32]);
-      tone({ f, type:'sine', dur: .58, vol: .21, attack: .003 });
-      tone({ f: f * 2.76, type:'sine', dur: .3, vol: .055, attack: .003 });
+      // 🔔 유리 차임 — 부드러운 유리 방울 (높은 배음만 줄여 포근하게)
+      const f = PH.pick([1046.5, 1174.66, 1318.51]);
+      tone({ f, type:'sine', dur: .5, vol: .16, attack: .006, lp: 2400 });
+      tone({ f: f * 1.5, type:'sine', dur: .26, vol: .05, attack: .006, lp: 2400 });
       tone({ f: f * 0.5, type:'sine', dur: .2, vol: .04 });
     },
     keyJelly(){
@@ -440,8 +440,36 @@
       tone({ f: f * 3.0, type:'sine', dur: .18, vol: .028, attack: .005 });
     },
     plink(){
-      tone({ f: 620 + Math.random()*120, f2: 900, type:'sine', dur: .12, vol: .2 });
-      tone({ f: 1240, type:'sine', dur: .07, vol: .05 });
+      // 💧 톡 — 부드러운 물방울 한 방울 (날카로운 금속음 없이)
+      const f = 520 + Math.random()*160;
+      tone({ f, f2: f * 1.55, type:'sine', dur: .13, vol: .16, attack: .006, lp: 1800 });
+    },
+    water(boost){
+      // 💧 물방울 톡톡 — 크림·관찰·보석 등 어디에나 쓰는 가장 부드러운 소리
+      boost = boost == null ? 1 : boost;
+      const n = 2 + Math.floor(Math.random() * 2);
+      for(let i = 0; i < n; i++){
+        const d = i * (0.055 + Math.random() * 0.03);
+        const f = 520 + Math.random() * 420;
+        tone({ f, f2: f * 1.9, type:'sine', dur: .11, vol: Math.min(.3, .17 * boost), attack: .005, delay: d, lp: 2000 });
+      }
+    },
+    wood(){
+      // 🪵 퉁 — 나무를 손끝으로 톡 두드리는 포근한 소리 (재질감 있는 저음)
+      const f = 230 + Math.random() * 60;
+      tone({ f, f2: f * 0.68, type:'sine', dur: .13, vol: .2, attack: .004, lp: 1100 });
+      tone({ f: f * 1.9, f2: f * 1.0, type:'triangle', dur: .05, vol: .05, attack: .003, lp: 1400 });
+      noise({ dur: .03, vol: .035, type:'lowpass', f: 700, q: .6 });
+    },
+    cream(){
+      // 🥣 보들보들 — 휘핑크림을 골고루 바를 때 나는 부드러운 크림 스르륵 소리
+      noise({ dur: .42, vol: .1, type:'lowpass', f: 620, f2: 300, q: .6, attack: .05 });
+      noise({ dur: .3, vol: .05, type:'bandpass', f: 460, f2: 250, q: .8, attack: .06, delay: .06 });
+      tone({ f: 168, f2: 214, type:'sine', dur: .3, vol: .09, attack: .05, lp: 700 });
+      for(let i = 0; i < 3; i++){
+        const f = 430 + Math.random() * 260;
+        tone({ f, f2: f * 1.7, type:'sine', dur: .09, vol: .07, attack: .01, delay: .1 + i * .09, lp: 1600 });
+      }
     },
     clack(power){
       // 톡! 동그랗게 톡톡 — 비즈·파츠를 슬라임에 넣을 때: 동글동글한 통통 소리
@@ -486,26 +514,29 @@
       // 칼날이 케이크를 스쳐 지나가는 자잘한 소리
       noise({ dur: .045, vol: .12, type:'bandpass', f: 4200, f2: 1800, q: 1.6, attack: .004 });
     },
-    hammer(){
-      // 🔨 탁! — 돌을 망치로 내리치는 또렷한 소리
-      tone({ f: 210, f2: 85, type:'triangle', dur: .09, vol: .5, attack: .002 });
-      tone({ f: 620, f2: 280, type:'square', dur: .035, vol: .18, attack: .002 });
-      noise({ dur: .045, vol: .45, type:'bandpass', f: 1900, q: 1.2, attack: .002 });
-      noise({ dur: .2, vol: .26, type:'bandpass', f: 2600, f2: 1200, q: 1.6, attack: .01, delay: .05 });
-      tone({ f: 96, f2: 54, type:'sine', dur: .18, vol: .3, delay: .01 });
+    hammer(strikes){
+      // 🔨 탕! 탕! — 돌을 망치로 내리치는 나무·돌 느낌의 둥근 소리 (쇠소리·사각파 없음)
+      strikes = strikes == null ? 1 : strikes;
+      for(let i = 0; i < strikes; i++){
+        const d = i * 0.16;
+        tone({ f: 205 - i * 8, f2: 88, type:'sine', dur: .1, vol: .42, attack: .002, delay: d, lp: 1200 });
+        noise({ dur: .05, vol: .26, type:'lowpass', f: 1500, f2: 500, q: .9, attack: .002, delay: d });
+        noise({ dur: .16, vol: .14, type:'bandpass', f: 900, f2: 420, q: 1.1, attack: .01, delay: d + .04 });
+        tone({ f: 98, f2: 58, type:'sine', dur: .16, vol: .2, delay: d + .01, lp: 500 });
+      }
     },
     rockBreak(){
-      // 바위가 쩍- 갈라지며 반짝! 보석이 드러나는 소리
-      noise({ dur: .3, vol: .3, type:'bandpass', f: 900, f2: 380, q: .9, attack: .02 });
-      [1046.5, 1318.51, 1567.98, 2093].forEach((f, i) => tone({ f, type:'sine', dur: .55, vol: .16, attack: .004, delay: i * .05 }));
-      noise({ dur: .32, vol: .1, type:'highpass', f: 5200, attack: .05 });
+      // 바위가 쩍- 갈라지며 보석이 드러나는 소리 — 낮고 포근한 울림 + 물방울 톡 (날카로운 챙챙 없음)
+      noise({ dur: .3, vol: .24, type:'bandpass', f: 760, f2: 320, q: .9, attack: .02 });
+      tone({ f: 196, f2: 130, type:'sine', dur: .28, vol: .16, attack: .01, lp: 900 });
+      [392, 523.25].forEach((f, i) => tone({ f, type:'sine', dur: .5, vol: .085, attack: .01, delay: i * .06, lp: 1800 }));
+      this.water(.9);
     },
     shutter(){
-      // 📸 찰칵! — 카메라 셔터 소리
-      noise({ dur: .035, vol: .42, type:'bandpass', f: 3000, q: 1.4, attack: .002 });
-      noise({ dur: .05, vol: .3, type:'highpass', f: 1800, attack: .002, delay: .055 });
-      tone({ f: 150, f2: 70, type:'triangle', dur: .07, vol: .32, attack: .002 });
-      tone({ f: 1900, f2: 900, type:'square', dur: .02, vol: .08, attack: .002, delay: .05 });
+      // 📸 찰칵! — 카메라 셔터 소리 (부드러운 노이즈 중심)
+      noise({ dur: .035, vol: .38, type:'bandpass', f: 2600, q: 1.3, attack: .002 });
+      noise({ dur: .05, vol: .26, type:'lowpass', f: 2400, attack: .002, delay: .055 });
+      tone({ f: 150, f2: 70, type:'triangle', dur: .07, vol: .3, attack: .002, lp: 900 });
     },
     clap(power){
       // 짝짝짝! 응원 박수 소리
@@ -531,16 +562,20 @@
     },
     steam(){ noise({ dur: .5, vol: .05, type:'highpass', f: 3000, attack: .08 }); },
     bell(freq, vol, dur){
+      // 🎐 포근한 종 — 아주 부드러운 사인 한 음 (챙챙 튀는 배음 없이)
       vol = vol == null ? .28 : vol;
       dur = dur == null ? 1.05 : dur;
-      tone({ f: freq, type:'sine', dur, vol, attack: .005 });
-      tone({ f: freq * 2, type:'sine', dur: dur * .6, vol: vol * .22 });
-      tone({ f: freq * 3.01, type:'triangle', dur: dur * .26, vol: vol * .06 });
-      noise({ dur: .02, vol: vol * .1, type:'highpass', f: 4200 });
+      tone({ f: freq, type:'sine', dur, vol: vol * .82, attack: .012, lp: 2000 });
+      tone({ f: freq * 2, type:'sine', dur: dur * .5, vol: vol * .16, attack: .01, lp: 2200 });
     },
     chime(){
-      const scale = [1046.5, 1174.66, 1318.51, 1567.98, 1760];
-      PH.sfx.bell(PH.pick(scale), .2, .9);
+      // (v7.0) 챙챙 금속 차임 폐지 → 나무 퉁-퉁 두 음으로 교체
+      this.wood();
+      tone({ f: 294, f2: 262, type:'sine', dur: .2, vol: .13, attack: .01, delay: .085, lp: 1200 });
+    },
+    sparkle(){
+      // (v7.0) 높은 반짝 차임 폐지 → 물방울 톡톡으로 교체
+      this.water(1);
     },
     doorbell(){
       // 🛎️ 띵동~ — 조용하고 귀여운 두 음 도어벨 (부드러운 사인/트라이앵글 감쇠 · 낮은 볼륨)
@@ -552,12 +587,6 @@
         tone({ f: n.f * 3.0, type:'sine', dur: .2, vol: .01, attack: .01, delay: n.d });
         tone({ f: n.f / 2, type:'triangle', dur: .5, vol: .04, attack: .016, delay: n.d, lp: 900 });
       });
-    },
-    sparkle(){
-      [1046.5, 1318.51, 1567.98, 2093].forEach((f, i) => {
-        PH.sfx.bell(f, .16, .7 + i * .15);
-      });
-      noise({ dur: .3, vol: .05, type:'highpass', f: 5000, attack: .05 });
     },
     horn(){
       tone({ f: 392, f2: 370, type:'square', dur: .2, vol: .12 });
@@ -600,7 +629,7 @@
       });
       noise({ dur: .12, vol: .05, type:'lowpass', f: 900, delay: .05 });
     },
-    tick(){ tone({ f: 880, type:'sine', dur: .03, vol: .08 }); }
+    tick(){ tone({ f: 420, f2: 330, type:'sine', dur: .045, vol: .07, attack: .003, lp: 1200 }); }
   };
 
   PH.sound.playBgm = function(){

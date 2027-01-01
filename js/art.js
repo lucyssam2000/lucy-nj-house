@@ -590,6 +590,11 @@
     currentPrompt = next;
     promptEl.textContent = `${next.emoji} ${next.word}`;
     hideNextRow();
+    // (v7.0) 새 제시어가 나오면 도화지를 깨끗이 비워요 — 바로 새 그림을 시작!
+    if(board && board.hasContent()){
+      board.clear();
+      if(board.undoStack) board.undoStack.length = 0;
+    }
     PH.sfx.sparkle();
     reactEl.textContent = `제시어는 ${next.emoji} ${next.word}! 천천히 편하게 그려 보세요 🖍️`;
     reactEl.classList.remove('thinking');
@@ -655,11 +660,19 @@
   /* ---------- 레이아웃 ---------- */
   function layout(){
     if(!wrap || !work) return;
-    // 모바일: 화면 가로를 거의 꽉 채우는 큼직한 정사각형 캔버스 (최소 320~360px+)
-    if(window.innerWidth <= 700){
-      const side = Math.max(300, Math.min(window.innerWidth - 16, 400));
-      wrap.style.width = Math.floor(side) + 'px';
-      wrap.style.height = Math.floor(side) + 'px';
+    // 모바일: 한 화면에 캔버스+도구가 다 들어오게 — 남은 높이를 먼저 재서 정사각형을 꽉 채워요
+    if(window.innerWidth <= 980){
+      const panel = document.querySelector('.art-panel');
+      const bodyEl = work.parentElement;                     // .art-body
+      const panelH = panel ? panel.getBoundingClientRect().height : 0;
+      const bodyH = bodyEl ? bodyEl.clientHeight : window.innerHeight;
+      const topH = topline ? topline.offsetHeight : 0;
+      const reactH = reactRow ? reactRow.offsetHeight : 0;
+      const availH = Math.max(180, bodyH - panelH - topH - reactH - 26);
+      const availW = Math.max(200, (bodyEl ? bodyEl.clientWidth : window.innerWidth) - 10);
+      const side = Math.floor(Math.max(180, Math.min(availW, availH, 460)));
+      wrap.style.width = side + 'px';
+      wrap.style.height = side + 'px';
       return;
     }
     const rect = work.getBoundingClientRect();
@@ -789,19 +802,37 @@
   }
 
   /* ---------- 캔버스 이벤트 ---------- */
-  function logicalPos(e){
+  // 손가락 위치 → 그림 좌표. 캔버스가 화면에서 어떤 크기·배율로 보여도
+  // 실제로 그려진 사각형(rect)을 매번 새로 재서 1:1로 맞춰요 (선이 손가락 밑에서 벗어나거나 잘리지 않게)
+  function getCanvasPoint(e){
     const r = drawCanvas.getBoundingClientRect();
+    if(r.width < 1 || r.height < 1) return { x: AW / 2, y: AH / 2 };
+    // CSS 변환(확대/축소)까지 반영된 실제 표시 크기 기준
+    const scaleX = AW / r.width, scaleY = AH / r.height;
+    const x = (e.clientX - r.left) * scaleX;
+    const y = (e.clientY - r.top) * scaleY;
     return {
-      x: (e.clientX - r.left) / r.width * AW,
-      y: (e.clientY - r.top) / r.height * AH
+      x: Math.max(0.5, Math.min(AW - 0.5, x)),
+      y: Math.max(0.5, Math.min(AH - 0.5, y))
     };
+  }
+  const logicalPos = getCanvasPoint;
+  function eventPoints(e){
+    // 빠른 손가락도 빠짐없이: 합쳐진(coalesced) 포인터 이벤트까지 모두 사용
+    if(e.getCoalescedEvents){
+      try{
+        const list = e.getCoalescedEvents();
+        if(list && list.length) return list.map(getCanvasPoint);
+      }catch(err){}
+    }
+    return [getCanvasPoint(e)];
   }
   function onDown(e){
     if(e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     PH.sound.ensure();
     clearTimeout(guessTimer);
-    const p = logicalPos(e);
+    const p = getCanvasPoint(e);
     drawing = true; drawPointer = e.pointerId;
     try{ drawCanvas.setPointerCapture(e.pointerId); }catch(err){}
     const b = BRUSHES[brushKey];
@@ -811,8 +842,8 @@
   function onMove(e){
     if(!drawing || e.pointerId !== drawPointer) return;
     e.preventDefault();
-    const p = logicalPos(e);
-    board.move(p.x, p.y);
+    const pts = eventPoints(e);
+    pts.forEach(p => board.move(p.x, p.y));
   }
   function onUp(e){
     if(!drawing || e.pointerId !== drawPointer) return;

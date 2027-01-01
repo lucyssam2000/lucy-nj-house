@@ -376,47 +376,65 @@
     g.restore();
   }
 
-  // 잘려 나간 부채꼴 안쪽: 스펀지 속살 + 하얀 크림층 + 두 절단면
+  // 빠진 조각의 '윗면 구멍'과 '앞쪽 벽'을 따로 그려요
+  function topWedgePath(g, a0, a1){
+    g.beginPath();
+    g.moveTo(CX, CY_TOP);
+    g.ellipse(CX, CY_TOP, RX, RY, 0, a0, a1);
+    g.closePath();
+  }
+  function wallStripPath(g, a0, a1){
+    g.beginPath();
+    g.moveTo(CX + RX * Math.cos(a0), CY_TOP + RY * Math.sin(a0));
+    g.ellipse(CX, CY_TOP, RX, RY, 0, a0, a1);
+    g.lineTo(CX + RX * Math.cos(a1), CY_BOT + RY * Math.sin(a1));
+    g.ellipse(CX, CY_BOT, RX, RY, 0, a1, a0, true);
+    g.closePath();
+  }
+  // 잘려 나간 부채꼴: 윗면은 '비어 있는 자리'로, 앞 벽은 스펀지 속살로 (뒤 배경이 비쳐 보이지 않게 불투명)
   function drawWedgeInterior(g, s, now){
     const a0 = s.a - HW, a1 = s.a + HW;
     const q = Math.max(0, Math.min(1, (now - s.born) / 240));
     const out = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
     g.save();
-    g.globalAlpha = 0.35 + 0.65 * out;
-    holePath(g, a0, a1);
-    g.clip();
-    const gr = g.createLinearGradient(0, CY_TOP - 10, 0, CY_BOT + RY);
-    gr.addColorStop(0, '#f8e0b0'); gr.addColorStop(.5, '#efc884'); gr.addColorStop(1, '#d9a05c');
-    g.fillStyle = gr; g.fillRect(0, 60, W, 360);
-    g.fillStyle = '#fff6e4'; g.fillRect(0, 228, W, 14);
-    g.fillStyle = 'rgba(244,128,138,.42)'; g.fillRect(0, 243, W, 5);
-    g.fillStyle = 'rgba(255,246,228,.8)'; g.fillRect(0, 292, W, 8);
-    // 두 절단면을 밝게
+    g.globalAlpha = 0.94 + 0.06 * out;
+    // ① 윗면 구멍 — 비어 있는 자리(살짝 그늘진 접시빛)
+    topWedgePath(g, a0, a1);
+    g.save(); g.clip();
+    const eg = g.createLinearGradient(0, CY_TOP - 4, 0, CY_TOP + RY + 6);
+    eg.addColorStop(0, '#e7d3ad'); eg.addColorStop(.55, '#f6ecd7'); eg.addColorStop(1, '#fdf7ea');
+    g.fillStyle = eg; g.fillRect(0, CY_TOP - RY, W, RY * 2 + 10);
+    g.restore();
+    // ② 앞쪽 벽 — 스펀지 2단 + 하얀 크림 + 딸기 잼
+    wallStripPath(g, a0, a1);
+    g.save(); g.clip();
+    const gr = g.createLinearGradient(0, CY_TOP, 0, CY_BOT + RY);
+    gr.addColorStop(0, '#f7dcae'); gr.addColorStop(.45, '#f0cb89'); gr.addColorStop(1, '#d99f5b');
+    g.fillStyle = gr; g.fillRect(0, CY_TOP - 4, W, 360);
+    g.fillStyle = '#fff4df'; g.fillRect(0, 226, W, 16);
+    g.fillStyle = 'rgba(243,132,142,.55)'; g.fillRect(0, 242, W, 6);
+    g.fillStyle = 'rgba(255,246,228,.9)'; g.fillRect(0, 292, W, 9);
+    // 벽 안쪽 그늘
+    const sh = g.createLinearGradient(CX, CY_TOP, CX, CY_TOP + 60);
+    sh.addColorStop(0, 'rgba(110,64,26,.30)'); sh.addColorStop(1, 'rgba(110,64,26,0)');
+    g.fillStyle = sh; g.fillRect(0, CY_TOP - 4, W, 70);
+    g.restore();
+    // ③ 두 절단면 테두리 (얇고 부드럽게)
     [a0, a1].forEach(a => {
       const ax = CX + RX * Math.cos(a), ay = CY_TOP + RY * Math.sin(a);
-      g.beginPath();
-      g.moveTo(CX, CY_TOP); g.lineTo(ax, ay); g.lineTo(ax, ay + (CY_BOT - CY_TOP)); g.lineTo(CX, CY_BOT);
-      g.closePath();
-      const fg = g.createLinearGradient(CX, CY_TOP, ax, CY_TOP);
-      fg.addColorStop(0, 'rgba(255,242,212,.62)'); fg.addColorStop(1, 'rgba(255,242,212,.14)');
-      g.fillStyle = fg; g.fill();
-      g.strokeStyle = 'rgba(160,100,46,.5)'; g.lineWidth = 2.2; g.stroke();
+      g.strokeStyle = 'rgba(150,96,44,.6)'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax, CY_BOT + RY * Math.sin(a)); g.stroke();
+      g.strokeStyle = 'rgba(150,96,44,.45)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(CX, CY_TOP); g.lineTo(ax, ay); g.stroke();
     });
     g.restore();
   }
   function drawWedgeCutLines(g, s){
     const a0 = s.a - HW, a1 = s.a + HW;
     g.save(); g.lineCap = 'round';
-    [a0, a1].forEach(a => {
-      const ax = CX + RX * Math.cos(a), ay = CY_TOP + RY * Math.sin(a);
-      const bx = CX + RX * Math.cos(a), by = CY_BOT + RY * Math.sin(a);
-      g.strokeStyle = 'rgba(140,86,38,.85)'; g.lineWidth = 3;
-      g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
-      g.strokeStyle = 'rgba(255,250,238,.8)'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(ax, 231); g.lineTo(bx, 231); g.stroke();
-      g.strokeStyle = 'rgba(170,110,56,.55)'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(CX, CY_TOP); g.lineTo(ax, ay); g.stroke();
-    });
+    // 위 입구 호 테두리 (뚫린 자리 가장자리)
+    g.strokeStyle = 'rgba(140,88,40,.5)'; g.lineWidth = 2;
+    g.beginPath(); g.ellipse(CX, CY_TOP, RX, RY, 0, a0, a1); g.stroke();
     g.restore();
   }
 
@@ -658,8 +676,7 @@
     setCreamPct();
     redraw();
     updateSteps();
-    PH.sfx.squish(0.9);
-    PH.sfx.sparkle();
+    PH.sfx.cream();
     PH.toast('하얗고 폭신한 휘핑크림이 가득! 🥣');
   }
   function resetCake(){
@@ -804,6 +821,70 @@
     if(h > r.height){ h = r.height; w = h * W / H; }
     kcanvas.style.width = Math.floor(w) + 'px';
     kcanvas.style.height = Math.floor(h) + 'px';
+  }
+
+  /* ---------- 🍰 나무 테이블 위에 케이크·티팟·찻잔·접시를 정확히 얹기 ----------
+     배경 그림(수채화 주방)의 나무 테이블 띠를 cover 잘림까지 계산해서,
+     화면 크기가 어떻든 케이크가 스토브가 아닌 테이블 위에 반듯하게 놓이게 해요. */
+  function tableBand(){
+    if(!sceneEl) return null;
+    const art = sceneEl.querySelector('.kitchen-art') || sceneEl;
+    const sr = sceneEl.getBoundingClientRect();
+    if(sr.width < 20 || sr.height < 20) return null;
+    const bcs = getComputedStyle(art);
+    const url = String(bcs.backgroundImage || '');
+    const wide = url.indexOf('kitchen-bg-wide') >= 0;
+    const iw = wide ? 1344 : 1024, ih = wide ? 756 : 1024;
+    // 배경 그림 속 나무 테이블 띠(위/아래)와 좌우 범위를 그림 기준 비율로
+    const band = wide ? [0.722, 0.820] : [0.752, 0.903];
+    const xr = wide ? [0.365, 1.0] : [0.02, 0.98];
+    const Wp = sr.width, Hp = sr.height;
+    const scale = Math.max(Wp / iw, Hp / ih);
+    const dw = iw * scale, dh = ih * scale;
+    const pos = String(bcs.backgroundPosition || '50% 50%').trim().split(/\s+/);
+    const px = (parseFloat(pos[0]) || 50) / 100, py = (parseFloat(pos[1]) || 50) / 100;
+    const offX = (Wp - dw) * px, offY = (Hp - dh) * py;
+    const x0 = Math.max(2, offX + xr[0] * dw), x1 = Math.min(Wp - 2, offX + xr[1] * dw);
+    return { W: Wp, H: Hp, top: offY + band[0] * dh, bot: offY + band[1] * dh, wide, x0, x1 };
+  }
+  function layoutTable(){
+    if(!sceneEl) return;
+    const b = tableBand();
+    if(!b) return;
+    const bandH = Math.max(24, b.bot - b.top);
+    const tabW = Math.max(80, b.x1 - b.x0);
+    const baseY = b.top + bandH * 0.64;              // 케이크 접시가 놓이는 테이블 위 y
+    // 🍰 케이크: 테이블 왼쪽 위에 든든하게
+    const main = kcanvas ? kcanvas.closest('.kitchen-main') : null;
+    if(main){
+      const cakeH = Math.round(Math.min(b.H * 0.56, Math.max(128, bandH * 3.0)));
+      const cakeW = Math.round(cakeH * W / H);
+      main.style.height = cakeH + 'px';
+      main.style.width = cakeW + 'px';
+      main.style.left = Math.round(b.x0 + tabW * 0.26) + 'px';
+      main.style.transform = 'translateX(-50%)';
+      main.style.top = 'auto';
+      // 케이크 그림의 밑동(86%)이 테이블 위에 닿게
+      main.style.bottom = Math.round(b.H - baseY - cakeH * 0.14) + 'px';
+    }
+    // 🫖 티팟 + 찻잔: 케이크 오른쪽, 테이블 위에 (살짝 왼쪽으로 붙여)
+    if(teaSet){
+      const tw = Math.round(Math.min(tabW * 0.40, 240));
+      const th = tw * 176 / 240;
+      const targetY = baseY + bandH * 0.24;          // 찻잔 받침이 닿는 테이블 위 y
+      teaSet.style.width = tw + 'px';
+      teaSet.style.right = 'auto';
+      teaSet.style.left = Math.round(Math.max(b.x0, Math.min(b.x1 - tw, b.x0 + tabW * 0.60))) + 'px';
+      teaSet.style.bottom = Math.round(b.H - targetY - th * 0.075) + 'px';
+    }
+    // 🍽️ 조각 접시: 테이블 앞쪽 왼쪽
+    if(plateWrap){
+      const pw = Math.round(Math.min(tabW * 0.28, 132));
+      plateWrap.style.width = pw + 'px';
+      plateWrap.style.left = Math.round(b.x0 + 2) + 'px';
+      plateWrap.style.bottom = Math.round(b.H - (b.bot + bandH * 0.10)) + 'px';
+    }
+    fitCake();
   }
 
   /* ---------- 포인터 (문지르면 크림 / 톡 누르면 과일) ---------- */
@@ -973,11 +1054,14 @@
     inited = true;
 
     if(window.ResizeObserver){
-      const ro = new ResizeObserver(() => { if(PH.current === 'tea') fitCake(); });
+      const ro = new ResizeObserver(() => { if(PH.current === 'tea') layoutTable(); });
       ro.observe(swrap);
+      ro.observe(sceneEl);
       if(swrap.parentElement) ro.observe(swrap.parentElement);
     }
-    window.addEventListener('resize', () => { if(PH.current === 'tea') fitCake(); });
+    window.addEventListener('resize', () => { if(PH.current === 'tea') layoutTable(); });
+    window.addEventListener('orientationchange', () => { if(PH.current === 'tea') setTimeout(layoutTable, 140); });
+    layoutTable();
   });
 
   PH.rooms.tea = {
@@ -986,7 +1070,7 @@
       restartAsmr();          // 🥦 보글보글 · 🔥 지지직 ASMR (효과음 토글 연동)
       requestAnimationFrame(() => {
         if(!inited) return;
-        fitCake(); redraw(); if(slices.length) drawSlicePlate();
+        layoutTable(); fitCake(); redraw(); if(slices.length) drawSlicePlate();
       });
     },
     onLeave(){
@@ -1009,6 +1093,7 @@
     get asmr(){ return Object.assign({}, asmr); },
     setAsmr,
     fitCake,
+    layoutTable,
     autoCream, resetCake, cutCake, pourCoffee, emptyCoffee, undoTopping,
     startCutMode,
     cutAt(x){ cutMode = true; return sliceAt(x); },

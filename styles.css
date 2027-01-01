@@ -2894,3 +2894,213 @@ body[data-theme="night"] #screen-entry .foot-credit span{color:#8b78b8;}
 #yard-nature .nt-pop{pointer-events:none;}
 #yard-nature .nt-pop.show{pointer-events:none;}
 #yard-nature .nt-pop.show .nt-pop-card{pointer-events:auto;cursor:pointer;}
+
+/* =========================================================
+   🏡 v7.0 최종 완성판 — 파스텔 수채화 3층 인형의 집 · 소리 · 방 정리
+   ========================================================= */
+
+/* ---------- 1) 집 단면도: 새 파스텔 그림 + 팻말이 집 안에 100% 쏙 ---------- */
+.map-scene .map-attic{left:50%;top:21.5%;width:36%;}
+.map-scene .mr-slime{left:20%;top:38.6%;}
+.map-scene .mr-keycap{left:50%;top:38.6%;}
+.map-scene .mr-dress{left:75%;top:38.6%;}
+.map-scene .mr-art{left:20%;top:54.6%;}
+.map-scene .mr-tea{left:50%;top:54.6%;}
+.map-scene .mr-music{left:75%;top:54.6%;}
+.map-scene .mr-snap{left:28%;top:70.8%;width:44%;}
+.map-scene .mr-backyard{left:78%;top:88.6%;width:40%;}
+.map-scene .mfc3{top:31.6%;}
+.map-scene .mfc2{top:48.6%;}
+.map-scene .mfc1{top:65.8%;}
+.map-scene .rb-plaque{font-size:clamp(9px,2.5cqw,13px);padding:clamp(2px,.8cqw,4px) clamp(5px,2cqw,11px) clamp(1.5px,.7cqw,3px) clamp(2px,.9cqw,4px);}
+.map-scene .rb-icon{width:clamp(14px,4.1cqw,22px);height:clamp(14px,4.1cqw,22px);font-size:clamp(9px,2.7cqw,15px);}
+@media (max-width: 400px){
+  .map-scene .rb-plaque{font-size:8.6px;gap:2px;}
+  .map-scene .rb-icon{width:13px;height:13px;font-size:8.5px;}
+}
+/* 집 아래 설명 상자는 없앴어요 (v7.0) */
+.map-note{display:none !important;}
+
+/* ---------- 2) 음악감상실: 손그림 배치 그대로 — 왼쪽 위 루시 · 옆에 두 줄 탭 · 가운데 악기 · 아래 라디오 ---------- */
+.season-deco{display:none !important;}
+.music-top{position:relative;z-index:3;flex:none;display:flex;align-items:center;gap:6px;width:100%;}
+.music-top .host-corner.host-tab{padding:0 6px 0 0;border-right:1.5px dashed rgba(90,140,70,.32);}
+.instrument-tabs{flex:1 1 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 5px;justify-content:stretch;align-items:stretch;}
+.instrument-tabs .chip{display:flex;align-items:center;justify-content:center;gap:3px;font-size:clamp(10.5px,1vw,14px);padding:5px 4px 4px;white-space:nowrap;min-width:0;}
+.music-stage{gap:6px;padding:8px 8px 6px;}
+.music-panel{display:flex;flex-direction:column;gap:5px;height:auto;max-height:none;}
+.vintage-radio{padding:6px 9px 7px;gap:4px;border-radius:13px;}
+.radio-grille{height:16px;}
+.radio-dial{padding:4px 9px;gap:0;border-radius:8px;}
+.radio-freq{font-size:9px;}
+.radio-title{font-size:13px;}
+.radio-status{height:14px;line-height:14px;font-size:10px;margin-top:0;}
+.radio-eq{height:12px;gap:3px;}
+.music-radio-row{display:flex;align-items:center;gap:5px;}
+.music-radio-row .radio-btn{flex:none;font-size:12.5px;padding:6px 10px 5px;border-radius:12px;}
+.music-radio-row .season-tabs{flex:1 1 auto;flex-wrap:nowrap;gap:3px;justify-content:flex-end;min-width:0;}
+.music-radio-row .season-tabs .chip{font-size:10.5px;padding:4px 6px 3px;white-space:nowrap;min-width:0;}
+.season-mood{font-size:10.5px;line-height:1.25;padding:4px 8px;border-radius:10px;}
+@media (max-width: 980px){
+  .music-body{display:flex;flex-direction:column;gap:6px;}
+  .music-stage{flex:1 1 auto;min-height:0;}
+  .music-panel{flex:none;padding:6px 8px 7px;gap:4px;}
+}
+@media (min-width: 981px){
+  .music-panel{height:auto;max-height:none;align-self:flex-start;}
+  .instrument-tabs{max-width:430px;}
+}
+
+/* ---------- 3) 미술방: 도구를 콤팩트하게 — 캔버스가 화면에 크게, 스크롤 없이 ---------- */
+.art-tools{display:flex;flex-direction:column;gap:5px;width:100%;}
+.art-panel .palette{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;}
+.art-panel .pcolor{width:100%;max-width:30px;aspect-ratio:1;margin:0 auto;}
+.art-row-tools,.art-row-save{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:3px;width:100%;}
+.art-row-tools .chip{font-size:10.5px;padding:4px 6px 3px;white-space:nowrap;}
+.art-row-tools .mini-btn{font-size:10.5px;padding:4px 6px 3px;white-space:nowrap;}
+.art-row-save .primary-btn{font-size:11px;padding:6px 8px 5px;white-space:nowrap;}
+.art-row-save .mini-btn{font-size:10.5px;padding:6px 7px 5px;white-space:nowrap;}
+@media (max-width: 980px){
+  .art-body{display:flex;flex-direction:column;gap:4px;overflow:hidden;touch-action:pan-y;padding:4px 6px 6px;align-content:stretch;}
+  .art-work{order:1;flex:1 1 auto;min-height:0;gap:4px;justify-content:center;}
+  .art-panel{order:2;flex:none;max-height:none;overflow:visible;padding:5px 7px 6px;gap:4px;border-radius:16px;}
+  .art-react-row{gap:4px;min-height:26px;}
+  .art-next-row{width:100%;gap:4px;flex-wrap:nowrap;}
+  .art-tools{gap:4px;}
+  .art-panel .palette{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px 4px;}
+  .art-panel .pcolor{max-width:26px;}
+}
+@media (min-width: 981px){
+  .art-row-tools .chip{font-size:11.5px;padding:5px 8px 4px;}
+  .art-row-tools .mini-btn,.art-row-save .mini-btn{font-size:11.5px;padding:5px 8px 4px;}
+  .art-row-save .primary-btn{font-size:12.5px;padding:7px 10px 6px;}
+}
+
+/* ---------- 4) 드레스방: 위 무대는 납작하게, 캔버스는 크게, 도구는 아래 한 줄기 ---------- */
+@media (max-width: 700px){
+  .dress-body{display:flex;flex-direction:column;gap:5px;overflow:hidden;padding:4px 6px 6px;align-content:stretch;touch-action:pan-y;}
+  .dress-stage{order:1;flex:none;height:17vh;min-height:112px;max-height:150px;}
+  .dress-work{order:2;flex:1 1 auto;min-height:0;}
+  .dress-panel{order:3;flex:none;max-height:none;overflow:visible;padding:5px 7px 6px;gap:3px;border-radius:16px;}
+  .stage-curtain{height:16%;}
+  .stage-char{height:84%;margin-bottom:2%;margin-top:14px;}
+  .stage-bubble{top:2px;left:3%;right:3%;font-size:9.5px;padding:3px 7px;line-height:1.15;}
+  .dress-panel .panel-title{font-size:10px;margin:0;}
+  .dress-panel .palette{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px 4px;}
+  .dress-panel .pcolor{width:100%;max-width:24px;aspect-ratio:1;margin:0 auto;}
+  .dress-panel .chip-row{gap:3px;flex-wrap:nowrap;justify-content:center;overflow-x:auto;scrollbar-width:none;}
+  .dress-panel .chip-row::-webkit-scrollbar{display:none;}
+  .dress-panel .chip,.dress-panel .mini-btn,.dress-panel .primary-btn{font-size:10px;padding:4px 6px 3px;white-space:nowrap;}
+  .dress-panel .magic-btn{font-size:13px;padding:6px 10px 5px;margin-top:0;}
+}
+
+/* ---------- 5) 정원 · 암석: 배너가 잘리지 않게 · 14개 돌 · 뒤집힌 돋보기 ---------- */
+#yard-nature{padding-top:8px;}
+.nt-msg{white-space:normal;border-radius:14px;max-width:min(100%,470px);padding:4px 12px;line-height:1.28;overflow:visible;}
+.nt-top{flex-wrap:wrap;gap:5px;}
+.nt-tab{font-family:var(--jua);font-size:clamp(10.5px,1.1vw,13.5px);padding:4px 10px 3px;border-radius:999px;cursor:pointer;
+  background:linear-gradient(180deg,#fff6e2,#ffe6b8);border:1.8px solid #c89232;color:#6a4210;
+  box-shadow:0 2px 0 #b07d28;touch-action:manipulation;white-space:nowrap;}
+.nt-tab:active{transform:translateY(2px);box-shadow:0 0 0 #b07d28;}
+.nt-tab-clear{background:linear-gradient(180deg,#fff2f2,#ffdcdc);border-color:#c96a6a;color:#8a2f2f;box-shadow:0 2px 0 #a94f4f;}
+.nt-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
+.nt-card{padding:4px 1px 3px;border-radius:11px;}
+.nt-card-ico{font-size:clamp(16px,1.9vw,24px);}
+.nt-card b{font-size:clamp(8px,.85vw,10.5px);}
+.nt-rock{width:12.6cqw;height:11cqw;}
+.nt-rock .nt-rock-gem{font-size:6.8cqw;}
+.nt-rock .nt-rock-spark{font-size:3.6cqw;}
+.nt-bip{font-size:7.4cqw;}
+/* 🔍 돋보기는 손에서 앞으로(바깥쪽) 향하게 뒤집어요 */
+.nt-friend .nt-prop-glass{transform:rotate(10deg) scaleX(-1);}
+.nt-friend.inspecting .nt-prop-glass{animation:ntPropGlassFlip .95s cubic-bezier(.3,1.5,.5,1);}
+@keyframes ntPropGlassFlip{
+  0%{transform:rotate(10deg) scaleX(-1) scale(1);}
+  35%{transform:rotate(-8deg) scaleX(-1) scale(1.8) translate(14%,-16%);}
+  70%{transform:rotate(-3deg) scaleX(-1) scale(1.6) translate(10%,-14%);}
+  100%{transform:rotate(10deg) scaleX(-1) scale(1);}
+}
+@media (max-width: 700px){
+  #yard-nature{padding:6px 6px 10px;gap:5px;}
+  .nt-msg{font-size:10.5px;padding:3px 10px;}
+  .nt-tab{font-size:10px;padding:4px 8px 3px;}
+  .nt-grid{gap:3px;}
+  .nt-card b{font-size:7.6px;}
+  .nt-card-ico{font-size:15px;}
+}
+
+/* ---------- 6) 거실 스냅사진관: 좁은 화면에서 칩 줄이 오른쪽으로 잘리지 않게 ---------- */
+@media (max-width: 700px){
+  .snap-bgrow{flex-wrap:wrap;overflow-x:visible;}
+  .snap-panel .chip{font-size:10.5px;padding:4px 6px 3px;}
+}
+
+/* v7.0 보정: 음악감상실 루시 배지가 탭 위에 겹치지 않게 흐름 안에 두기 */
+.music-top .host-corner.host-tab{position:relative;left:auto;top:auto;right:auto;bottom:auto;flex:none;align-items:center;padding:0 7px 0 0;margin-right:1px;}
+.music-top .host-corner.host-tab .host-bubble{left:-6px;top:calc(100% + 14px);}
+@media (max-width: 700px){
+  .piano{height:clamp(110px,26vh,220px);}
+  .xylo-bars{height:clamp(104px,22vh,190px);}
+}
+
+/* v7.0 보정: 다이닝룸 찻잔이 오른쪽 끝에서 잘리지 않게 + 모바일 찻잔 라벨은 숨김 */
+@media (max-width: 700px){
+  .mug .mug-name{display:none;}
+}
+
+/* v7.0 보정: 뒷뜰 탭 막대 아래로 내용이 가려지지 않게 (암석 깨기 안내·암석함 버튼이 잘리지 않도록) */
+#yard-nature{padding-top:52px;}
+@media (max-width: 700px){
+  #yard-nature{padding:56px 6px 10px;gap:5px;}
+}
+/* 악기는 무대 높이를 꽉 채워 크게 (아이 손가락으로 누르기 쉽게) */
+.inst-panel{justify-content:center;}
+.piano{height:min(100%,460px);min-height:clamp(110px,22vh,220px);}
+.xylo-bars{height:min(100%,380px);min-height:clamp(104px,18vh,190px);}
+
+/* v7.0 보정: 피아노 건반은 너무 길지 않게 (아이 손가락에 맞는 비율) */
+.piano{height:clamp(118px,30vh,270px);}
+@media (min-width: 981px){ .piano{height:clamp(150px,32vh,300px);} }
+
+/* ---------- v7.0: 드레스방 도구를 더 납작하게 (캔버스를 크게) ---------- */
+@media (max-width: 700px){
+  .dress-stage{height:15vh;min-height:100px;max-height:126px;}
+  .dress-panel .panel-title{display:none;}
+  .dress-panel .palette{grid-template-columns:repeat(16,minmax(0,1fr));gap:2px 3px;}
+  .dress-panel .pcolor{max-width:21px;border-width:2px;}
+  .dress-panel .chip-row{gap:3px;flex-wrap:nowrap;}
+  .dress-undo-row{gap:3px;}
+  .dress-undo-row .mini-btn{flex:none;}
+  .dress-undo-row .magic-btn{flex:1 1 auto;min-width:0;font-size:12px;padding:5px 6px 4px;white-space:nowrap;}
+  .dress-panel .magic-btn{margin-top:0;}
+}
+
+/* ---------- v7.0: 미술방 도구 높이 줄이기 ---------- */
+@media (max-width: 980px){
+  .art-panel .host-panel{padding:2px 8px 2px 6px;gap:6px;}
+  .art-panel .host-panel .host-face,
+  .art-panel .host-panel .host-card img{width:28px;height:28px;}
+  .art-panel .host-panel .host-tag{font-size:9.5px;padding:1px 6px 0;}
+  .art-panel .pcolor{max-width:24px;}
+  .art-row-tools .chip,.art-row-tools .mini-btn{font-size:9.8px;padding:4px 5px 3px;}
+  .art-row-save .primary-btn{font-size:10.5px;padding:5px 7px 4px;}
+  .art-row-save .mini-btn{font-size:10px;padding:5px 6px 4px;}
+}
+
+/* ---------- v7.0: 집 단면도가 폰 화면 안에 다 들어오게 (머리말 납작하게) ---------- */
+@media (max-width: 700px){
+  .map-head{gap:4px;margin-bottom:4px;align-items:center;}
+  .map-title{font-size:15px;}
+  .map-sub{display:none;}
+  .map-welcome{padding:2px 10px 2px 6px;gap:5px;}
+  .mw-pic{height:32px;}
+  .mw-text b{font-size:11.5px;}
+  .mw-text span{font-size:9px;}
+  .dollhouse.map-scene{width:min(94vw, calc((100dvh - 190px) * 9 / 16), 560px);}
+  .map-chars{margin-top:8px;}
+}
+
+/* v7.0 보정: 넓은 화면 음악감상실 — 라디오 패널을 오른쪽 세로 가운데로 */
+@media (min-width: 981px){
+  .music-panel{align-self:stretch;justify-content:center;}
+}

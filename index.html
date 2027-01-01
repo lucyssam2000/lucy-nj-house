@@ -21,7 +21,7 @@
 @font-face{font-family:'Jua';src:url('assets/Jua-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap;}
 @font-face{font-family:'Pretendard';src:url('assets/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap;}
 </style>
-<link rel="stylesheet" href="styles.css?v=6.2">
+<link rel="stylesheet" href="styles.css?v=7.0">
 </head>
 <body data-screen="entry">
 <audio id="bgm" src="assets/bgm.mp3" loop preload="auto"></audio>
@@ -158,7 +158,7 @@
     </div>
 
     <div class="dollhouse map-scene" id="dollhouse">
-      <img class="map-art" src="assets/interior-wood.webp" alt="월넛 원목과 촛불 샹들리에, 곡선 계단, 아치형 원목 문이 있는 따뜻한 수채화 집 내부" draggable="false">
+      <img class="map-art" src="assets/interior-wood.webp" alt="민트·라벤더·버터옐로 파스텔 방들과 핑크 하트 계단, 벽난로·소파·주방·다이닝이 꽉 찬 3층 수채화 인형의 집 단면도" draggable="false">
       <span class="map-weather" aria-hidden="true"></span>
       <span class="map-glow" aria-hidden="true"></span>
       <div class="map-art-vignette" aria-hidden="true"></div>
@@ -199,7 +199,6 @@
         <span class="rb-plaque"><span class="rb-icon">🌳</span><span class="rb-name">뒷뜰 놀이터</span></span>
       </button>
     </div>
-    <p class="map-note">엄마아빠 방은 없어요, 전부 놀이방이에요 · 점수도 시간도 없이 천천히 놀아요</p>
 
     <div class="map-chars" id="map-chars">
       <span class="mc-label">같이 노는 친구</span>
@@ -386,11 +385,11 @@
         <button class="chip" data-stamp="ribbon" type="button">🎀 리본</button>
         <button class="chip" data-stamp="crown" type="button">👑 왕관</button>
       </div>
-      <div class="chip-row">
+      <div class="chip-row dress-undo-row">
         <button class="mini-btn" id="dress-undo" type="button">↩️ 되돌리기</button>
         <button class="mini-btn" id="dress-clear" type="button">🧽 다 지우기</button>
+        <button id="dress-magic" class="magic-btn" type="button">✦ 마법으로 바꿔줘! ✦</button>
       </div>
-      <button id="dress-magic" class="magic-btn" type="button">✦ 마법으로 바꿔줘! ✦</button>
       <div class="chip-row">
         <button class="primary-btn" id="dress-save" type="button">👗 옷장에 저장</button>
         <button class="mini-btn" id="dress-wardrobe-btn" type="button">🚪 옷장 열기 (<span id="wardrobe-count">0</span>)</button>
@@ -620,25 +619,22 @@
           <span class="host-tag">루시</span>
         </div>
       </div>
-      <div class="panel-title">🎨 색</div>
-      <div class="palette" id="art-palette"></div>
-      <div class="panel-title">🖌️ 붓</div>
-      <div class="chip-row" id="art-brushes">
-        <button class="chip" data-brush="thin" type="button">얇은</button>
-        <button class="chip on" data-brush="med" type="button">보통</button>
-        <button class="chip" data-brush="thick" type="button">굵은</button>
-        <button class="chip" data-brush="eraser" type="button">지우개</button>
+      <div class="art-tools">
+        <div class="palette" id="art-palette" aria-label="색 고르기"></div>
+        <div class="chip-row art-row-tools" id="art-brushes">
+          <button class="chip" data-brush="thin" type="button">얇은</button>
+          <button class="chip on" data-brush="med" type="button">보통</button>
+          <button class="chip" data-brush="thick" type="button">굵은</button>
+          <button class="chip" data-brush="eraser" type="button">지우개</button>
+          <button class="mini-btn" id="art-undo" type="button">↩️ 되돌리기</button>
+          <button class="mini-btn clear-strong" id="art-clear" type="button">🧹 모두 지우기</button>
+        </div>
+        <div class="chip-row art-row-save">
+          <button class="primary-btn" id="art-save-gallery" type="button">📚 그림첩에 저장</button>
+          <button class="mini-btn" id="art-save-png" type="button">💾 PNG</button>
+          <button class="mini-btn" id="art-gallery-btn" type="button">📚 그림첩 (<span id="art-gallery-count">0</span>)</button>
+        </div>
       </div>
-      <div class="chip-row">
-        <button class="mini-btn" id="art-undo" type="button">↩️ 되돌리기</button>
-        <button class="mini-btn clear-strong" id="art-clear" type="button">🧹 모두 지우기</button>
-      </div>
-      <div class="panel-title">💾 그림 저장</div>
-      <div class="chip-row">
-        <button class="primary-btn" id="art-save-gallery" type="button">📚 내 그림첩에 저장</button>
-        <button class="mini-btn" id="art-save-png" type="button">💾 이미지로 저장(PNG)</button>
-      </div>
-      <button class="mini-btn wide" id="art-gallery-btn" type="button">📚 내 그림첩 열기 (<span id="art-gallery-count">0</span>)</button>
     </aside>
   </div>
 
@@ -685,20 +681,22 @@
   </header>
   <div class="room-body music-body">
     <div class="music-stage" id="music-stage">
-      <div class="host-corner host-bl" data-host="music">
-        <div class="host-bubble" role="status" aria-live="polite"></div>
-        <div class="host-card">
-          <span class="host-face"><img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false"></span>
-          <span class="host-tag">루시</span>
-        </div>
-      </div>
       <div class="season-deco" aria-hidden="true"></div>
-      <div class="instrument-tabs" id="inst-tabs">
-        <button class="chip big on" data-inst="piano" type="button">🎹 피아노</button>
-        <button class="chip big" data-inst="xylo" type="button">🎼 실로폰</button>
-        <button class="chip big" data-inst="uke" type="button">🪕 우쿨렐레</button>
-        <button class="chip big" data-inst="drum" type="button">🥁 드럼</button>
-        <button class="chip big" data-inst="karaoke" type="button">🎤 노래방</button>
+      <div class="music-top">
+        <div class="host-corner host-tab" data-host="music">
+          <div class="host-bubble" role="status" aria-live="polite"></div>
+          <div class="host-card">
+            <span class="host-face"><img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false"></span>
+            <span class="host-tag">루시</span>
+          </div>
+        </div>
+        <div class="instrument-tabs" id="inst-tabs">
+          <button class="chip big on" data-inst="piano" type="button">🎹 피아노</button>
+          <button class="chip big" data-inst="xylo" type="button">🎼 실로폰</button>
+          <button class="chip big" data-inst="uke" type="button">🪕 우쿨렐레</button>
+          <button class="chip big" data-inst="drum" type="button">🥁 드럼</button>
+          <button class="chip big" data-inst="karaoke" type="button">🎤 노래방</button>
+        </div>
       </div>
 
       <div class="inst-panel" data-inst-panel="piano">
@@ -761,7 +759,6 @@
     </div>
 
     <aside class="room-panel music-panel">
-      <div class="panel-title">📻 빈티지 라디오 · 보사노바 재즈</div>
       <div class="vintage-radio" id="vintage-radio">
         <div class="radio-grille" aria-hidden="true"></div>
         <div class="radio-dial">
@@ -771,13 +768,14 @@
         </div>
         <div class="radio-eq" id="radio-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </div>
-      <button class="primary-btn radio-btn" id="radio-toggle" type="button">📻 라디오 톡!</button>
-      <div class="panel-title">🍃 계절 플레이리스트 <small>(계절마다 다른 무드)</small></div>
-      <div class="chip-row season-tabs" id="season-tabs">
-        <button class="chip on" data-season="spring" type="button">🌸 봄</button>
-        <button class="chip" data-season="summer" type="button">☀️ 여름</button>
-        <button class="chip" data-season="autumn" type="button">🍂 가을</button>
-        <button class="chip" data-season="winter" type="button">❄️ 겨울</button>
+      <div class="music-radio-row">
+        <button class="primary-btn radio-btn" id="radio-toggle" type="button">📻 라디오 톡!</button>
+        <div class="chip-row season-tabs" id="season-tabs">
+          <button class="chip on" data-season="spring" type="button">🌸 봄</button>
+          <button class="chip" data-season="summer" type="button">☀️ 여름</button>
+          <button class="chip" data-season="autumn" type="button">🍂 가을</button>
+          <button class="chip" data-season="winter" type="button">❄️ 겨울</button>
+        </div>
       </div>
       <div class="season-mood" id="season-mood">따뜻한 봄바람, 가벼운 보사노바 리듬 🐦</div>
     </aside>
@@ -1058,7 +1056,7 @@
         <button class="chip fchip on" type="button" data-filter="morning"><span class="ci">☀️</span>햇살</button>
         <button class="chip fchip" type="button" data-filter="sunset"><span class="ci">🌇</span>노을</button>
         <button class="chip fchip" type="button" data-filter="bw"><span class="ci">🎞️</span>빈티지 흑백</button>
-        <button class="chip fchip on" type="button" id="snap-stamp-btn" aria-pressed="true">📅 NEW JERSEY 2026</button>
+        <button class="chip fchip on" type="button" id="snap-stamp-btn" aria-pressed="true">📅 NEW JERSEY <span id="snap-stamp-year">2027</span></button>
       </div>
       <div class="snap-airow">
         <button class="chip ai-chip on" type="button" id="snap-cutout" aria-pressed="true">✂️ 자동 누끼</button>
@@ -1090,19 +1088,19 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/core.js?v=6.2"></script>
-<script src="js/draw.js?v=6.2"></script>
-<script src="js/slime.js?v=6.2"></script>
-<script src="js/keycap.js?v=6.2"></script>
-<script src="js/dress.js?v=6.2"></script>
-<script src="js/art.js?v=6.2"></script>
-<script src="js/tea.js?v=6.2"></script>
-<script src="js/music.js?v=6.2"></script>
-<script src="js/small.js?v=6.2"></script>
-<script src="js/backyard.js?v=6.2"></script>
-<script src="js/main.js?v=6.2"></script>
-<script src="js/drawalong.js?v=6.2"></script>
-<script src="js/nature.js?v=6.2"></script>
-<script src="js/snap.js?v=6.2"></script>
+<script src="js/core.js?v=7.0"></script>
+<script src="js/draw.js?v=7.0"></script>
+<script src="js/slime.js?v=7.0"></script>
+<script src="js/keycap.js?v=7.0"></script>
+<script src="js/dress.js?v=7.0"></script>
+<script src="js/art.js?v=7.0"></script>
+<script src="js/tea.js?v=7.0"></script>
+<script src="js/music.js?v=7.0"></script>
+<script src="js/small.js?v=7.0"></script>
+<script src="js/backyard.js?v=7.0"></script>
+<script src="js/main.js?v=7.0"></script>
+<script src="js/drawalong.js?v=7.0"></script>
+<script src="js/nature.js?v=7.0"></script>
+<script src="js/snap.js?v=7.0"></script>
 </body>
 </html>

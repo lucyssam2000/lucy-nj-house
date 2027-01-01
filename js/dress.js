@@ -513,13 +513,14 @@
   }
 
   /* ---------- 캔버스 그리기 이벤트 ---------- */
-  function logicalPos(e){
+  function getCanvasPoint(e){
     const r = drawCanvas.getBoundingClientRect();
-    return {
-      x: (e.clientX - r.left) / r.width * DW,
-      y: (e.clientY - r.top) / r.height * DH
-    };
+    if(r.width < 1 || r.height < 1) return { x: DW / 2, y: DH / 2 };
+    const x = (e.clientX - r.left) * (DW / r.width);
+    const y = (e.clientY - r.top) * (DH / r.height);
+    return { x: Math.max(0.5, Math.min(DW - 0.5, x)), y: Math.max(0.5, Math.min(DH - 0.5, y)) };
   }
+  const logicalPos = getCanvasPoint;
   function currentBrush(){
     const b = BRUSHES[brushKey];
     return { type: b.type, size: b.size, color };

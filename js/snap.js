@@ -4,12 +4,15 @@
    + 브라우저 안에서만 도는 AI 인물 자동 누끼(@mediapipe/tasks-vision
      ImageSegmenter · selfie_segmenter · 서버 전송 0건!)
    + 🤍 흰 스티커 테두리 + 루시·루이·루미·카메라·사진 올리기
-   + 필름 필터 3종 · NEW JERSEY 2026 스탬프 · PNG 저장 · 인쇄
+   + 필름 필터 3종 · NEW JERSEY {해마다 자동} 스탬프 · PNG 저장 · 인쇄
    ========================================================= */
 (function(){
   'use strict';
   const PH = window.PH;
   const W = 900, H = 1125;
+  // 📅 스탐프 연도는 해마다 자동 — 2027년이면 NEW JERSEY 2027
+  const YEAR = new Date().getFullYear();
+  const STAMP_TEXT = `NEW JERSEY ${YEAR}`;
   const STORE_KEY = 'playhouse.snapShot.v1';
   const AVATARS = {
     lucy: 'assets/char-lucy.webp',
@@ -474,9 +477,9 @@
     try{ c.letterSpacing = '2px'; }catch(e){}
     const x = W - 44, y = H - 48;
     c.lineWidth = 6; c.strokeStyle = 'rgba(70,30,5,.55)';
-    c.strokeText('NEW JERSEY 2026', x, y);
+    c.strokeText(STAMP_TEXT, x, y);
     c.fillStyle = '#e8963a';
-    c.fillText('NEW JERSEY 2026', x, y);
+    c.fillText(STAMP_TEXT, x, y);
     c.restore();
   }
   function ensureSubject(){
@@ -533,7 +536,7 @@
     c.fillText('루시의 거실 스냅', W / 2, H - 62);
     c.fillStyle = '#b07a3a';
     c.font = 'italic 700 27px Georgia, "Times New Roman", serif';
-    c.fillText('New Jersey · 2026', W / 2, H - 24);
+    c.fillText(`New Jersey · ${YEAR}`, W / 2, H - 24);
     try{ c.letterSpacing = '0px'; }catch(e){}
     drawWatermark(c);
     c.restore();
@@ -850,6 +853,8 @@
     document.querySelectorAll('#snap-filter .fchip[data-filter]').forEach(c => c.classList.toggle('on', c.dataset.filter === S.filter));
     const stampBtn = $('snap-stamp-btn');
     if(stampBtn){ stampBtn.classList.toggle('on', S.stamp); stampBtn.setAttribute('aria-pressed', String(S.stamp)); }
+    const stampYear = $('snap-stamp-year');
+    if(stampYear) stampYear.textContent = String(YEAR);
     const bk = $('snap-bokeh');
     if(bk) bk.value = String(S.bokeh);
     const out = $('snap-bokeh-out');

@@ -1,25 +1,36 @@
 /* =========================================================
-   🪨 뒷뜰 암석 깨기 (v6.2) — 친구가 🔨 망치와 🔍 돋보기를 들고
-   돌멩이를 톡! 세 번 눌러 캐는 3-tap 탐험
-     ① 톡! 🔨 망치로 탁! → 돌이 쩍— 갈라지며 반짝 불꽃
+   🪨 뒷뜰 암석 깨기 (v7.0) — 친구가 🔨 망치와 🔍 돋보기를 들고
+   돌멩이를 톡!톡! 캐는 탐험
+     ① 톡! 🔨 탕! 탕! 망치질 → 돌이 쩍— 갈라지며 반짝
      ② 톡! 🔍 돋보기로 쏙— 관찰 → 보석 이름 팻말이 짠!
-     ③ 톡! 💎 보석이 아래 🪨 암석함으로 통통! (localStorage 저장)
+     ③ 🪨 암석함 넣기 버튼(또는 한 번 더 톡!) → 보석이 암석함으로 통통!
+   · 🗑️ 암석함 비우기 로 언제든 처음부터 다시
+   · 방을 나갔다 들어오거나 친구를 바꾸면 암석함이 저절로 새로워져요
    ========================================================= */
 (function(){
   'use strict';
   const PH = window.PH;
   const $id = id => document.getElementById(id);
 
+  // 14개의 돌멩이 — 서로 겹치지 않게 넓게 배치
   const ITEMS = [
-    { id:'spark',   kind:'rock', icon:'💎', name:'반짝 돌',   desc:'빛을 받으면 반짝반짝 빛나요', x:21, y:59 },
-    { id:'heart',   kind:'rock', icon:'🤍', name:'하트 돌',   desc:'하트 모양으로 동글동글해요', x:78, y:57 },
-    { id:'rainbow', kind:'rock', icon:'🌈', name:'무지개 돌', desc:'여러 색이 층층이 보여요',     x:19, y:81 },
-    { id:'star',    kind:'rock', icon:'⭐', name:'별 돌',     desc:'별처럼 뾰족한 무늬가 있어요', x:82, y:81 },
-    { id:'purple',  kind:'rock', icon:'🔮', name:'보라 돌',   desc:'보랏빛이 은은하게 돌아요',     x:34, y:89 },
-    { id:'shell',   kind:'rock', icon:'🐚', name:'조개 돌',   desc:'조개처럼 줄무늬가 있어요',     x:67, y:89 }
+    { id:'spark',   icon:'💎', name:'반짝 돌',   desc:'빛을 받으면 반짝반짝 빛나요', x:14, y:42 },
+    { id:'heart',   icon:'🤍', name:'하트 돌',   desc:'하트 모양으로 동글동글해요',   x:38, y:41 },
+    { id:'rainbow', icon:'🌈', name:'무지개 돌', desc:'여러 색이 층층이 보여요',     x:62, y:42 },
+    { id:'star',    icon:'⭐', name:'별 돌',     desc:'별처럼 뾰족한 무늬가 있어요', x:86, y:41 },
+    { id:'purple',  icon:'🔮', name:'보라 돌',   desc:'보랏빛이 은은하게 돌아요',     x:25, y:57 },
+    { id:'shell',   icon:'🐚', name:'조개 돌',   desc:'조개처럼 줄무늬가 있어요',     x:50, y:57 },
+    { id:'mint',    icon:'💚', name:'초록 돌',   desc:'이끼가 살랑살랑 자랐어요',     x:75, y:57 },
+    { id:'sky',     icon:'💙', name:'파랑 돌',   desc:'하늘색이 시원하게 번져요',     x:13, y:71 },
+    { id:'sunset',  icon:'🧡', name:'노을 돌',   desc:'노을빛이 따뜻하게 물들었어요', x:37, y:71 },
+    { id:'lav',     icon:'💜', name:'라벤더 돌', desc:'라벤더 향이 날 것 같아요',     x:62, y:71 },
+    { id:'amber',   icon:'🔶', name:'호박 돌',   desc:'꿀처럼 투명하게 빛나요',       x:86, y:71 },
+    { id:'dew',     icon:'🔷', name:'이슬 돌',   desc:'이슬방울이 방울방울 맺혀요',   x:26, y:85 },
+    { id:'gold',    icon:'🪙', name:'황금 돌',   desc:'금빛 가루가 반짝반짝 뿌려졌어요', x:50, y:86 },
+    { id:'flower',  icon:'🌸', name:'꽃무늬 돌', desc:'꽃잎 무늬가 살포시 새겨졌어요', x:76, y:85 }
   ];
   const TOTAL = ITEMS.length;
-  const KEY = 'lucy-nature-collection';
+  const NT_MSG = '돌멩이를 톡! 누르면 친구가 걸어가 🔨 탕! 탕! → 🔍 돋보기로 반짝! → 🪨 암석함에 쏙!';
 
   let state = 'idle';            // idle | walk | ready | hammer | inspect | collect
   let activeRock = null;
@@ -29,25 +40,25 @@
   const timers = [];
   const els = {};
   const rocks = {};
-  const phases = {};             // id → 'cracked' | 'found' | 'got'  (이번 판에서 열린 단계)
+  let phases = {};               // id → 'cracked' | 'found'   (이번 판에서 열린 단계)
+  let collected = [];            // 이번 판에 암석함에 담은 보석 (방을 나가면 새로워져요)
+  let pendingTap = null;         // 망치질·관찰 중에 한 번 더 톡! 하면 끝난 뒤 이어서
 
-  function load(){
-    try{
-      const a = JSON.parse(localStorage.getItem(KEY) || '[]');
-      if(!Array.isArray(a)) return [];
-      return a.filter(id => ITEMS.some(i => i.id === id));
-    }catch(e){ return []; }
-  }
-  function save(a){ try{ localStorage.setItem(KEY, JSON.stringify(a)); }catch(e){} }
+  /* ---------- 암석함(이번 판 기억) ---------- */
+  function load(){ return collected.slice(); }
+  function save(a){ collected = Array.isArray(a) ? a.slice() : []; }
   function msg(t){ if(els.msg) els.msg.textContent = t; }
   function after(ms, fn){
     const id = setTimeout(() => { const i = timers.indexOf(id); if(i >= 0) timers.splice(i, 1); fn(); }, ms);
     timers.push(id);
     return id;
   }
+  function clearTimers(){
+    while(timers.length){ clearTimeout(timers.pop()); }
+  }
   function itemById(id){ return ITEMS.find(i => i.id === id); }
   function rockPhase(id){
-    if(load().indexOf(id) >= 0) return 'got';
+    if(collected.indexOf(id) >= 0) return 'got';
     if(phases[id]) return phases[id];
     const rk = rocks[id];
     if(rk && rk.el.classList.contains('found')) return 'found';
@@ -70,6 +81,7 @@
       });
     }
     if(els.boxN) els.boxN.textContent = `${n}/${TOTAL}`;
+    if(els.boxAdd) els.boxAdd.disabled = false;
     renderGrid(got);
   }
   function renderGrid(got){
@@ -85,9 +97,9 @@
       card.setAttribute('aria-label', has ? item.name : '아직 못 찾은 돌멩이');
       card.innerHTML = `<span class="nt-card-ico">${has ? item.icon : '❓'}</span><b>${has ? item.name : '아직?'}</b>`;
       card.addEventListener('click', () => {
-        if(!has){ msg('돌멩이를 톡! 누르고 🔨 탁! → 🔍 → 🪨 암석함에 쏙! 순서로 캐 보아요'); PH.sfx.popSoft(); return; }
+        if(!has){ msg('돌멩이를 톡! 누르고 🔨 탕! → 🔍 → 🪨 암석함에 쏙! 순서로 캐 보아요'); PH.sfx.popSoft(); return; }
         showPopup(item, true, '암석함에서 다시 봤어요 ✨');
-        PH.sfx.plink();
+        PH.sfx.water(.9);
       });
       els.grid.appendChild(card);
     });
@@ -96,7 +108,7 @@
     if(els.friendTag) els.friendTag.textContent = PH.displayName();
   }
 
-  /* ---------- 팝업 · 반짝이 · 탁! ---------- */
+  /* ---------- 팝업 · 반짝이 · 탕! ---------- */
   function showPopup(item, again, tagText, autoHide){
     if(!els.pop) return;
     els.popBig.textContent = item.icon;
@@ -128,7 +140,7 @@
   }
   function bipAt(x, y, text){
     if(!els.bip) return;
-    els.bip.textContent = text || '탁!';
+    els.bip.textContent = text || '탕!';
     els.bip.style.left = x + '%';
     els.bip.style.top = y + '%';
     els.bip.classList.remove('go'); void els.bip.offsetWidth; els.bip.classList.add('go');
@@ -172,9 +184,9 @@
   }
   function standSpot(item){
     const side = item.x <= 50 ? 1 : -1;
-    let ax = item.x + side * 14;
-    if(ax < 10 || ax > 90) ax = item.x - side * 14;
-    const ay = Math.min(90, item.y + 8);
+    let ax = item.x + side * 13;
+    if(ax < 9 || ax > 91) ax = item.x - side * 13;
+    const ay = Math.min(92, item.y + 9);
     return { x: ax, y: ay };
   }
   function nearSpot(item){
@@ -182,7 +194,7 @@
     return Math.hypot(s.x - friend.x, s.y - friend.y) < 12;
   }
 
-  /* ---------- ① 🔨 망치로 탁! ---------- */
+  /* ---------- ① 🔨 탕! 탕! 망치질 ---------- */
   function startHammer(id){
     if(busy()) return false;
     const item = itemById(id), rk = rocks[id];
@@ -192,22 +204,24 @@
     void els.friend.offsetWidth;
     els.friend.classList.add('hammering');
     rk.el.classList.add('cracking');
-    PH.sfx.hammer();
-    bipAt(item.x, item.y - 12, '탁!');
-    msg('🔨 탁! 돌이 쩍— 갈라져요!');
-    after(300, () => {
+    PH.sfx.hammer(2);
+    bipAt(item.x, item.y - 13, '탕!');
+    msg('🔨 탕! 탕! 돌이 쩍— 갈라져요!');
+    after(300, () => bipAt(item.x, item.y - 13, '탕!'));
+    after(560, () => {
       rk.el.classList.remove('cracking');
       rk.el.classList.add('cracked');
       phases[id] = 'cracked';
       if(els.flash){ els.flash.style.left = item.x + '%'; els.flash.style.top = item.y + '%';
         els.flash.classList.remove('go'); void els.flash.offsetWidth; els.flash.classList.add('go'); }
-      sparks(item.x, item.y, 14, ['✨', '⭐', '💫', '💛']);
+      sparks(item.x, item.y, 12, ['✨', '⭐', '💫', '💛']);
       PH.sfx.rockBreak();
       msg(`✨ 반짝! ${item.icon} ${item.name}이(가) 드러났어요! 돌멩이를 한 번 더 톡! (🔍 돋보기)`);
-      if(PH.host && PH.host.say) PH.host.say(`🔨 탁! ${PH.displayName()}아, 돌이 갈라졌어!`, 2100);
-      after(380, () => {
+      if(PH.host && PH.host.say) PH.host.say(`🔨 탕! ${PH.displayName()}아, 돌이 갈라졌어!`, 2100);
+      after(320, () => {
         els.friend.classList.remove('hammering');
         if(state === 'hammer') state = 'ready';
+        flushPending();
       });
     });
     return true;
@@ -224,7 +238,6 @@
     els.friend.classList.add('inspecting');
     rk.el.classList.add('found');
     phases[id] = 'found';
-    // 🔍 돋보기 렌즈가 돌멩이 위에 쏙— 커지며 보석을 클로즈업!
     if(els.lens){
       els.lens.style.left = item.x + '%';
       els.lens.style.top = (item.y - 1) + '%';
@@ -232,14 +245,14 @@
       els.lens.classList.remove('show'); void els.lens.offsetWidth; els.lens.classList.add('show');
       after(1250, () => els.lens.classList.remove('show'));
     }
-    sparks(item.x, item.y, 12, ['✨', '💫', item.icon]);
+    sparks(item.x, item.y, 10, ['✨', '💫', item.icon]);
     PH.sfx.rockBreak();
-    PH.sfx.chime();
-    showPopup(item, false, '🔍 돋보기로 쏙— 관찰!', 2000);
-    msg(`🔍 돋보기로 쏙— ${item.icon} ${item.name}! ${item.desc}`);
+    showPopup(item, false, '🔍 돋보기로 쏙— 관찰!', 2100);
+    msg(`🔍 돋보기로 쏙— ${item.icon} ${item.name}! 이제 🪨 암석함 넣기 를 눌러 보아요`);
     after(780, () => {
       els.friend.classList.remove('inspecting');
       if(state === 'inspect') state = 'ready';
+      flushPending();
     });
     return true;
   }
@@ -255,7 +268,6 @@
     if(got.indexOf(id) < 0){ got.push(id); save(got); }
     phases[id] = 'got';
     hidePopup();
-    // 보석이 화면 아래 🪨 암석함으로 통통 날아가요
     const sr = els.scene.getBoundingClientRect();
     const startX = item.x / 100 * sr.width, startY = (item.y - 2) / 100 * sr.height;
     const box = els.box || els.panel;
@@ -276,7 +288,7 @@
     els.scene.appendChild(fly);
     rk.el.classList.add('got');
     rk.el.classList.remove('found');
-    PH.sfx.plink(); PH.sfx.sparkle(); PH.sfx.swoosh();
+    PH.sfx.water(1); PH.sfx.swoosh();
     requestAnimationFrame(() => {
       fly.style.left = Math.min(sr.width - 8, Math.max(8, startX + dx)) + 'px';
       fly.style.top = Math.min(sr.height - 8, Math.max(8, startY + dy)) + 'px';
@@ -288,15 +300,61 @@
       refresh();
       const n = ITEMS.filter(i => load().indexOf(i.id) >= 0).length;
       showPopup(item, false, `🪨 암석함에 쏙! (${n}/${TOTAL})`, 1900);
-      PH.sfx.chime();
       msg(`🪨 ${item.icon} ${item.name}을(를) 암석함에 담았어요! (${n}/${TOTAL})`);
       if(PH.host && PH.host.say) PH.host.say(`🪨 ${item.icon} ${item.name}! ${PH.displayName()}아, 최고!`, 2200);
-      after(700, () => { if(state === 'collect') state = 'idle'; activeRock = null; });
+      after(700, () => { if(state === 'collect') state = 'idle'; activeRock = null; flushPending(); });
     });
     return true;
   }
 
-  /* ---------- 돌멩이 톡! → 3단계 자동 진행 ---------- */
+  /* ---------- 🪨 암석함 넣기 · 🗑️ 비우기 ---------- */
+  function addToBox(){
+    if(busy()){
+      msg('조금만 기다려 주세요 — 지금 보석을 캐는 중이에요! 🪨');
+      return false;
+    }
+    // 방금 관찰한(found) 돌이 있으면 그것부터, 없으면 가장 최근에 관찰한 돌
+    let target = null;
+    if(activeRock && rockPhase(activeRock) === 'found') target = activeRock;
+    if(!target){
+      for(let i = ITEMS.length - 1; i >= 0; i--){ if(rockPhase(ITEMS[i].id) === 'found'){ target = ITEMS[i].id; break; } }
+    }
+    if(target) return startCollect(target);
+    const n = load().length;
+    if(n > 0){ PH.toast('넣을 보석이 없어요 — 새 돌멩이를 톡톡! 깨 볼까요? 🪨'); }
+    else { PH.toast('먼저 돌멩이를 톡! 톡! 두 번 눌러 보석을 찾아 주세요 🪨'); }
+    msg('먼저 돌멩이를 톡! → 🔨 탕! → 🔍 관찰 → 🪨 암석함 넣기 순서예요');
+    PH.sfx.popSoft();
+    return false;
+  }
+  function emptyBox(silent){
+    collected = [];
+    phases = {};
+    hidePopup();
+    Object.keys(rocks).forEach(id => {
+      const rk = rocks[id];
+      if(!rk) return;
+      rk.el.classList.remove('got', 'found', 'cracked', 'cracking');
+    });
+    state = 'idle'; activeRock = null;
+    refresh();
+    msg(NT_MSG);
+    if(!silent){ PH.sfx.swoosh(); PH.toast('암석함을 비웠어요! 돌멩이가 다시 가득! 🧹🪨'); }
+    return true;
+  }
+  // 방을 나갔다 들어오거나 친구를 바꾸면 언제나 새 암석 놀이터로
+  function resetAll(silent){
+    pendingTap = null;
+    clearTimers();
+    stopWalking();
+    friend = { x: 50, y: 94 };
+    if(els.friend){ els.friend.style.left = '50%'; els.friend.style.top = '94%'; els.friend.classList.remove('left', 'hammering', 'inspecting', 'dragging'); }
+    if(els.lens) els.lens.classList.remove('show');
+    emptyBox(true);
+    if(!silent){ msg(NT_MSG); }
+  }
+
+  /* ---------- 돌멩이 톡! → 단계 진행 ---------- */
   function sendFriendToRock(id){
     const item = itemById(id);
     if(!item) return false;
@@ -319,24 +377,37 @@
     state = 'ready';
     PH.sfx.tick();
     if(!item) return;
-    msg(`도착! ${item.name}을(를) 톡! 누르면 🔨 망치로 탁! — 세 번 톡톡톡!`);
+    msg(`도착! ${item.name}한테 🔨 탕! 탕!`);
+    // 돌멩이 곁에 도착하면 바로 망치를 듭니다 (톡! → 걸어가서 탕! 탕!)
+    after(200, () => {
+      if(activeRock === id && state === 'ready' && rockPhase(id) === 'idle') startHammer(id);
+    });
   }
   function holdStop(){
     if(state === 'walk'){ stopWalking(); state = 'idle'; activeRock = null; }
+  }
+  function flushPending(){
+    const id = pendingTap;
+    pendingTap = null;
+    if(!id) return;
+    after(90, () => { if(!busy()) tapRock(id); });
   }
   function tapRock(id){
     const item = itemById(id);
     if(!item) return false;
     const ph = rockPhase(id);
-    if(ph === 'got'){ showPopup(item, true, '암석함에서 다시 봤어요 ✨'); PH.sfx.plink(); return false; }
-    if(busy()) return false;
-    // 친구가 아직 돌멩이 곁에 없다 → 먼저 걸어가요 (다음 톡!부터 망치질)
+    if(ph === 'got'){ showPopup(item, true, '암석함에서 다시 봤어요 ✨'); PH.sfx.water(.9); return false; }
+    if(busy()){
+      // 망치질·관찰 중에 또 톡! → 끝나면 바로 다음 단계로 이어 줘요
+      if(!activeRock || activeRock === id) pendingTap = id;
+      return false;
+    }
     if(!nearSpot(item) || (activeRock && activeRock !== id && state === 'walk')){
       return sendFriendToRock(id);
     }
     activeRock = id;
     if(ph === 'idle'){
-      if(state === 'walk'){ /* 도착하면 state=ready */ return true; }
+      if(state === 'walk'){ return true; }
       return startHammer(id);
     }
     if(ph === 'cracked') return startInspect(id);
@@ -344,7 +415,6 @@
     return false;
   }
   function hammerStrike(){
-    // 호환: 친구가 곁에 있으면 그 자리에서 망치질
     if(activeRock && nearSpot(itemById(activeRock) || {})) return startHammer(activeRock);
     return false;
   }
@@ -352,13 +422,13 @@
     if(activeRock && rockPhase(activeRock) === 'found') return startCollect(activeRock);
     return false;
   }
-  // 예전 이름 호환
   function observe(item){
     if(!item) return;
     tapRock(item.id);
   }
 
   /* ---------- 만들기 ---------- */
+  const PROP_GLASS = '🔍';
   function build(){
     const panel = $id('yard-nature');
     if(!panel || panel.dataset.built) return;
@@ -375,20 +445,22 @@
 
     panel.innerHTML =
       '<div class="nt-top">' +
-        '<span class="nt-count" id="nt-count">🪨 깬 암석 0 / 6</span>' +
+        `<span class="nt-count" id="nt-count">🪨 깬 암석 0 / ${TOTAL}</span>` +
+        '<button class="nt-tab" id="nt-box-add" type="button">🪨 암석함 넣기</button>' +
+        '<button class="nt-tab nt-tab-clear" id="nt-box-empty" type="button">🗑️ 암석함 비우기</button>' +
       '</div>' +
-      '<div class="nt-msg" id="nt-msg">돌멩이를 톡! 누르면 친구가 걸어가 🔨 탁! → 🔍 돋보기로 반짝! → 🪨 암석함에 쏙!</div>' +
+      `<div class="nt-msg" id="nt-msg">${NT_MSG}</div>` +
       '<div class="nt-scene" id="nt-scene">' +
         rocksHtml +
         '<div class="nt-friend" id="nt-friend" style="left:50%;top:94%">' +
           '<div class="char-look" data-current-look></div>' +
           '<span class="nt-prop nt-prop-hammer" id="nt-prop-hammer" aria-hidden="true">🔨</span>' +
-          '<span class="nt-prop nt-prop-glass" id="nt-prop-glass" aria-hidden="true">🔍</span>' +
+          `<span class="nt-prop nt-prop-glass" id="nt-prop-glass" aria-hidden="true">${PROP_GLASS}</span>` +
           '<span class="nt-who nt-friend-tag" id="nt-friend-tag"></span>' +
         '</div>' +
         '<div class="nt-lens" id="nt-lens" aria-hidden="true"><span class="nt-lens-ico" id="nt-lens-ico">💎</span></div>' +
         '<div class="nt-flash" id="nt-flash"></div>' +
-        '<div class="nt-bip" id="nt-bip" aria-hidden="true">탁!</div>' +
+        '<div class="nt-bip" id="nt-bip" aria-hidden="true">탕!</div>' +
         '<div class="nt-pop" id="nt-pop" role="status" aria-live="polite">' +
           '<div class="nt-pop-card">' +
             '<div class="nt-pop-big" id="nt-pop-big">💎</div>' +
@@ -399,10 +471,10 @@
         '</div>' +
       '</div>' +
       '<div class="nt-box" id="nt-box">' +
-        '<div class="nt-box-head"><span class="nt-box-title">🪨 암석함</span><span class="nt-box-sub">깨서 찾은 보석이 여기 차곡차곡!</span><b class="nt-box-n" id="nt-rock-n">0/6</b></div>' +
+        `<div class="nt-box-head"><span class="nt-box-title">🪨 암석함</span><span class="nt-box-sub">깨서 찾은 보석이 여기 차곡차곡!</span><b class="nt-box-n" id="nt-rock-n">0/${TOTAL}</b></div>` +
         '<div class="nt-grid" id="nt-grid"></div>' +
       '</div>' +
-      '<div class="nt-hint">톡! 🔨 망치로 탁! → 톡! 🔍 돋보기로 관찰 → 톡! 🪨 암석함에 쏙!</div>';
+      '<div class="nt-hint">톡! 🔨 탕! 탕! → 톡! 🔍 돋보기로 관찰 → 🪨 암석함 넣기!</div>';
 
     els.panel = panel;
     els.scene = $id('nt-scene');
@@ -421,15 +493,15 @@
     els.rockN = $id('nt-rock-n');
     els.box = $id('nt-box');
     els.boxN = els.rockN;
+    els.boxAdd = $id('nt-box-add');
+    els.boxEmpty = $id('nt-box-empty');
     els.lens = $id('nt-lens');
     els.lensIco = $id('nt-lens-ico');
 
-    // 친구 옷(캐릭터) 반영
     const lookEl = els.friend.querySelector('[data-current-look]');
     if(lookEl){ lookEl.setAttribute('data-look', PH.state.char); PH.refreshLooks(els.friend); }
     updateNames();
 
-    // 바위 탭 — 톡 누를 때마다 ① 망치 ② 돋보기 ③ 암석함
     els.scene.querySelectorAll('.nt-rock').forEach(b => {
       const id = b.dataset.id;
       rocks[id] = { el: b };
@@ -440,7 +512,6 @@
       });
     });
 
-    // 빈 뒷마당을 톡/드래그하면 친구가 그리로 걸어가요 (돌멩이 옆에 세워 둘 수도 있어요)
     els.scene.addEventListener('pointerdown', e => {
       if(e.pointerType === 'mouse' && e.button !== 0) return;
       if(e.target.closest('.nt-rock,.nt-pop')) return;
@@ -471,9 +542,29 @@
 
     els.pop.addEventListener('click', hidePopup);
     document.addEventListener('ph:name', updateNames);
-    PH.onChar(() => updateNames());
+    PH.onChar(() => { updateNames(); resetAll(true); });
+
+    if(els.boxAdd) PH.tap(els.boxAdd, addToBox);
+    if(els.boxEmpty) PH.tap(els.boxEmpty, () => emptyBox(false));
 
     refresh();
+    hookRoom();
+  }
+
+  /* ---------- 방 진입/이탈 · 친구 교체 시 새 판 ---------- */
+  function hookRoom(){
+    const room = PH.rooms && PH.rooms.backyard;
+    if(!room || room.__natureHooked) return;
+    const onEnter = room.onEnter, onLeave = room.onLeave;
+    room.onEnter = function(){
+      if(onEnter) try{ onEnter.apply(this, arguments); }catch(e){ console.error(e); }
+      resetAll(true);
+    };
+    room.onLeave = function(){
+      if(onLeave) try{ onLeave.apply(this, arguments); }catch(e){ console.error(e); }
+      resetAll(true);
+    };
+    room.__natureHooked = true;
   }
 
   window.NATURE = {
@@ -487,11 +578,15 @@
     hammer: hammerStrike,
     inspect(id){ return startInspect(id || activeRock); },
     collect(id){ if(id && id !== activeRock) activeRock = id; return startCollect(id || activeRock); },
+    addToBox,
+    emptyBox,
+    resetAll,
     walkTo(x, y){ stopWalking(); if(state === 'walk') state = 'idle'; walkTo(x, y, {}); },
     get busy(){ return busy(); },
     get mode(){ return state; },
     get activeRock(){ return activeRock; },
     get friendPos(){ return { x: friend.x, y: friend.y }; },
+    get total(){ return TOTAL; },
     rockState,
     rockPhase,
     build
