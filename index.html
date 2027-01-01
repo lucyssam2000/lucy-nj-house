@@ -21,7 +21,7 @@
 @font-face{font-family:'Jua';src:url('assets/Jua-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap;}
 @font-face{font-family:'Pretendard';src:url('assets/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap;}
 </style>
-<link rel="stylesheet" href="styles.css?v=7.0">
+<link rel="stylesheet" href="styles.css?v=7.1">
 </head>
 <body data-screen="entry">
 <audio id="bgm" src="assets/bgm.mp3" loop preload="auto"></audio>
@@ -133,6 +133,7 @@
 <section id="screen-map" class="screen">
   <header class="room-bar map-bar">
     <span class="brand-mini">🏡 루시의 플레이하우스</span>
+    <button id="map-back" class="mini-btn map-back" type="button" aria-label="친구·이름 바꾸기 · 현관으로">← 현관으로</button>
     <div class="bar-sounds">
       <button class="sound-btn music-btn" data-music type="button">🎵 음악</button>
       <button class="sound-btn sfx-btn" data-sfx type="button">🔊 효과음</button>
@@ -578,7 +579,7 @@
 <section id="screen-art" class="screen room">
   <header class="room-bar">
     <button class="home-btn" data-home type="button">🚪 다른 방으로</button>
-    <div class="room-title"><span>🎨</span> 미술방 <small class="rt-sub">· 혼자 퀵드로우</small></div>
+    <div class="room-title"><span>🎨</span> 미술방 <small class="rt-sub">· 자유 그리기 &amp; 따라 그리기</small></div>
     <div class="bar-sounds">
       <button class="sound-btn music-btn" data-music type="button">🎵 음악</button>
       <button class="sound-btn sfx-btn" data-sfx type="button">🔊 효과음</button>
@@ -587,38 +588,25 @@
   <div class="room-body art-body">
     <div class="art-work">
       <div class="art-topline">
-        <div class="prompt-box" id="art-prompt-box">
-          <span class="prompt-label">🎲 오늘의 제시어</span>
-          <b id="art-prompt-text">자유롭게 그려요 ✏️</b>
+        <div class="host-corner host-tab art-host" data-host="art">
+          <div class="host-bubble" role="status" aria-live="polite"></div>
+          <div class="host-card">
+            <span class="host-face"><img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false"></span>
+            <span class="host-tag">루시</span>
+          </div>
         </div>
-        <button id="art-roll" class="chip big" type="button">🎲 제시어 뽑기</button>
-        <button id="art-free" class="chip" type="button">🖌️ 자유 그리기</button>
-        <div class="art-meta"><span class="prompt-count" id="art-prompt-count">🎲 총 500개! · 7가지 주제</span></div>
+        <div class="art-tabs" id="art-tabs">
+          <button id="art-free" class="chip big on" type="button">🖌️ 자유 그리기</button>
+        </div>
       </div>
 
       <div class="art-canvas-wrap" id="art-wrap">
         <canvas id="art-bg"></canvas>
         <canvas id="art-draw" class="draw-surface"></canvas>
       </div>
-
-      <div class="art-react-row">
-        <button id="art-guess" class="chip big" type="button">🔮 뭐 그렸는지 맞혀 보기</button>
-        <div id="art-react" class="speech-bubble" aria-live="polite">그림을 그리면 귀여운 친구가 맞혀 볼 거예요 🎈</div>
-        <div class="art-next-row" id="art-next-row" hidden>
-          <button class="primary-btn" id="art-next-save" type="button">📚 그림첩에 저장</button>
-          <button class="primary-btn next-btn" id="art-next" type="button">✨ 다음 그림 그리기</button>
-        </div>
-      </div>
     </div>
 
     <aside class="room-panel art-panel">
-      <div class="host-corner host-panel" data-host="art">
-        <div class="host-bubble" role="status" aria-live="polite"></div>
-        <div class="host-card">
-          <span class="host-face"><img src="assets/char-lucy.webp" alt="호스트 루시" draggable="false"></span>
-          <span class="host-tag">루시</span>
-        </div>
-      </div>
       <div class="art-tools">
         <div class="palette" id="art-palette" aria-label="색 고르기"></div>
         <div class="chip-row art-row-tools" id="art-brushes">
@@ -644,16 +632,6 @@
       <button class="drawer-close" id="gallery-close" type="button">✕ 닫기</button>
     </div>
     <div class="drawer-body" id="gallery-list"></div>
-  </div>
-
-  <div class="modal" id="art-prompt-modal" hidden>
-    <div class="modal-card prompt-modal-card" role="dialog" aria-modal="true" aria-labelledby="art-prompt-modal-word">
-      <div class="pm-kicker">🎲 오늘의 제시어</div>
-      <div class="pm-emoji" id="art-prompt-modal-emoji">🐱</div>
-      <div class="pm-word" id="art-prompt-modal-word">고양이</div>
-      <div class="pm-sub">이걸 그려 보아요!</div>
-      <button class="primary-btn pm-go" id="art-prompt-go" type="button">그리기 시작! 🎨</button>
-    </div>
   </div>
 
   <div class="modal" id="art-view-modal" hidden>
@@ -927,14 +905,14 @@
             </svg>
             <span class="cf-embers" id="camp-sparks"></span>
           </div>
-          <!-- 🧍 모닥불 옆 풀밭에 온몸으로 나란히 선 친구와 루시 -->
-          <div class="diner diner-left" id="diner-friend">
-            <div class="diner-body"><div class="char-look" data-current-look></div></div>
-            <span class="diner-say" id="diner-friend-say" aria-hidden="true">😋</span>
-          </div>
-          <div class="diner diner-right" id="diner-lucy">
+          <!-- 🧍 모닥불 옆 풀밭에 온몸으로 나란히 선 루시(왼쪽)와 친구(오른쪽) -->
+          <div class="diner diner-left" id="diner-lucy">
             <div class="diner-body"><img src="assets/char-lucy.webp" alt="" draggable="false"></div>
             <span class="diner-say" id="diner-lucy-say" aria-hidden="true">😋</span>
+          </div>
+          <div class="diner diner-right" id="diner-friend">
+            <div class="diner-body"><div class="char-look" data-current-look></div></div>
+            <span class="diner-say" id="diner-friend-say" aria-hidden="true">😋</span>
           </div>
           <!-- 🍢 음식 굽는 자리 (불꽃 위) -->
           <div class="camp-cook" id="bbq-grate" role="button" aria-label="모닥불에 음식 올리기">
@@ -1088,19 +1066,19 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/core.js?v=7.0"></script>
-<script src="js/draw.js?v=7.0"></script>
-<script src="js/slime.js?v=7.0"></script>
-<script src="js/keycap.js?v=7.0"></script>
-<script src="js/dress.js?v=7.0"></script>
-<script src="js/art.js?v=7.0"></script>
-<script src="js/tea.js?v=7.0"></script>
-<script src="js/music.js?v=7.0"></script>
-<script src="js/small.js?v=7.0"></script>
-<script src="js/backyard.js?v=7.0"></script>
-<script src="js/main.js?v=7.0"></script>
-<script src="js/drawalong.js?v=7.0"></script>
-<script src="js/nature.js?v=7.0"></script>
-<script src="js/snap.js?v=7.0"></script>
+<script src="js/core.js?v=7.1"></script>
+<script src="js/draw.js?v=7.1"></script>
+<script src="js/slime.js?v=7.1"></script>
+<script src="js/keycap.js?v=7.1"></script>
+<script src="js/dress.js?v=7.1"></script>
+<script src="js/art.js?v=7.1"></script>
+<script src="js/tea.js?v=7.1"></script>
+<script src="js/music.js?v=7.1"></script>
+<script src="js/small.js?v=7.1"></script>
+<script src="js/backyard.js?v=7.1"></script>
+<script src="js/main.js?v=7.1"></script>
+<script src="js/drawalong.js?v=7.1"></script>
+<script src="js/nature.js?v=7.1"></script>
+<script src="js/snap.js?v=7.1"></script>
 </body>
 </html>

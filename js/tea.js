@@ -38,7 +38,8 @@
   let creamNotified = false;
   let slices = [];                 // [{ a, born, out }] 부채꼴(웨지)로 잘려 접시에 오른 조각들
   let cutMode = false;             // 🔪 케이크 자르기 모드 (손가락으로 쓱—)
-  let cutTrace = null;             // [{x,y}...] 자르는 손가락 궤적
+  let swipeFx = null;              // {x0,y0,x1,y1,t0} 잠깐(≈250ms) 스쳐 지나가는 칼날 궤적
+  let swipeRaf = 0;
   let splitRaf = 0;
   let fruitKind = 'strawberry';
   let coffeeLevel = 0;             // 0..3
@@ -476,25 +477,50 @@
     strokeOutline(kctx);
     kctx.restore();
     slices.forEach(s => drawWedgeCutLines(kctx, s));
-    // 손가락으로 그은 칼자국 미리보기
-    if(cutTrace && cutTrace.length){
-      kctx.save();
-      kctx.lineCap = 'round'; kctx.lineJoin = 'round';
-      kctx.strokeStyle = 'rgba(255,255,255,.95)'; kctx.lineWidth = 6;
-      kctx.beginPath(); kctx.moveTo(cutTrace[0].x, cutTrace[0].y);
-      for(let i = 1; i < cutTrace.length; i++) kctx.lineTo(cutTrace[i].x, cutTrace[i].y);
-      kctx.stroke();
-      kctx.strokeStyle = 'rgba(140,82,34,.9)'; kctx.lineWidth = 2.2;
-      kctx.stroke();
-      const last = cutTrace[cutTrace.length - 1];
-      kctx.fillStyle = '#ffe27a';
-      PH.star4(kctx, last.x, last.y, 13, 1);
-      kctx.restore();
+    // 손가락으로 그은 칼자국은 잠깐 스쳐 지나가는 궤적만 (≈250ms 뒤 사라짐)
+    if(swipeFx){
+      const age = Math.max(0, now - swipeFx.t0);
+      const k = Math.max(0, 1 - age / 250);
+      if(k > 0){
+        kctx.save();
+        kctx.lineCap = 'round'; kctx.lineJoin = 'round';
+        kctx.strokeStyle = 'rgba(255,255,255,' + (0.95 * k).toFixed(3) + ')';
+        kctx.lineWidth = 7;
+        kctx.beginPath(); kctx.moveTo(swipeFx.x0, swipeFx.y0); kctx.lineTo(swipeFx.x1, swipeFx.y1); kctx.stroke();
+        kctx.strokeStyle = 'rgba(140,82,34,' + (0.9 * k).toFixed(3) + ')';
+        kctx.lineWidth = 2.4;
+        kctx.beginPath(); kctx.moveTo(swipeFx.x0, swipeFx.y0); kctx.lineTo(swipeFx.x1, swipeFx.y1); kctx.stroke();
+        kctx.fillStyle = 'rgba(255,226,122,' + (0.95 * k).toFixed(3) + ')';
+        PH.star4(kctx, swipeFx.x1, swipeFx.y1, 10 + 4 * k, 1);
+        kctx.restore();
+      }
     }
   }
   function scheduleRedraw(){
     if(rafPending) return;
     rafPending = requestAnimationFrame(() => { rafPending = 0; redraw(); });
+  }
+  function startSwipeFx(x, y){
+    swipeFx = { x0: x, y0: y, x1: x, y1: y, t0: performance.now() };
+    runSwipeLoop();
+  }
+  function moveSwipeFx(x, y){
+    if(!swipeFx) swipeFx = { x0: x, y0: y, x1: x, y1: y, t0: performance.now() };
+    swipeFx.x1 = x; swipeFx.y1 = y; swipeFx.t0 = performance.now();
+    runSwipeLoop();
+  }
+  function clearSwipeFx(){ swipeFx = null; }
+  function runSwipeLoop(){
+    if(swipeRaf) return;
+    const step = () => {
+      swipeRaf = 0;
+      if(!swipeFx){ redraw(); return; }
+      const now = performance.now();
+      if(now - swipeFx.t0 > 250){ swipeFx = null; redraw(); return; }
+      redraw();
+      swipeRaf = requestAnimationFrame(step);
+    };
+    swipeRaf = requestAnimationFrame(step);
   }
 
   /* 조각 접시용: 클래식한 부채꼴 "조각 케이크" — 윗면 크림 + 과일, 앞 옆면 스펀지·크림층 */
@@ -605,7 +631,7 @@
       el.classList.toggle('on', s === active || (s === 4 && !done4 && coffeeLevel > 0) || (s === 3 && cutMode));
     });
     let tip;
-    if(cutMode) tip = '🔪 케이크 위를 손가락으로 쓱— 그어 보세요! 촥! 하고 부채꼴 조각이 접시로 통통! 🍰 (여러 번 잘라도 돼요)';
+    if(cutMode) tip = '🔪 케이크 위를 손가락으로 쓱— 그어 보세요! 쓱! 하고 부채꼴 조각이 접시로 통통! 🍰 (여러 번 잘라도 돼요)';
     else if(active === 1) tip = '케이크 위를 손가락으로 문지르면 하얀 크림이 보들보들 발려요 🥣 (다른 단계에서도 언제든 크림을 발라요)';
     else if(active === 2) tip = '이제 과일을 골라 케이크 위를 톡톡 눌러 꾸며 보아요 🍓';
     else if(active === 3) tip = '🔪 케이크 자르기를 누른 뒤 케이크 위를 쓱— 그어 조각을 접시에 올려 보세요 🍰';
@@ -681,7 +707,7 @@
   }
   function resetCake(){
     strokes = []; toppings = []; creamScore = 0; creamNotified = false; slices = [];
-    cutMode = false; cutTrace = null;
+    cutMode = false; clearSwipeFx();
     setCreamPct(); updateToppingCount();
     if(plateWrap){ plateWrap.hidden = true; plateWrap.classList.remove('hop'); }
     updateSteps();
@@ -742,9 +768,9 @@
   function addSlice(a){
     const s = { a: a, born: performance.now() };
     slices.push(s);
-    cutMode = false; cutTrace = null;
+    cutMode = false; clearSwipeFx();
     PH.sound.ensure();
-    PH.sfx.slice(3);               // 촥! 촥! 촥! — 자를 때마다!
+    PH.sfx.slice(1);               // 쓱— 부드러운 케이크 써는 소리
     drawSlicePlate();
     if(plateWrap){
       plateWrap.hidden = false;
@@ -754,7 +780,7 @@
     redraw();
     splitLoop();
     updateSteps();
-    PH.toast(`촥! 촥! 촥! 🍰 조각 케이크가 접시로 통통! (접시에 ${slices.length}조각)`);
+    PH.toast(`쓱— 🍰 조각 케이크가 접시로 통통! (접시에 ${slices.length}조각)`);
     return s;
   }
   function sliceAtPoint(px, py){
@@ -898,10 +924,10 @@
     PH.sound.ensure();
     const p = logical(e);
     if(cutMode){
-      // 🔪 자르기 모드: 손가락이 지나간 자리에 칼자국이 그려져요
-      cutTrace = [{ x: p.x, y: p.y }];
-      drag = { id: e.pointerId, mode:'cut', sx: p.x, sy: p.y, lx: p.x, ly: p.y, moved: 0, tick: 0 };
+      // 🔪 자르기 모드: 손가락이 지나간 자리에 잠깐 스쳐 가는 칼날 궤적이 보여요
+      drag = { id: e.pointerId, mode:'cut', sx: p.x, sy: p.y, lx: p.x, ly: p.y, moved: 0, tick: 0, cx: p.x, cy: p.y, cn: 1 };
       try{ kcanvas.setPointerCapture(e.pointerId); }catch(err){}
+      startSwipeFx(p.x, p.y);
       PH.sfx.sliceTick();
       redraw();
       return;
@@ -914,12 +940,12 @@
     e.preventDefault();
     const p = logical(e);
     if(drag.mode === 'cut'){
-      if(!cutTrace) cutTrace = [{ x: drag.sx, y: drag.sy }];
-      const last = cutTrace[cutTrace.length - 1];
-      const d = Math.hypot(p.x - last.x, p.y - last.y);
+      const d = Math.hypot(p.x - drag.lx, p.y - drag.ly);
       if(d < 2) return;
-      cutTrace.push({ x: p.x, y: p.y });
+      drag.lx = p.x; drag.ly = p.y;
+      drag.cx += p.x; drag.cy += p.y; drag.cn += 1;
       drag.moved += d;
+      moveSwipeFx(p.x, p.y);
       if(drag.moved - drag.tick > 55){ drag.tick = drag.moved; PH.sfx.sliceTick(); }
       scheduleRedraw();
       return;
@@ -951,25 +977,26 @@
     if(!drag || e.pointerId !== drag.id) return;
     const dg = drag; drag = null;
     if(dg.mode === 'cut'){
-      const tr = cutTrace || [];
-      cutTrace = null;
+      clearSwipeFx();
+      const lastP = { x: dg.lx, y: dg.ly };
       // 케이크 근처를 톡 쳐도, 쓱— 그어도 잘려요
-      const lastP = tr.length ? tr[tr.length - 1] : { x: dg.sx, y: dg.sy };
       const inCakeArea = (p) => p.x >= 110 && p.x <= 490 && p.y >= 60 && p.y <= 380;
       if(!inCakeArea({ x: dg.sx, y: dg.sy }) && !inCakeArea(lastP)){
         PH.toast('케이크 위를 쓱— 그어 주세요 🔪');
         PH.sfx.popSoft();
         updateSteps();
-        scheduleRedraw();
+        redraw();
         return;
       }
       // 자른 위치: 궤적의 가운데(톡 친 경우 그 자리) → 그 방향의 부채꼴 조각!
-      let px = dg.sx, py = dg.sy;
-      if(tr.length >= 2){
-        px = tr.reduce((s, q) => s + q.x, 0) / tr.length;
-        py = tr.reduce((s, q) => s + q.y, 0) / tr.length;
+      const px = dg.cx / Math.max(1, dg.cn), py = dg.cy / Math.max(1, dg.cn);
+      const okCut = sliceAtPoint(px, py);
+      if(!okCut){
+        // 잘린 자리가 없을 때: 모드를 닫고 캔버스를 다시 그려 칼자국이 남지 않게 해요
+        cutMode = false;
+        updateSteps();
       }
-      sliceAtPoint(px, py);
+      redraw();
       return;
     }
     if(dg.stroke){

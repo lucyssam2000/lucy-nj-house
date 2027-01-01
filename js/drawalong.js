@@ -27,7 +27,7 @@ var css=''
 +'.da-tools .da-btn{font-size:11.5px;padding:4px 8px 3px}'
 +'.da-msg{font-size:11.5px;color:#8a5a33;font-weight:700;margin-top:3px;min-height:14px}'
 /* 🖌️ 따라 그리기 모드: 미술방 그림판·도구 패널을 잠시 숨겨 한 화면에 쏙! */
-+'#screen-art.da-mode .art-canvas-wrap,#screen-art.da-mode .art-react-row,#screen-art.da-mode .art-panel,#screen-art.da-mode .art-topline .prompt-box{display:none !important}'
++'#screen-art.da-mode .art-canvas-wrap,#screen-art.da-mode .art-panel{display:none !important}'
 +'#screen-art.da-mode .art-body{overflow:hidden !important}'
 +'#screen-art.da-mode .art-work{gap:4px}'
 +'@media (min-width: 981px){.da-animals{flex-wrap:wrap;justify-content:center;overflow:visible}.da-panel{max-width:620px}}';
@@ -129,13 +129,22 @@ function guide(){
 function say(){
  var steps=ANIMALS[cur].steps;
  var txt=done?'🎉 완성! 가이드가 사라졌어요. 자유롭게 색칠해요!'
-  :'루시: '+steps[step][0]+' ('+(step+1)+' / '+steps.length+'단계)';
+  :steps[step][0]+' ('+(step+1)+'/'+steps.length+')';
  if(els.stepText) els.stepText.textContent=txt;
  else els.bubble.textContent=txt;
  if(els.next){
   els.next.textContent=done?'처음부터':(step===steps.length-1?'완성! 🎨':'다음 ▶');
  }
  guide();
+}
+function resetDa(){
+ cur='bear'; step=0; done=false;
+ if(els.draw){ var g=els.draw.getContext('2d'); g.clearRect(0,0,600,600); }
+ if(els.wrap){
+  els.wrap.querySelectorAll('[data-animal]').forEach(function(x){ x.classList.toggle('on', x.dataset.animal===cur); });
+ }
+ if(els.msg) els.msg.textContent='';
+ say();
 }
 function pos(e){var r=els.draw.getBoundingClientRect();return{x:(e.clientX-r.left)*600/r.width,y:(e.clientY-r.top)*600/r.height};}
 function composite(){
@@ -187,13 +196,15 @@ function buildPanel(){
  say();
  return wrap;
 }
-function closeDa(){ if(!els.wrap||els.wrap.hidden) return; els.wrap.hidden=true; if(els.toggle) els.toggle.classList.remove('on'); var scr=document.getElementById('screen-art'); if(scr) scr.classList.remove('da-mode'); try{ window.dispatchEvent(new Event('resize')); }catch(e){} }
+function closeDa(){ if(!els.wrap||els.wrap.hidden) return; els.wrap.hidden=true; if(els.toggle) els.toggle.classList.remove('on'); var scr=document.getElementById('screen-art'); if(scr) scr.classList.remove('da-mode'); if(window.PH && PH.art && PH.art.syncTabs) PH.art.syncTabs(); try{ window.dispatchEvent(new Event('resize')); }catch(e){} }
 function toggleDa(){
  if(!els.wrap) return;
  var open=els.wrap.hidden;
+ if(open) resetDa();
  els.wrap.hidden=!open;
  if(els.toggle) els.toggle.classList.toggle('on', open);
  var scr=document.getElementById('screen-art'); if(scr) scr.classList.toggle('da-mode', open);
+ if(window.PH && PH.art && PH.art.syncTabs) PH.art.syncTabs();
  if(open) say();
  try{ window.dispatchEvent(new Event('resize')); }catch(e){}
 }
@@ -201,9 +212,8 @@ function inject(){
  if(document.querySelector('.da-wrap'))return;
  var topline=document.querySelector('.art-topline');
  if(!topline)return;
- var roll=document.getElementById('art-roll');
  var free=document.getElementById('art-free');
- if(!roll||!free)return;
+ if(!free)return;
  var wrap=buildPanel();
  topline.parentNode.insertBefore(wrap, topline.nextSibling);
  // 자유 그리기 옆에 [🖌️ 따라 그리기] 버튼을 같은 모양으로 나란히
@@ -214,7 +224,8 @@ function inject(){
  pair.appendChild(free);
  var toggle=document.createElement('button');
  toggle.type='button';
- toggle.className=(free.className?free.className+' ':'')+'da-toggle';
+ toggle.className=(free.className?free.className.replace(/\bon\b/,'').trim():'chip big')+' da-toggle';
+ toggle.classList.remove('on');
  toggle.textContent='🖌️ 따라 그리기';
  pair.appendChild(toggle);
  els.toggle=toggle;
@@ -222,8 +233,15 @@ function inject(){
  toggle.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggleDa(); } });
  // 자유 그리기를 누르면 따라 그리기 패널은 닫고 자유 그림판으로!
  free.addEventListener('click',function(){ closeDa(); });
+ // 🎨 미술방에 들어올 때마다 따라 그리기는 언제나 🐻 곰부터 다시 시작해요
+ var room=window.PH && PH.rooms && PH.rooms.art;
+ if(room && !room.__daHooked){
+  var onEnter=room.onEnter;
+  room.onEnter=function(){ if(onEnter) try{ onEnter.apply(this, arguments); }catch(e){ console.error(e); } resetDa(); };
+  room.__daHooked=true;
+ }
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', inject);
 else inject();
-window.DRAWALONG={ inject:inject, toggle:toggleDa, close:closeDa, get open(){ return !!(els.wrap && !els.wrap.hidden); }, get animal(){ return cur; }, get step(){ return step; }, get total(){ return KEYS.length; }, ANIMALS:ANIMALS };
+window.DRAWALONG={ inject:inject, toggle:toggleDa, close:closeDa, reset:resetDa, get open(){ return !!(els.wrap && !els.wrap.hidden); }, get animal(){ return cur; }, get step(){ return step; }, get total(){ return KEYS.length; }, ANIMALS:ANIMALS };
 })();

@@ -500,19 +500,19 @@
       this.dough(power);
     },
     slice(times){
-      // 🔪 촥! 촥! 촥! — 케이크를 시원하게 베는 소리
+      // 🔪 쓱— 부드러운 케이크 써는 소리: 낮게 훑는 칼날 바람(필터드 노이즈) + 포근한 톡 (쇠소리·차임 없음)
       times = times == null ? 1 : times;
       for(let i = 0; i < times; i++){
-        const d = i * 0.085;
-        noise({ dur: .12, vol: .34, type:'bandpass', f: 5200, f2: 900, q: 1.4, attack: .008, delay: d });
-        noise({ dur: .05, vol: .18, type:'highpass', f: 4200, attack: .004, delay: d + .045 });
-        tone({ f: 1900, f2: 520, type:'triangle', dur: .11, vol: .16, attack: .004, delay: d });
-        tone({ f: 220, f2: 120, type:'sine', dur: .08, vol: .2, attack: .004, delay: d + .03 });
+        const d = i * 0.14;
+        noise({ dur: .26, vol: .15, type:'bandpass', f: 1700, f2: 480, q: .8, attack: .06, delay: d });
+        noise({ dur: .2, vol: .08, type:'lowpass', f: 1100, f2: 380, q: .6, attack: .05, delay: d + .02 });
+        tone({ f: 205, f2: 118, type:'sine', dur: .1, vol: .15, attack: .012, delay: d + .11, lp: 800 });
+        noise({ dur: .07, vol: .05, type:'lowpass', f: 560, q: .7, attack: .012, delay: d + .12 });
       }
     },
     sliceTick(){
-      // 칼날이 케이크를 스쳐 지나가는 자잘한 소리
-      noise({ dur: .045, vol: .12, type:'bandpass', f: 4200, f2: 1800, q: 1.6, attack: .004 });
+      // 칼날이 케이크를 스쳐 지나가는 자잘한 소리 (아주 부드러운 필터드 노이즈)
+      noise({ dur: .07, vol: .055, type:'lowpass', f: 1500, f2: 800, q: .7, attack: .02 });
     },
     hammer(strikes){
       // 🔨 탕! 탕! — 돌을 망치로 내리치는 나무·돌 느낌의 둥근 소리 (쇠소리·사각파 없음)

@@ -108,6 +108,15 @@
       PH.go('entry');
     });
 
+    // ---- 집 단면도 → 현관(친구·이름 바꾸기)으로 hop! ----
+    PH.tap($id('map-back'), () => {
+      PH.sfx.popSoft();
+      const ni = $id('visit-name-input');
+      if(ni) ni.value = PH.state.name || '';
+      updateVisitUI();
+      PH.go('visit');
+    });
+
     // ---- 이름 쓰고 놀러 가기! ----
     PH.tap($id('enter-btn'), () => {
       if(nameInput) PH.setName(nameInput.value);
@@ -207,5 +216,5 @@
   });
 
   // 디버그/검증 도우미
-  PH.version = '7.0.0';
+  PH.version = '7.1.0';
 })();

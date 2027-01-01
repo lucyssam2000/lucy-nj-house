@@ -30,7 +30,7 @@
     { id:'flower',  icon:'🌸', name:'꽃무늬 돌', desc:'꽃잎 무늬가 살포시 새겨졌어요', x:76, y:85 }
   ];
   const TOTAL = ITEMS.length;
-  const NT_MSG = '돌멩이를 톡! 누르면 친구가 걸어가 🔨 탕! 탕! → 🔍 돋보기로 반짝! → 🪨 암석함에 쏙!';
+  const NT_MSG = '돌멩이를 톡! → 🔨 탕! 탕! → 🔍 관찰 → 🪨 암석함에 쏙!';
 
   let state = 'idle';            // idle | walk | ready | hammer | inspect | collect
   let activeRock = null;
@@ -216,7 +216,7 @@
         els.flash.classList.remove('go'); void els.flash.offsetWidth; els.flash.classList.add('go'); }
       sparks(item.x, item.y, 12, ['✨', '⭐', '💫', '💛']);
       PH.sfx.rockBreak();
-      msg(`✨ 반짝! ${item.icon} ${item.name}이(가) 드러났어요! 돌멩이를 한 번 더 톡! (🔍 돋보기)`);
+      msg(`✨ 반짝! ${item.icon} ${item.name}! 한 번 더 톡! 🔍`);
       if(PH.host && PH.host.say) PH.host.say(`🔨 탕! ${PH.displayName()}아, 돌이 갈라졌어!`, 2100);
       after(320, () => {
         els.friend.classList.remove('hammering');
@@ -248,7 +248,7 @@
     sparks(item.x, item.y, 10, ['✨', '💫', item.icon]);
     PH.sfx.rockBreak();
     showPopup(item, false, '🔍 돋보기로 쏙— 관찰!', 2100);
-    msg(`🔍 돋보기로 쏙— ${item.icon} ${item.name}! 이제 🪨 암석함 넣기 를 눌러 보아요`);
+    msg(`🔍 쏙— ${item.icon} ${item.name}! 🪨 암석함 넣기 를 눌러요`);
     after(780, () => {
       els.friend.classList.remove('inspecting');
       if(state === 'inspect') state = 'ready';
@@ -300,7 +300,7 @@
       refresh();
       const n = ITEMS.filter(i => load().indexOf(i.id) >= 0).length;
       showPopup(item, false, `🪨 암석함에 쏙! (${n}/${TOTAL})`, 1900);
-      msg(`🪨 ${item.icon} ${item.name}을(를) 암석함에 담았어요! (${n}/${TOTAL})`);
+      msg(`🪨 ${item.icon} ${item.name} 암석함에 쏙! (${n}/${TOTAL})`);
       if(PH.host && PH.host.say) PH.host.say(`🪨 ${item.icon} ${item.name}! ${PH.displayName()}아, 최고!`, 2200);
       after(700, () => { if(state === 'collect') state = 'idle'; activeRock = null; flushPending(); });
     });

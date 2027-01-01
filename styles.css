@@ -3109,3 +3109,170 @@ body[data-theme="night"] #screen-entry .foot-credit span{color:#8b78b8;}
 @media (min-width: 981px){
   .art-panel{align-self:flex-start;max-height:calc(100% - 4px);overflow-y:auto;}
 }
+
+/* =========================================================
+   🏡 v7.1 최종 마감 — 입장 제목 · 집 단면도 · 현관/모닥불 자리 ·
+   드레스방 물붓/무대 · 다이닝룸 칼자국/토스트 · 미술방 정리 · 암석 한 화면
+   ========================================================= */
+
+/* ---------- 1) 입장 화면: 루시의 플레이하우스 — 짙은 숲초록 글자 + 크림색 테두리 ---------- */
+.entry-title{
+  color:#2a6646;
+  -webkit-text-stroke:4px #fffdf4;
+  paint-order:stroke fill;
+  text-shadow:
+    0 1px 0 #fffdf4, 0 -1px 0 #fffdf4, 1px 0 0 #fffdf4, -1px 0 0 #fffdf4,
+    1px 1px 0 #fffdf4, -1px 1px 0 #fffdf4, 1px -1px 0 #fffdf4, -1px -1px 0 #fffdf4,
+    0 5px 0 rgba(42,102,70,.25), 0 10px 20px rgba(30,60,40,.30);
+}
+body[data-theme="night"] .entry-title{
+  color:#fff3cf;
+  -webkit-text-stroke:3px #4a3a1c;
+  text-shadow:0 2px 0 #7a5a2a, 0 4px 0 #4a3a1c, 0 8px 22px rgba(0,0,0,.5), 0 0 28px rgba(255,214,130,.55);
+}
+
+/* ---------- 2) 집 단면도: 팻말 3개 나란히 정렬 · 좁은 화면에서도 겹침 0 ---------- */
+.map-scene .room-btn{width:31%;}
+.map-scene .mr-slime{left:17.5%;top:38.2%;}
+.map-scene .mr-keycap{left:50%;top:38.2%;}
+.map-scene .mr-dress{left:82.5%;top:38.2%;}
+.map-scene .mr-art{left:17.5%;top:54.6%;}
+.map-scene .mr-tea{left:50%;top:54.6%;}
+.map-scene .mr-music{left:82.5%;top:54.6%;}
+.map-scene .map-attic{left:50%;top:21.5%;width:37%;}
+.map-scene .mr-snap{left:27.5%;top:70.8%;width:44%;}
+.map-scene .mr-backyard{left:78%;top:88.6%;width:40%;}
+.map-scene .rb-plaque{
+  font-size:clamp(7.6px,2.45cqw,13px);gap:clamp(1px,.9cqw,4px);min-width:0;
+  padding:clamp(2px,.8cqw,4px) clamp(4px,1.9cqw,11px) clamp(1.5px,.7cqw,3px) clamp(2px,.9cqw,4px);
+}
+.map-scene .rb-icon{width:clamp(11px,4cqw,22px);height:clamp(11px,4cqw,22px);font-size:clamp(8px,2.7cqw,15px);flex:none;}
+
+/* 집 단면도 위 ← 현관으로 버튼 (데스크톱) */
+.map-back{flex:none;font-size:12px;padding:6px 11px 5px;line-height:1.1;white-space:nowrap;background:linear-gradient(180deg,#fffdf8,#fff1d8);border-color:rgba(122,82,48,.4);}
+
+@media (max-width: 700px){
+  /* 머리말·환영 배지·여백을 살짝 조여 집 + 친구 줄 + 호스트 루시가 한 화면에 쏙 */
+  #screen-map .map-bar{gap:4px;padding:5px 6px;}
+  #screen-map .brand-mini{font-size:12.5px;}
+  #screen-map .map-back{font-size:10px;padding:4px 7px 3px;box-shadow:0 2px 0 rgba(120,100,70,.16);}
+  #screen-map .map-scroll{padding:4px 0 8px;}
+  #screen-map .map-head{gap:4px;margin-bottom:3px;flex-wrap:nowrap;justify-content:space-between;}
+  #screen-map .map-title{font-size:clamp(12px,3.4vw,15px);white-space:nowrap;}
+  #screen-map .map-welcome{padding:2px 8px 2px 5px;gap:4px;flex:0 1 auto;min-width:0;}
+  #screen-map .mw-pic{height:28px;}
+  #screen-map .mw-text b{font-size:clamp(9.5px,2.7vw,11.5px);white-space:nowrap;}
+  #screen-map .mw-text span{font-size:8px;white-space:nowrap;}
+  #screen-map .dollhouse.map-scene{width:min(94vw, calc((100dvh - 170px) * 9 / 16), 560px);}
+  #screen-map .map-chars{gap:4px;margin-top:5px;flex-wrap:nowrap;width:94vw;justify-content:center;}
+  #screen-map .mc-label{font-size:clamp(11px,3vw,13px);margin-right:0;white-space:nowrap;}
+  #screen-map .char-chip{font-size:clamp(11px,3vw,13px);gap:3px;padding:2px 8px 2px 3px;flex:none;box-shadow:0 2px 0 rgba(120,100,70,.18);}
+  #screen-map .char-chip img{width:24px;height:24px;}
+  #screen-map .mc-host{font-size:clamp(10.5px,2.9vw,12.5px);gap:3px;padding:2px 8px 2px 3px;flex:none;}
+  #screen-map .mc-host img{width:24px;height:24px;}
+  #screen-map .map-credit{margin:4px auto 0;font-size:9px;}
+}
+@media (max-width: 400px){
+  #screen-map .mw-pics{display:none;}
+  #screen-map .map-title{font-size:12.5px;}
+  #screen-map .map-welcome{padding:2px 7px;}
+  #screen-map .mw-text b{font-size:10px;}
+  #screen-map .mw-text span{font-size:7.8px;}
+  #screen-map .brand-mini{font-size:11.5px;}
+  #screen-map .map-back{font-size:9.5px;padding:4px 6px 3px;}
+  #screen-map .bar-sounds{gap:2px;}
+  #screen-map .sound-btn{font-size:10px;padding:4px 5px 3px;}
+  .map-scene .rb-plaque{font-size:clamp(7.2px,2.4cqw,13px);gap:1px;}
+  .map-scene .rb-icon{width:clamp(10px,3.9cqw,22px);height:clamp(10px,3.9cqw,22px);font-size:clamp(7.5px,2.6cqw,15px);}
+}
+
+/* ---------- 3) 현관 · 모닥불: 루시는 늘 왼쪽, 친구는 오른쪽 (서로 바라보게 친구는 살짝 뒤집어요) ---------- */
+.visit-guest .char-look > img{transform:scaleX(-1);}
+.mw-pic.guest .char-look > img{transform:scaleX(-1);}
+.camp-scene .diner-right .char-look > img,
+.camp-scene .diner-right .diner-body > img{transform:scaleX(-1);}
+
+/* ---------- 4) 드레스방: 완성 드레스 무대 — 루시 배지+말풍선은 왼쪽, 드레스 입은 친구는 오른쪽 ---------- */
+@media (max-width: 700px){
+  #screen-dress .dress-stage{display:block;}
+  #screen-dress .stage-curtain{height:7%;}
+  #screen-dress .stage-spotlight{left:auto;right:0;transform:none;width:44%;}
+  #screen-dress .stage-char{position:absolute;left:auto;right:10px;bottom:0;height:82%;margin:0;}
+  #screen-dress #dress-worn{height:74%;}
+  #screen-dress .stage-bubble{
+    left:54px;right:82px;top:50%;transform:translateY(-50%);
+    font-size:10px;line-height:1.22;padding:4px 8px;border-radius:12px;text-align:center;
+    white-space:normal;
+  }
+  #screen-dress .stage-bubble.pop{animation:bubblePopMid .4s cubic-bezier(.3,1.6,.5,1);}
+  #screen-dress .host-corner.host-bl{left:8px;bottom:6px;}
+  #screen-dress .dress-stage .host-face{width:36px;height:36px;}
+  #screen-dress .dress-stage .host-tag{font-size:8.5px;padding:1px 6px 0;}
+  #screen-dress .dress-stage .host-bubble{display:none !important;}
+}
+@keyframes bubblePopMid{
+  0%{transform:translateY(-50%) scale(.85);}
+  60%{transform:translateY(-50%) scale(1.05);}
+  100%{transform:translateY(-50%) scale(1);}
+}
+
+/* ---------- 5) 다이닝룸: 모바일 토스트가 커피 도구 줄을 가리지 않게 위쪽에 띄워요 ---------- */
+@media (max-width: 700px){
+  body[data-screen="tea"] .toast{
+    left:50%;right:auto;top:calc(env(safe-area-inset-top, 0px) + 46px);bottom:auto;
+    transform:translateX(-50%) translateY(-10px);
+    max-width:calc(100vw - 20px);font-size:11.5px;padding:5px 12px;
+  }
+  body[data-screen="tea"] .toast.show{transform:translateX(-50%) translateY(0);}
+}
+
+/* ---------- 6) 미술방: 루시 배지 왼쪽 위 + 자유/따라 그리기 탭만 깔끔하게 ---------- */
+.art-topline{display:flex;align-items:center;justify-content:flex-start;gap:6px;flex-wrap:nowrap;width:100%;padding:0 2px;}
+.art-topline .host-corner.host-tab.art-host{position:relative;left:auto;top:auto;right:auto;bottom:auto;flex:none;align-items:center;padding:0 6px 0 0;margin-right:1px;}
+.art-tabs{display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0;justify-content:flex-start;flex-wrap:nowrap;}
+.art-tabs .da-pair{gap:5px !important;}
+.art-topline .chip{font-size:13px;padding:6px 11px 5px;white-space:nowrap;}
+@media (max-width: 700px){
+  .art-topline{gap:4px;padding:0 1px;}
+  .art-topline .host-corner.host-tab.art-host{padding:0 5px 0 0;}
+  .art-topline .host-face{width:34px;height:34px;}
+  .art-topline .host-tag{display:inline-block;font-size:9px;padding:1px 6px 0;}
+  .art-topline .host-tab .host-bubble{left:-4px;top:auto;bottom:calc(100% + 6px);transform:scale(.85);transform-origin:10% 100%;}
+  .art-topline .host-tab .host-bubble.show{transform:scale(1);}
+  .art-topline .host-tab .host-bubble::after{left:16px;top:auto;bottom:-6px;transform:rotate(45deg);}
+  .art-topline .chip{font-size:12px;padding:5px 9px 4px;}
+  .da-animals{margin-bottom:3px;}
+  .da-bubble{margin:1px 0 4px;padding:4px 5px 4px 9px;font-size:12px;}
+  .da-stage{width:min(100%,380px,calc(100dvh - 285px)) !important;}
+}
+
+/* ---------- 7) 뒷뜰 암석 깨기: 돌 14개 + 2×7 암석함이 한 화면에 (스크롤 0) ---------- */
+@media (max-width: 700px){
+  #yard-nature{padding:46px 6px 6px;gap:4px;}
+  #yard-nature .nt-top{gap:4px;}
+  #yard-nature .nt-msg{font-size:10px;padding:2px 10px;min-height:0;line-height:1.25;max-width:100%;}
+  #yard-nature .nt-scene{width:min(100%,420px,calc(100dvh - 325px));flex:none;}
+  #yard-nature .nt-box{padding:5px 6px 6px;gap:3px;border-radius:16px;}
+  #yard-nature .nt-box-head{gap:4px;}
+  #yard-nature .nt-box-title{font-size:12.5px;}
+  #yard-nature .nt-box-sub{font-size:8.5px;}
+  #yard-nature .nt-box-n{font-size:11.5px;padding:0 7px;}
+  #yard-nature .nt-grid{gap:3px;}
+  #yard-nature .nt-card{padding:3px 1px 2px;border-radius:10px;gap:0;}
+  #yard-nature .nt-card-ico{font-size:14px;}
+  #yard-nature .nt-card b{font-size:7.4px;}
+  #yard-nature .nt-hint{font-size:8.5px;padding:1px 9px;margin-top:0;}
+  #yard-nature .yard-credit{font-size:8px;padding-top:2px;margin-top:0;border-top-width:1px;}
+}
+
+/* v7.1 보정: 아주 낮은 화면(360×636 등)에서는 미술방 루시 말풍선이 위 화면 밖으로 잘리지 않게 배지 오른쪽에 띄워요 */
+@media (max-width: 700px) and (max-height: 760px){
+  .art-topline .host-tab .host-bubble{left:calc(100% + 2px);top:50%;bottom:auto;transform:translateY(-50%) scale(.85);transform-origin:0 50%;}
+  .art-topline .host-tab .host-bubble.show{transform:translateY(-50%) scale(1);}
+  .art-topline .host-tab .host-bubble::after{left:-6px;top:50%;bottom:auto;margin-top:-4px;transform:rotate(135deg);}
+}
+
+/* v7.1 보정: 넓은 화면에서도 지도+친구 줄+호스트 루시+저작권 푸터가 한 화면에 (아래 잘림 0) */
+@media (min-width: 701px){
+  .dollhouse.map-scene{width:min(94vw, calc((100dvh - 245px) * 9 / 16), 560px);}
+}

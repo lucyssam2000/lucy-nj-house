@@ -439,7 +439,10 @@
     }
   }
 
-  /* ---------- 🪣 페인트 붓기 (드레스 안을 한 번에 콕! 채우기) ---------- */
+  /* ---------- 🪣 페인트 붓기 (진짜 물붓 플러드필) ----------
+     아이가 직접 그린 닫힌 선(소매·주머니·하트·깃 등) 안쪽을 경계로 삼아
+     그 안의 빈 픽셀을 모두 채워요. 선이 없어 캔버스 밖으로 새면,
+     점선 드레스 윤곽 안쪽만 채우는 예전 방식으로 부드럽게 이어져요. */
   let fillMask = null;
   function getFillMask(Wc, Hc){
     if(fillMask && fillMask.width === Wc && fillMask.height === Hc) return fillMask;
@@ -454,47 +457,78 @@
   }
   function floodFillAt(lx, ly){
     if(!drawCanvas) return false;
+    const ctx = drawCanvas.getContext('2d');
     const Wc = drawCanvas.width, Hc = drawCanvas.height;
     const px = Math.round(lx * SCALE), py = Math.round(ly * SCALE);
     if(px < 0 || py < 0 || px >= Wc || py >= Hc) return false;
-    const maskCv = getFillMask(Wc, Hc);
-    const md = maskCv.getContext('2d').getImageData(0, 0, Wc, Hc).data;     // 드레스 안쪽 마스크
-    const dd = drawCanvas.getContext('2d').getImageData(0, 0, Wc, Hc).data; // 지금까지 그린 것
-    const inDress = (x, y) => x >= 0 && y >= 0 && x < Wc && y < Hc && md[(y * Wc + x) * 4 + 3] > 128;
-    const isEmpty = (x, y) => dd[(y * Wc + x) * 4 + 3] < 24;
-    let sx = -1, sy = -1;
-    if(inDress(px, py) && isEmpty(px, py)){ sx = px; sy = py; }
-    else {
-      const maxR = Math.round(80 * SCALE), step = Math.round(3 * SCALE);
-      outer: for(let r = step; r <= maxR; r += step){
-        for(let a = 0; a < 20; a++){
-          const ang = (a / 20) * Math.PI * 2;
-          const x = Math.round(px + Math.cos(ang) * r), y = Math.round(py + Math.sin(ang) * r);
-          if(inDress(x, y) && isEmpty(x, y)){ sx = x; sy = y; break outer; }
+    const dd = ctx.getImageData(0, 0, Wc, Hc).data;   // 지금까지 그린 캔버스
+    const EMPTY = 24;                                 // 이보다 투명하면 '빈 곳'
+    const isEmpty = (x, y) => x >= 0 && y >= 0 && x < Wc && y < Hc && dd[(y * Wc + x) * 4 + 3] < EMPTY;
+    const stack = new Int32Array(Wc * Hc);
+
+    // 누른 자리에서 가장 가까운 빈 픽셀 찾기 (그린 선 위를 눌렀을 때도 잘 채워지게)
+    function nearestEmpty(px0, py0, insideMaskOnly){
+      const md = insideMaskOnly ? getFillMask(Wc, Hc).getContext('2d').getImageData(0, 0, Wc, Hc).data : null;
+      const ok = (x, y) => isEmpty(x, y) && (!md || md[(y * Wc + x) * 4 + 3] > 128);
+      if(ok(px0, py0)) return [px0, py0];
+      const maxR = Math.round((insideMaskOnly ? 90 : 60) * SCALE), step = 3;
+      for(let r = step; r <= maxR; r += step){
+        const n = Math.max(10, Math.round(r * 0.85));
+        for(let a = 0; a < n; a++){
+          const ang = (a / n) * Math.PI * 2;
+          const x = Math.round(px0 + Math.cos(ang) * r), y = Math.round(py0 + Math.sin(ang) * r);
+          if(x >= 0 && y >= 0 && x < Wc && y < Hc && ok(x, y)) return [x, y];
         }
       }
+      return null;
     }
-    if(sx < 0) return false;
+
+    // 시작점에서 연결된 빈 픽셀을 채워요. (maskData 가 있으면 그 안쪽만)
+    // → { visited, count, leaked }  leaked = 캔버스 가장자리까지 샜다
+    function flood(sx, sy, maskData){
+      const visited = new Uint8Array(Wc * Hc);
+      let sp = 0, count = 0, leaked = false;
+      const start = sy * Wc + sx;
+      visited[start] = 1; stack[sp++] = start;
+      const ok = (n) => !visited[n] && dd[n * 4 + 3] < EMPTY && (!maskData || maskData[n * 4 + 3] > 128);
+      while(sp > 0){
+        const idx = stack[--sp];
+        const x = idx % Wc, y = (idx / Wc) | 0;
+        count++;
+        if(!maskData && (x === 0 || y === 0 || x === Wc - 1 || y === Hc - 1)){ leaked = true; break; }
+        if(x > 0){ const n = idx - 1; if(ok(n)){ visited[n] = 1; stack[sp++] = n; } }
+        if(x < Wc - 1){ const n = idx + 1; if(ok(n)){ visited[n] = 1; stack[sp++] = n; } }
+        if(y > 0){ const n = idx - Wc; if(ok(n)){ visited[n] = 1; stack[sp++] = n; } }
+        if(y < Hc - 1){ const n = idx + Wc; if(ok(n)){ visited[n] = 1; stack[sp++] = n; } }
+      }
+      return { visited: leaked ? null : visited, count, leaked };
+    }
+
+    let filled = null;
+    // ① 먼저 진짜 물붓: 아이가 그린 선을 벽으로 삼아 닫힌 영역을 채워요
+    const s1 = nearestEmpty(px, py, false);
+    if(s1){
+      const r1 = flood(s1[0], s1[1], null);
+      if(!r1.leaked && r1.count >= 20) filled = r1.visited;
+    }
+    // ② 선이 아직 없거나 열려 있어 캔버스 밖으로 샌 경우 → 점선 드레스 윤곽 안쪽을 채워요
+    if(!filled){
+      const s2 = nearestEmpty(px, py, true);
+      if(s2){
+        const md = getFillMask(Wc, Hc).getContext('2d').getImageData(0, 0, Wc, Hc).data;
+        const r2 = flood(s2[0], s2[1], md);
+        if(r2.count >= 30) filled = r2.visited;
+      }
+    }
+    if(!filled) return false;
+
     const rgb = PH.hexToRgb(color);
     const out = new ImageData(Wc, Hc);
     const od = out.data;
-    const visited = new Uint8Array(Wc * Hc);
-    const stack = new Int32Array(Wc * Hc);
-    let sp = 0;
-    const start = sy * Wc + sx;
-    visited[start] = 1; stack[sp++] = start;
-    let count = 0;
-    while(sp > 0){
-      const idx = stack[--sp];
-      const x = idx % Wc, y = (idx / Wc) | 0;
-      od[idx * 4] = rgb[0]; od[idx * 4 + 1] = rgb[1]; od[idx * 4 + 2] = rgb[2]; od[idx * 4 + 3] = 255;
-      count++;
-      if(x > 0){ const n = idx - 1; if(!visited[n] && md[n * 4 + 3] > 128 && dd[n * 4 + 3] < 24){ visited[n] = 1; stack[sp++] = n; } }
-      if(x < Wc - 1){ const n = idx + 1; if(!visited[n] && md[n * 4 + 3] > 128 && dd[n * 4 + 3] < 24){ visited[n] = 1; stack[sp++] = n; } }
-      if(y > 0){ const n = idx - Wc; if(!visited[n] && md[n * 4 + 3] > 128 && dd[n * 4 + 3] < 24){ visited[n] = 1; stack[sp++] = n; } }
-      if(y < Hc - 1){ const n = idx + Wc; if(!visited[n] && md[n * 4 + 3] > 128 && dd[n * 4 + 3] < 24){ visited[n] = 1; stack[sp++] = n; } }
+    for(let i = 0; i < Wc * Hc; i++){
+      if(!filled[i]) continue;
+      od[i * 4] = rgb[0]; od[i * 4 + 1] = rgb[1]; od[i * 4 + 2] = rgb[2]; od[i * 4 + 3] = 255;
     }
-    if(count < 30) return false;
     const layer = document.createElement('canvas'); layer.width = Wc; layer.height = Hc;
     const lg = layer.getContext('2d');
     lg.putImageData(out, 0, 0);
@@ -542,10 +576,10 @@
       const ok = floodFillAt(p.x, p.y);
       if(ok){
         PH.sfx.bubble(); PH.sfx.plink();
-        setBubble('페인트가 보들보들! 다른 빈 곳도 톡 눌러 칠해 보아요 🪣');
+        setBubble('페인트가 보들보들! 그린 선 안쪽도 톡 눌러 칠해 보아요 🪣');
       } else {
         PH.sfx.popSoft();
-        PH.toast('드레스 안의 빈 곳을 톡 눌러 주세요 🪣');
+        PH.toast('빈 곳이나 그린 선 안쪽을 톡 눌러 주세요 🪣');
       }
       return;
     }
