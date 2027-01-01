@@ -333,6 +333,81 @@
     return c;
   };
 
+  /* =========================================================
+     🪣 페인트 붓기 공용 헬퍼 (v7.2) — 드레스방과 똑같은 MS-Paint 플러드필
+     · 누른 자리에서 가장 가까운 빈(투명) 픽셀을 찾아
+     · 그린 선을 벽으로 삼아 4방향으로 연결된 빈 픽셀을 모두 칠한 레이어 캔버스를 돌려줘요.
+     · opts.scale = 논리좌표→캔버스 픽셀 배율, opts.minCount = 최소 칠할 픽셀 수
+     ========================================================= */
+  PH.floodFillLayer = function(canvas, lx, ly, hex, opts){
+    opts = opts || {};
+    if(!canvas) return null;
+    const S = opts.scale || 1;
+    const ctx = canvas.getContext('2d');
+    const Wc = canvas.width, Hc = canvas.height;
+    const px = Math.round(lx * S), py = Math.round(ly * S);
+    if(px < 0 || py < 0 || px >= Wc || py >= Hc) return null;
+    const dd = ctx.getImageData(0, 0, Wc, Hc).data;   // 지금까지 그린 캔버스
+    const EMPTY = 24;                                 // 이보다 투명하면 '빈 곳'
+    const isEmpty = (x, y) => x >= 0 && y >= 0 && x < Wc && y < Hc && dd[(y * Wc + x) * 4 + 3] < EMPTY;
+    const stack = new Int32Array(Wc * Hc);
+
+    // 누른 자리에서 가장 가까운 빈 픽셀 찾기 (그린 선 위를 눌렀을 때도 잘 채워지게)
+    function nearestEmpty(px0, py0){
+      if(isEmpty(px0, py0)) return [px0, py0];
+      const maxR = Math.round(60 * S), step = 3;
+      for(let r = step; r <= maxR; r += step){
+        const n = Math.max(10, Math.round(r * 0.85));
+        for(let a = 0; a < n; a++){
+          const ang = (a / n) * Math.PI * 2;
+          const x = Math.round(px0 + Math.cos(ang) * r), y = Math.round(py0 + Math.sin(ang) * r);
+          if(isEmpty(x, y)) return [x, y];
+        }
+      }
+      return null;
+    }
+
+    const s0 = nearestEmpty(px, py);
+    if(!s0) return null;
+    const visited = new Uint8Array(Wc * Hc);
+    let sp = 0, count = 0;
+    const start = s0[1] * Wc + s0[0];
+    visited[start] = 1; stack[sp++] = start;
+    const ok = (n) => !visited[n] && dd[n * 4 + 3] < EMPTY;
+    while(sp > 0){
+      const idx = stack[--sp];
+      const x = idx % Wc, y = (idx / Wc) | 0;
+      count++;
+      if(x > 0){ const n = idx - 1; if(ok(n)){ visited[n] = 1; stack[sp++] = n; } }
+      if(x < Wc - 1){ const n = idx + 1; if(ok(n)){ visited[n] = 1; stack[sp++] = n; } }
+      if(y > 0){ const n = idx - Wc; if(ok(n)){ visited[n] = 1; stack[sp++] = n; } }
+      if(y < Hc - 1){ const n = idx + Wc; if(ok(n)){ visited[n] = 1; stack[sp++] = n; } }
+    }
+    if(count < (opts.minCount == null ? 20 : opts.minCount)) return null;
+
+    const rgb = PH.hexToRgb(hex);
+    const out = new ImageData(Wc, Hc);
+    const od = out.data;
+    for(let i = 0; i < Wc * Hc; i++){
+      if(!visited[i]) continue;
+      od[i * 4] = rgb[0]; od[i * 4 + 1] = rgb[1]; od[i * 4 + 2] = rgb[2]; od[i * 4 + 3] = 255;
+    }
+    const layer = document.createElement('canvas'); layer.width = Wc; layer.height = Hc;
+    const lg = layer.getContext('2d');
+    lg.putImageData(out, 0, 0);
+    // 실크처럼 은은한 광택 한 겹 (칠한 부분에만)
+    lg.save();
+    lg.globalCompositeOperation = 'source-atop';
+    const g = lg.createLinearGradient(0, 0, Wc * 0.35, Hc);
+    g.addColorStop(0, 'rgba(255,255,255,.22)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0)');
+    g.addColorStop(1, 'rgba(70,40,90,.10)');
+    lg.fillStyle = g;
+    lg.fillRect(0, 0, Wc, Hc);
+    lg.restore();
+    return layer;
+  };
+
   PH.DrawBoard = DrawBoard;
   PH.star4 = star4;
 })();

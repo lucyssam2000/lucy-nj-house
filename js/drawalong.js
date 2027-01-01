@@ -25,6 +25,8 @@ var css=''
 +'.da-color.on{box-shadow:0 0 0 3px #5a9d76;transform:scale(1.1)}'
 +'.da-tools{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;margin-top:2px}'
 +'.da-tools .da-btn{font-size:11.5px;padding:4px 8px 3px}'
++'@media (max-width:700px){.da-tools{gap:2px}.da-tools .da-btn{margin:0;font-size:10px;padding:3px 5px 2px}}'
++'@media (max-width:380px){.da-tools .da-btn{font-size:9.4px;padding:3px 4px 2px}}'
 +'.da-msg{font-size:11.5px;color:#8a5a33;font-weight:700;margin-top:3px;min-height:14px}'
 /* 🖌️ 따라 그리기 모드: 미술방 그림판·도구 패널을 잠시 숨겨 한 화면에 쏙! */
 +'#screen-art.da-mode .art-canvas-wrap,#screen-art.da-mode .art-panel{display:none !important}'
@@ -113,7 +115,7 @@ var ANIMALS={
   ['팔·다리·꼬리를 그려요',function(g){L(g,205,430,160,470);E(g,250,520,32,22);E(g,350,520,32,22);g.beginPath();g.moveTo(420,465);g.quadraticCurveTo(500,470,520,395);g.stroke();}]]}
 };
 var KEYS=Object.keys(ANIMALS);
-var cur='bear',step=0,done=false,color='#5b3a29',size=7,drawing=false,last=null,els={};
+var cur='bear',step=0,done=false,color='#5b3a29',size=7,drawing=false,last=null,mode='pen',undoStack=[],els={};
 
 function guide(){
  var g=els.guide.getContext('2d');g.clearRect(0,0,600,600);
@@ -138,7 +140,8 @@ function say(){
  guide();
 }
 function resetDa(){
- cur='bear'; step=0; done=false;
+ cur='bear'; step=0; done=false; mode='pen'; undoStack=[];
+ updateToolUI();
  if(els.draw){ var g=els.draw.getContext('2d'); g.clearRect(0,0,600,600); }
  if(els.wrap){
   els.wrap.querySelectorAll('[data-animal]').forEach(function(x){ x.classList.toggle('on', x.dataset.animal===cur); });
@@ -147,6 +150,38 @@ function resetDa(){
  say();
 }
 function pos(e){var r=els.draw.getBoundingClientRect();return{x:(e.clientX-r.left)*600/r.width,y:(e.clientY-r.top)*600/r.height};}
+function updateToolUI(){
+ if(!els.wrap) return;
+ els.wrap.querySelectorAll('.da-tools [data-act]').forEach(function(b){
+  var act=b.getAttribute('data-act');
+  b.classList.toggle('on', act==='fill'?mode==='fill' : act==='pen-med'?mode==='pen' : false);
+ });
+}
+function pushUndo(){
+ if(!els.draw) return;
+ var g=els.draw.getContext('2d');
+ undoStack.push(g.getImageData(0,0,600,600));
+ if(undoStack.length>14) undoStack.shift();
+}
+function undoDraw(){
+ if(!undoStack.length){ if(els.msg) els.msg.textContent='되돌릴 것이 없어요'; return false; }
+ var snap=undoStack.pop();
+ var g=els.draw.getContext('2d');
+ g.save(); g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation='source-over'; g.putImageData(snap,0,0); g.restore();
+ if(els.msg) els.msg.textContent='쓱— 되돌렸어요 ↩️';
+ if(window.PH && PH.sfx) PH.sfx.popSoft();
+ return true;
+}
+function fillAt(p){
+ var layer=window.PH && PH.floodFillLayer ? PH.floodFillLayer(els.draw,p.x,p.y,color,{scale:1,minCount:16}) : null;
+ if(!layer){ if(window.PH && PH.sfx) PH.sfx.popSoft(); if(els.msg) els.msg.textContent='그린 선 안쪽을 톡 눌러 주세요 🪣'; return false; }
+ pushUndo();
+ var g=els.draw.getContext('2d');
+ g.save(); g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation='source-over'; g.drawImage(layer,0,0); g.restore();
+ if(window.PH && PH.sfx){ PH.sfx.bubble(); PH.sfx.plink(); }
+ if(els.msg) els.msg.textContent='페인트가 보들보들! 🪣';
+ return true;
+}
 function composite(){
  var c=document.createElement('canvas');c.width=c.height=600;var g=c.getContext('2d');
  g.fillStyle='#ffffff';g.fillRect(0,0,600,600);g.drawImage(els.draw,0,0);return c;
@@ -160,8 +195,9 @@ function buildPanel(){
  +'<div class="da-stage"><canvas width="600" height="600" class="da-guide"></canvas><canvas width="600" height="600" class="da-draw"></canvas></div>'
  +'<div class="da-colors">'+colors.map(function(c){return '<button type="button" aria-label="색 '+c+'" class="da-color" data-color="'+c+'" style="background:'+c+'"></button>';}).join('')+'</div>'
  +'<div class="da-tools"><button type="button" class="da-btn" data-act="thin">얇게</button><button type="button" class="da-btn" data-act="thick">굵게</button>'
- +'<button type="button" class="da-btn" data-act="erase">지우개</button><button type="button" class="da-btn" data-act="clear">모두 지우기</button>'
- +'<button type="button" class="da-btn" data-act="save">💾 PNG 저장</button></div>'
+ +'<button type="button" class="da-btn" data-act="erase">지우개</button><button type="button" class="da-btn" data-act="fill">🪣 페인트 붓기</button>'
+ +'<button type="button" class="da-btn" data-act="undo">↩️ 되돌리기</button><button type="button" class="da-btn" data-act="clear">다 지우기</button>'
+ +'<button type="button" class="da-btn" data-act="save">💾 PNG</button></div>'
  +'<div class="da-msg"></div></div>';
  wrap.innerHTML=html;
  els.wrap=wrap;
@@ -170,13 +206,15 @@ function buildPanel(){
  els.stepText=wrap.querySelector('.da-step-text');
  els.guide=wrap.querySelector('.da-guide');els.draw=wrap.querySelector('.da-draw');
  els.next=wrap.querySelector('[data-act="next"]');els.msg=wrap.querySelector('.da-msg');
- wrap.querySelectorAll('[data-animal]').forEach(function(b){b.onclick=function(){cur=b.dataset.animal;step=0;done=false;els.draw.getContext('2d').clearRect(0,0,600,600);wrap.querySelectorAll('[data-animal]').forEach(function(x){x.classList.toggle('on',x===b);});say();};});
+ wrap.querySelectorAll('[data-animal]').forEach(function(b){b.onclick=function(){cur=b.dataset.animal;step=0;done=false;undoStack=[];els.draw.getContext('2d').clearRect(0,0,600,600);wrap.querySelectorAll('[data-animal]').forEach(function(x){x.classList.toggle('on',x===b);});say();};});
  var firstAn=wrap.querySelector('[data-animal="'+cur+'"]'); if(firstAn) firstAn.classList.add('on');
  wrap.querySelectorAll('.da-color').forEach(function(b){b.onclick=function(){color=b.dataset.color;wrap.querySelectorAll('.da-color').forEach(function(x){x.classList.toggle('on',x===b);});};});
- wrap.querySelector('[data-act="thin"]').onclick=function(){size=4;};
- wrap.querySelector('[data-act="thick"]').onclick=function(){size=14;};
- wrap.querySelector('[data-act="erase"]').onclick=function(){color='#ffffff';};
- wrap.querySelector('[data-act="clear"]').onclick=function(){els.draw.getContext('2d').clearRect(0,0,600,600);};
+ wrap.querySelector('[data-act="thin"]').onclick=function(){size=4;mode='pen';updateToolUI();};
+ wrap.querySelector('[data-act="thick"]').onclick=function(){size=14;mode='pen';updateToolUI();};
+ wrap.querySelector('[data-act="erase"]').onclick=function(){color='#ffffff';mode='pen';wrap.querySelectorAll('.da-color').forEach(function(x){x.classList.remove('on');});updateToolUI();};
+ wrap.querySelector('[data-act="fill"]').onclick=function(){mode='fill';updateToolUI();if(els.msg) els.msg.textContent='색을 고르고 선 안쪽을 톡! 🪣';if(window.PH && PH.sfx) PH.sfx.tick();};
+ wrap.querySelector('[data-act="undo"]').onclick=undoDraw;
+ wrap.querySelector('[data-act="clear"]').onclick=function(){pushUndo();var g=els.draw.getContext('2d');g.clearRect(0,0,600,600);if(window.PH && PH.sfx) PH.sfx.swoosh();};
  els.next.onclick=function(){
   if(done){step=0;done=false;els.draw.getContext('2d').clearRect(0,0,600,600);}
   else if(step>=ANIMALS[cur].steps.length-1){done=true;}
@@ -189,7 +227,7 @@ function buildPanel(){
   els.msg.textContent='그림을 저장했어요! 💾';
  };
  var g=els.draw.getContext('2d');g.lineCap='round';g.lineJoin='round';
- els.draw.addEventListener('pointerdown',function(e){drawing=true;last=pos(e);try{els.draw.setPointerCapture(e.pointerId);}catch(err){}});
+ els.draw.addEventListener('pointerdown',function(e){if(mode==='fill'){e.preventDefault();fillAt(pos(e));return;}pushUndo();drawing=true;last=pos(e);try{els.draw.setPointerCapture(e.pointerId);}catch(err){}});
  els.draw.addEventListener('pointermove',function(e){if(!drawing)return;var p=pos(e);g.strokeStyle=color;g.lineWidth=size;g.beginPath();g.moveTo(last.x,last.y);g.lineTo(p.x,p.y);g.stroke();last=p;});
  ['pointerup','pointercancel'].forEach(function(ev){els.draw.addEventListener(ev,function(){drawing=false;});});
  els.draw.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});
@@ -243,5 +281,5 @@ function inject(){
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', inject);
 else inject();
-window.DRAWALONG={ inject:inject, toggle:toggleDa, close:closeDa, reset:resetDa, get open(){ return !!(els.wrap && !els.wrap.hidden); }, get animal(){ return cur; }, get step(){ return step; }, get total(){ return KEYS.length; }, ANIMALS:ANIMALS };
+window.DRAWALONG={ inject:inject, toggle:toggleDa, close:closeDa, reset:resetDa, fillAt:function(x,y){ return fillAt({x:x,y:y}); }, undo:undoDraw, get mode(){ return mode; }, get open(){ return !!(els.wrap && !els.wrap.hidden); }, get animal(){ return cur; }, get step(){ return step; }, get total(){ return KEYS.length; }, ANIMALS:ANIMALS };
 })();

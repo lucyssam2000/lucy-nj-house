@@ -1,5 +1,5 @@
 /* =========================================================
-   🏡 루시의 플레이하우스 — main.js
+   🏡 루시의 뉴저지 하얀 집 — main.js
    입장 화면 · 놀러 오기(이름 쓰고 게스트 선택) · 맵 환영 배지 · 문 열고 들어가기
    ========================================================= */
 (function(){
@@ -11,7 +11,7 @@
   function updateWelcome(){
     const title = $id('map-welcome-title');
     const sub = $id('map-welcome-sub');
-    if(title) title.textContent = `${PH.displayName()}님, 루시네 집에 어서 와요!`;
+    if(title) title.textContent = `${PH.displayName()}님, 루시의 뉴저지 하얀 집에 어서 와요!`;
     if(sub) sub.textContent = `같이 노는 친구 ${PH.chars[PH.state.char].name} · 호스트 루시`;
   }
 
@@ -216,5 +216,5 @@
   });
 
   // 디버그/검증 도우미
-  PH.version = '7.1.0';
+  PH.version = '7.2.0';
 })();

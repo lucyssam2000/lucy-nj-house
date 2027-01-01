@@ -542,8 +542,10 @@
     c.restore();
   }
 
+  let lastWmFrozen = null;
   function render(){
     if(!ctx) return;
+    if(lastWmFrozen !== !!S.frozen){ lastWmFrozen = !!S.frozen; updateWmHole(); }
     if(bdDirty || !bdImg){ renderBackdrop(); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -903,6 +905,37 @@
   /* ---------- 뷰파인더 크기 맞춤 (한 화면에 쏙!) ---------- */
   let fitRaf = 0;
   function isWideLayout(){ return !!(window.matchMedia && window.matchMedia('(min-width: 981px)').matches); }
+  /* 💧 은은한 워터마크(@lucy_ssam_2000)가 폴라로이드 사진 프레임 안 얼굴 위로 지나가지 않게
+     화면의 사진 프레임 영역만 뚫어 둬요 (흰 폴라로이드 아래 여백과 바깥 배경에는 그대로 남아요) */
+  function updateWmHole(){
+    if(!cardEl) return;
+    const root = document.documentElement.style;
+    const r = cardEl.getBoundingClientRect();
+    if(r.width < 20 || r.height < 20){
+      root.setProperty('--wm-hx1','0px'); root.setProperty('--wm-hx2','0px');
+      root.setProperty('--wm-hy1','0px'); root.setProperty('--wm-hy2','0px');
+      return;
+    }
+    // 찍기 전(라이브 뷰파인더)에는 카드 전체가 사진, 찍은 뒤 폴라로이드는
+    // 캔버스(900×1125) 안의 사진 프레임(fx=40..860, fy=34..(1125-34-116))만 뚫어요
+    const frozen = !!(S.frozen && subjectCanvas);
+    const x1 = frozen ? r.left + r.width * (40 / 900) : r.left;
+    const x2 = frozen ? r.left + r.width * ((900 - 40) / 900) : r.right;
+    const y1 = frozen ? r.top + r.height * (34 / 1125) : r.top;
+    const y2 = frozen ? r.top + r.height * ((1125 - 34 - 116) / 1125) : r.bottom;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const cx1 = Math.max(0, Math.min(vw, x1)), cx2 = Math.max(0, Math.min(vw, x2));
+    const cy1 = Math.max(0, Math.min(vh, y1)), cy2 = Math.max(0, Math.min(vh, y2));
+    if(cx2 - cx1 < 8 || cy2 - cy1 < 8){
+      root.setProperty('--wm-hx1','0px'); root.setProperty('--wm-hx2','0px');
+      root.setProperty('--wm-hy1','0px'); root.setProperty('--wm-hy2','0px');
+      return;
+    }
+    root.setProperty('--wm-hx1', cx1.toFixed(1) + 'px');
+    root.setProperty('--wm-hx2', cx2.toFixed(1) + 'px');
+    root.setProperty('--wm-hy1', cy1.toFixed(1) + 'px');
+    root.setProperty('--wm-hy2', cy2.toFixed(1) + 'px');
+  }
   function layoutSnap(){
     if(!stageEl || !cardEl) return;
     // 모바일은 CSS(aspect-ratio 4/5 · width min(100%,338px))가 카드 크기를 정해요.
@@ -910,6 +943,7 @@
     if(!isWideLayout()){
       cardEl.style.width = '';
       cardEl.style.height = '';
+      updateWmHole();
       return;
     }
     const r = stageEl.getBoundingClientRect();
@@ -923,10 +957,11 @@
     if(w > availW){ w = availW; h = w / 0.8; }
     cardEl.style.width = Math.floor(w) + 'px';
     cardEl.style.height = Math.floor(h) + 'px';
+    updateWmHole();
   }
   function scheduleLayout(){
     if(fitRaf) return;
-    fitRaf = requestAnimationFrame(() => { fitRaf = 0; layoutSnap(); });
+    fitRaf = requestAnimationFrame(() => { fitRaf = 0; layoutSnap(); updateWmHole(); });
   }
 
   function init(){
@@ -976,6 +1011,9 @@
     }
     window.addEventListener('resize', () => { if(PH.current === 'snap') scheduleLayout(); });
     window.addEventListener('orientationchange', () => { if(PH.current === 'snap') setTimeout(scheduleLayout, 150); });
+    const snapBody = document.querySelector('#screen-snap .snap-body');
+    if(snapBody) snapBody.addEventListener('scroll', updateWmHole, { passive: true });
+    window.addEventListener('scroll', updateWmHole, { passive: true });
 
     restore();
     syncAllUI();
@@ -1001,6 +1039,7 @@
       scheduleLayout();
       setTimeout(scheduleLayout, 80);
       setTimeout(scheduleLayout, 240);
+      setTimeout(updateWmHole, 0);
       requestAnimationFrame(loop);
     },
     onLeave(){
@@ -1014,6 +1053,7 @@
   PH.snap = {
     state: S,
     layout: layoutSnap,
+    updateWmHole,
     debug: {
       render, buildExportCanvas, setSource, setBg, setBokeh, setFilter, clearShot, shoot, doCapture,
       loadAI, makeCut, updateCutFromUpload, rebuildSticker, setCutout, setSticker, AI

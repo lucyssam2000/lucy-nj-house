@@ -15,7 +15,8 @@
     thin:   { type:'pen',    size:4 },
     med:    { type:'pen',    size:10 },
     thick:  { type:'pen',    size:22 },
-    eraser: { type:'eraser', size:24 }
+    eraser: { type:'eraser', size:24 },
+    fill:   { type:'fill',   size:0 }
   };
 
   let wrap, bgCanvas, drawCanvas, work, topline;
@@ -47,7 +48,7 @@
     g.font = '400 22px Jua, Pretendard, sans-serif';
     g.textAlign = 'right';
     g.fillStyle = 'rgba(150,120,90,.55)';
-    g.fillText('🏡 루시의 플레이하우스', w - 30, h - 26);
+    g.fillText('🏡 루시의 뉴저지 하얀 집', w - 30, h - 26);
   }
   function drawBg(){
     if(!bgCanvas) return;
@@ -183,7 +184,7 @@
     const dataUrl = c.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = dataUrl;
-    a.download = `루시의플레이하우스_그림_${PH.fileStamp()}.png`;
+    a.download = `루시의_뉴저지_하얀_집_그림_${PH.fileStamp()}.png`;
     a.style.display = 'none';
     document.body.appendChild(a);
     a.click();
@@ -221,6 +222,18 @@
     e.preventDefault();
     PH.sound.ensure();
     const p = getCanvasPoint(e);
+    // 🪣 페인트 붓기 — 드레스방과 똑같은 플러드필로 그린 선 안쪽을 한 번에 칠해요 (되돌리기 스냅샷 포함)
+    if(brushKey === 'fill'){
+      const layer = PH.floodFillLayer(drawCanvas, p.x, p.y, color, { scale: SCALE, minCount: 20 });
+      if(layer){
+        board.addLayer(layer, AW, AH);
+        PH.sfx.bubble(); PH.sfx.plink();
+      } else {
+        PH.sfx.popSoft();
+        PH.toast('빈 곳이나 그린 선 안쪽을 톡 눌러 주세요 🪣');
+      }
+      return;
+    }
     drawing = true; drawPointer = e.pointerId;
     try{ drawCanvas.setPointerCapture(e.pointerId); }catch(err){}
     const b = BRUSHES[brushKey];
