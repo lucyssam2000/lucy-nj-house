@@ -3104,3 +3104,8 @@ body[data-theme="night"] #screen-entry .foot-credit span{color:#8b78b8;}
 @media (min-width: 981px){
   .music-panel{align-self:stretch;justify-content:center;}
 }
+
+/* v7.0 보정: 넓은 화면에서 미술방 도구 카드가 내용만큼만 (아래 빈 공간 없이) */
+@media (min-width: 981px){
+  .art-panel{align-self:flex-start;max-height:calc(100% - 4px);overflow-y:auto;}
+}
