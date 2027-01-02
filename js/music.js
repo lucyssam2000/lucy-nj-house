@@ -862,6 +862,15 @@
     inited = true;
   });
 
+  // 🔇 v7.4 — 앱 숨김·종료(silenceAll) 때 라디오·노래방·계절 앰비언트까지 전부 즉시 정지
+  PH.sound.onSilence(function(){
+    if(radioOn) stopRadio(true);
+    if(K.playing) stopKaraoke(true);
+    if(K.micOn || K.micState !== 'off') stopMic();
+    Amb.stop();
+    if(bossa){ try{ bossa.pause(); bossa.currentTime = 0; }catch(e){} }
+  });
+
   PH.rooms.music = {
     onEnter(){
       if(!inited) return;

@@ -234,22 +234,26 @@
 
   /* ---------- 사운드 (🎵 음악 · 🔊 효과음 완전 분리) ---------- */
   const Sound = PH.sound = {
-    sfxOn: true,        // 효과음 (클리커·슬라임·악기·버튼)
-    musicOn: true,      // 음악 (집 BGM · 라디오 보사노바)
+    // 🔇 v7.4 — 모든 앱은 소리 OFF에서 시작 (사용자가 직접 켤 때만)
+    sfxOn: false,       // 효과음 (클리커·슬라임·악기·버튼)
+    musicOn: false,     // 음악 (집 BGM · 라디오 보사노바)
     duck: false,        // 라디오 재생 중 집 BGM 일시정지
     ctx: null,
     master: null,       // 효과음 출력 gain
+    masterBase: 1.0,
     bgm: null,
     bgmVol: 0.16,       // 집 BGM 기본 볼륨 (은은하게)
     _noise: null,
     musicListeners: [],
+    stoppers: [],       // 소리 OFF·앱 숨김 시 즉시 멈출 루프(효과음 계열)
+    silenceHooks: [],   // 앱 숨김·종료 시 추가로 멈출 것(라디오·노래방 등)
     init(){
       if(this.ctx) return this.ctx;
       const AC = window.AudioContext || window.webkitAudioContext;
       if(!AC) return null;
       this.ctx = new AC();
       this.master = this.ctx.createGain();
-      this.master.gain.value = 1.0;
+      this.master.gain.value = this.masterBase;
       // 부드러운 리미터(컴프레서) — 효과음을 크게 올려도 찌그러지지 않고 또렷하게!
       try{
         const comp = this.ctx.createDynamicsCompressor();
@@ -272,7 +276,8 @@
     },
     ensure(){
       const c = this.init();
-      if(c && c.state === 'suspended') c.resume().catch(()=>{});
+      // 🔇 v7.4 — 소리·음악이 모두 OFF면 깨우지 않는다
+      if(c && c.state === 'suspended' && (this.sfxOn || this.musicOn)) c.resume().catch(()=>{});
       return c;
     },
     noiseBuffer(){
@@ -286,10 +291,53 @@
       return buf;
     }
   };
-  // 구버전 'sound' 키와 호환: 처음엔 둘 다 같은 값에서 시작
-  const legacySound = PH.store.get('sound', true) !== false;
-  Sound.sfxOn = PH.store.get('sfx', legacySound) !== false;
-  Sound.musicOn = PH.store.get('music', legacySound) !== false;
+  // 🔇 v7.4 — 이전에 저장된 '켬' 상태는 무시한다. 페이지를 열면 늘 소리 OFF로 시작.
+  Sound.sfxOn = false;
+  Sound.musicOn = false;
+
+  /* ---------- 🔇 v7.4 — 모든 소리 즉시 정지 도우미 ---------- */
+  Sound.addStopper = function(fn){
+    if(typeof fn === 'function' && this.stoppers.indexOf(fn) < 0) this.stoppers.push(fn);
+  };
+  Sound.onSilence = function(fn){
+    if(typeof fn === 'function' && this.silenceHooks.indexOf(fn) < 0) this.silenceHooks.push(fn);
+  };
+  Sound.stopAllLoops = function(){
+    this.stoppers.slice().forEach(fn => { try{ fn(); }catch(e){ console.error(e); } });
+  };
+  Sound.muteMaster = function(v){
+    if(!this.ctx || !this.master) return;
+    try{
+      const t = this.ctx.currentTime;
+      this.master.gain.cancelScheduledValues(t);
+      this.master.gain.setValueAtTime(v, t);
+      this.master.gain.value = v;
+    }catch(e){}
+  };
+  Sound.suspendCtx = function(){
+    try{ if(this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }catch(e){}
+  };
+  // 🔇 앱을 나가거나 숨기거나 닫을 때: <audio>·라디오·노래방·앰비언트·효과음 전부 즉시 정지
+  Sound.silenceAll = function(){
+    // 1) 먼저 플래그를 내려 어떤 콜백도 다시 재생하지 못하게 한다
+    Sound.sfxOn = false; Sound.musicOn = false;
+    // 2) <audio> 전부 정지·되감기
+    document.querySelectorAll('audio').forEach(a => {
+      try{ a.pause(); }catch(e){}
+      try{ a.currentTime = 0; }catch(e){}
+    });
+    // 3) 루프·라디오·노래방·앰비언트 정지
+    try{ this.stopAllLoops(); }catch(e){}
+    this.silenceHooks.slice().forEach(fn => { try{ fn(); }catch(e){ console.error(e); } });
+    Sound.musicListeners.forEach(fn => { try{ fn(false); }catch(e){} });
+    // 4) 효과음 마스터 0 + 컨텍스트 정지
+    this.muteMaster(0);
+    this.suspendCtx();
+    try{ this.syncButtons(); }catch(e){}
+  };
+  document.addEventListener('visibilitychange', function(){ if(document.hidden) Sound.silenceAll(); });
+  window.addEventListener('pagehide', function(){ Sound.silenceAll(); });
+  window.addEventListener('beforeunload', function(){ Sound.silenceAll(); });
 
   function ctxIfOn(){
     if(!Sound.sfxOn) return null;
@@ -674,9 +722,11 @@
     if(Sound.musicOn){
       if(!Sound.duck) this.playBgm();
     } else {
-      if(Sound.bgm) Sound.bgm.pause();
+      // 🔇 v7.4 — 음악 OFF: 집 BGM·라디오·노래방·계절 앰비언트 전부 즉시 정지
+      if(Sound.bgm){ try{ Sound.bgm.pause(); }catch(e){} try{ Sound.bgm.currentTime = 0; }catch(e){} }
     }
     Sound.musicListeners.forEach(fn => { try{ fn(Sound.musicOn); }catch(e){ console.error(e); } });
+    if(!Sound.musicOn && !Sound.sfxOn) Sound.suspendCtx();
     this.syncButtons();
     if(Sound.sfxOn) PH.sfx.tick();
   };
@@ -684,6 +734,15 @@
     Sound.sfxOn = !Sound.sfxOn;
     this.init();
     PH.store.set('sfx', Sound.sfxOn);
+    if(Sound.sfxOn){
+      try{ if(Sound.ctx && Sound.ctx.state === 'suspended') Sound.ctx.resume().catch(()=>{}); }catch(e){}
+      Sound.muteMaster(Sound.masterBase);
+    } else {
+      // 🔇 v7.4 — 소리 OFF: 루프 정지 + 효과음 마스터 0 (음악까지 꺼져 있으면 컨텍스트도 재움)
+      Sound.stopAllLoops();
+      Sound.muteMaster(0);
+      if(!Sound.musicOn) Sound.suspendCtx();
+    }
     this.syncButtons();
     if(Sound.sfxOn) PH.sfx.tick();
   };
