@@ -218,3 +218,16 @@
   // 디버그/검증 도우미
   PH.version = '7.3.0';
 })();
+
+/* 📵 롱프레스(길게 누르기) 이미지 저장·복사 메뉴 방지 — 모든 요소·모든 방 (입력칸만 예외) */
+(function(){
+  'use strict';
+  window.addEventListener('contextmenu', function(e){
+    var t = e.target;
+    if(!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA' && !t.isContentEditable)) e.preventDefault();
+  }, { capture: true });
+  window.addEventListener('dragstart', function(e){
+    var t = e.target;
+    if(t && t.tagName === 'IMG' && !t.hasAttribute('draggable')) e.preventDefault();
+  }, { capture: true });
+})();
